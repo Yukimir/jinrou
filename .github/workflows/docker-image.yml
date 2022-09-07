@@ -3,8 +3,6 @@ name: Docker Image CI
 on:
   push:
     branches: [ "custom" ]
-  pull_request:
-    branches: [ "custom" ]
 
 jobs:
   build:
@@ -32,6 +30,7 @@ jobs:
     - name: Output the Tag
       id: output_tag
       run: echo "::set-output name=tag::yukimir/jinrou:$VERSION"
+  
   publish:
     runs-on: ubuntu-latest
     environment: production
