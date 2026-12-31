@@ -187,13 +187,15 @@ export const Game = observer(function Game({
   useLayoutEffect(() => {
     const content = document.getElementById('content');
     content?.classList.toggle('wide', widePage);
-    document.body.dataset.phase = mode || 'day';
+    document.body.dataset.phase = mode ?? 'finished';
     if (mode && user[mode].bg !== defaultColorProfile1.profile[mode].bg) {
+      document.body.dataset.customBackground = '';
       document.body.style.setProperty('--paper', user[mode].bg);
     }
     return () => {
       content?.classList.remove('wide');
       delete document.body.dataset.phase;
+      delete document.body.dataset.customBackground;
       document.body.style.removeProperty('--paper');
     };
   }, [widePage, mode, user]);

@@ -1,3 +1,14 @@
+/* Softer shades of the original daytime yellow (#ffd953). */
+body[data-phase='day']:not([data-custom-background]) {
+  --paper: #ffedb0;
+  --surface: #fff8dd;
+  --soft: #fff1c6;
+  --line: #e9dcb4;
+  --muted: #506477;
+  --amber: #874d0d;
+  --amber-bg: #ffe494;
+}
+
 /* Keep the sky blue accent readable on the darker night surfaces. */
 body[data-phase='night'] {
   color-scheme: dark;
