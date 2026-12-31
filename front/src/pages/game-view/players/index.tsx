@@ -46,7 +46,7 @@ class PlayersInner extends React.Component<
     const { t, players } = this.props;
     return (
       <Wrapper>
-        {players.map(pl => {
+        {players.map((pl, index) => {
           const filterHandler = this.filterHandlers.bind(
             pl.id,
             this.handleFilter,
@@ -56,6 +56,7 @@ class PlayersInner extends React.Component<
               t={t}
               key={pl.id}
               player={pl}
+              playerNumber={index + 1}
               onEnableFilter={filterHandler}
             />
           );

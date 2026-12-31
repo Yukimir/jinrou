@@ -12,6 +12,7 @@ import { TranslationFunction } from '../../../i18n';
 export interface IPropPlayerBox {
   t: TranslationFunction;
   player: PlayerInfo;
+  playerNumber: number;
   onEnableFilter(): void;
 }
 /**
@@ -22,6 +23,7 @@ export class PlayerBox extends React.Component<IPropPlayerBox, {}> {
   public render() {
     const {
       t,
+      playerNumber,
       player: {
         id,
         realid,
@@ -66,6 +68,7 @@ export class PlayerBox extends React.Component<IPropPlayerBox, {}> {
               : t('game_client:playerbox.lose')}
           </Winner>
         ) : null}
+        <PlayerNumber>#{playerNumber}</PlayerNumber>
       </Wrapper>
     );
   }
@@ -87,7 +90,8 @@ const Wrapper = styled.div<{
   min-height: 2em;
 
   margin: 4px 0 4px 0.5em;
-  padding: 0.2em;
+  position: relative;
+  padding: 0.2em 2.8em 0.2em 0.2em;
   border: 1px solid
     ${({ theme }) =>
       Color(theme.globalStyle.color)
@@ -143,4 +147,13 @@ const Winner = styled.div<{ winner: boolean }>`
   grid-row: 3;
   font-weight: bold;
   color: ${props => (props.winner ? 'red' : 'blue')};
+`;
+
+const PlayerNumber = styled.span`
+  position: absolute;
+  right: 0.3em;
+  bottom: 0.2em;
+  white-space: nowrap;
+  font-size: 0.85em;
+  font-weight: bold;
 `;
