@@ -1,228 +1,108 @@
-import * as React from 'react';
-import { observer, Observer } from 'mobx-react';
-import { Log, LogVisibility, maxLogsInGrid } from '../defs';
+import { useEffect, useMemo, useState } from 'react';
+import { observer } from 'mobx-react-lite';
+import { LogVisibility } from '../defs';
 import { Rule } from '../../../defs';
-
+import { LogChunk, LogStore } from './log-store';
+import { groupLogs } from './events';
+import { DeathGroup } from './deaths';
 import { OneLog } from './log';
-import { StoredLog, LogStore } from './log-store';
-import { mapReverse } from '../../../util/map-reverse';
-import { I18n } from '../../../i18n';
-import {
-  LogWrapper,
-  FixedSizeChunkWrapper,
-  PendingLogMessage,
-} from './elements';
-import { LogsRenderingState } from './store';
-import { toJS } from 'mobx';
+import { usePlayers } from '../players/focus';
 
-export interface IPropLogs {
-  /**
-   * All logs.
-   */
-  logs: LogStore;
-  /**
-   * Visibility of logs.
-   */
-  visibility: LogVisibility;
-  /**
-   * Picked-up user id.
-   */
-  logPickup: string | null;
-  /**
-   * Icons of users.
-   */
+interface Display {
+  rule?: Rule;
   icons: Record<string, string | undefined>;
-  /**
-   * Current rule setting.
-   */
-  rule: Rule | undefined;
-  /**
-   * Callback for resetting log pickup filter.
-   */
-  onResetLogPickup(): void;
 }
 
-export interface IStateLogs {
-  renderingState: LogsRenderingState;
-}
-
-/**
- * Shows all logs.
- */
-@observer
-export class Logs extends React.Component<IPropLogs, IStateLogs> {
-  /**
-   * Classname attached to each log.
-   */
-  private readonly logClass = 'jf-log';
-  constructor(props: IPropLogs) {
-    super(props);
-    this.state = {
-      // what if logs is updated?
-      // (getDerivedStateFromProps)
-      renderingState: new LogsRenderingState(this.props.logs),
-    };
-  }
-  public componentDidUpdate(prevProps: IPropLogs) {
-    if (!prevProps.logs.loaded && this.props.logs.loaded) {
-      this.state.renderingState.reset(this.props.logs.allLogNumber);
+export const Logs = observer(function Logs({
+  logs,
+  visibility,
+  rule,
+  icons,
+}: Display & {
+  logs: LogStore;
+  visibility: LogVisibility;
+}) {
+  const { active } = usePlayers();
+  const [limit, setLimit] = useState(80);
+  const visible = logs.chunks
+    .filter(
+      (chunk, i) =>
+        visibility.type === 'all' ||
+        (visibility.type === 'today'
+          ? i === logs.chunks.length - 1
+          : chunk.day === visibility.day),
+    )
+    .reverse();
+  const total = visible.reduce((n, chunk) => n + chunk.logs.length, 0);
+  useEffect(() => {
+    if (limit >= total) return;
+    const more = () => setLimit((n) => n + 160);
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(more, { timeout: 200 });
+      return () => window.cancelIdleCallback(id);
     }
-  }
-  public componentWillUnmount() {
-    this.state.renderingState.dispose();
-  }
-  public render() {
-    const {
-      logs,
-      rule,
-      icons,
-      visibility,
-      logPickup,
-      onResetLogPickup,
-    } = this.props;
-    const { renderingState } = this.state;
-
-    if (!logs.loaded) {
-      return null;
-    }
-
-    const fixedSize = logs.allLogNumber > maxLogsInGrid;
-    /*
-     * number of logs to render (not pending).
-     */
-    const renderedLogs = logs.allLogNumber - renderingState.pendingLogNumber;
-
-    let renderedLogCount = 0;
+    const id = window.setTimeout(more, 32);
+    return () => window.clearTimeout(id);
+  }, [limit, total]);
+  if (!logs.loaded)
     return (
-      <LogWrapper
-        logPickup={logPickup}
-        logClass={this.logClass}
-        fixedSize={fixedSize}
-        onClick={onResetLogPickup}
-      >
-        {mapReverse(logs.chunks, (chunk, i) => {
-          // Decide whether this chunk should be shown.
-          const visible =
-            visibility.type === 'all' ||
-            (visibility.type === 'today'
-              ? i === logs.chunks.length - 1
-              : chunk.day === visibility.day);
-
-          // number of logs in this chunk
-          // which should be rendered.
-          const chunkRenderedLogs = Math.max(
-            0,
-            Math.min(chunk.logs.length, renderedLogs - renderedLogCount),
-          );
-          renderedLogCount += chunk.logs.length;
-          return (
-            <LogChunk
-              key={chunk.day}
-              logClass={this.logClass}
-              logs={chunk.logs}
-              renderedNumber={chunkRenderedLogs}
-              visible={visible}
-              fixedSize={fixedSize}
-              icons={icons}
+      <p className="empty-log" role="status">
+        正在读取记录…
+      </p>
+    );
+  if (!total) return <p className="empty-log">暂无记录</p>;
+  let remaining = limit;
+  return (
+    <div className="log-stream" data-filtered={!!active}>
+      {visible.map((chunk) => {
+        const count = Math.min(remaining, chunk.logs.length);
+        remaining -= count;
+        return (
+          count > 0 && (
+            <Day
+              key={chunk.logs[0].logid}
+              chunk={chunk}
+              count={count}
               rule={rule}
+              icons={icons}
             />
-          );
-        })}
-        {renderingState.pendingLogNumber > 0 ? (
-          <PendingLogMessage>正在读取...</PendingLogMessage>
-        ) : null}
-      </LogWrapper>
-    );
-  }
-}
+          )
+        );
+      })}
+      {total > limit && <p className="empty-log">正在读取更早的记录…</p>}
+    </div>
+  );
+});
 
-/**
- * Show chunk of logs.
- */
-class LogChunk extends React.Component<
-  {
-    /**
-     * Class attached to each log.
-     */
-    logClass: string;
-    /**
-     * Logs to render.
-     */
-    logs: StoredLog[];
-    /**
-     * Whether this chunk is visible.
-     */
-    visible: boolean;
-    /**
-     * Whether logs are rendered in fixed-size mode.
-     */
-    fixedSize: boolean;
-    /**
-     * Number of logs to render.
-     */
-    renderedNumber: number;
-    /**
-     * Icon of each user.
-     */
-    icons: Record<string, string | undefined>;
-    /**
-     * Current rule.
-     */
-    rule: Rule | undefined;
-  },
-  {}
-> {
-  public render() {
-    const {
-      logClass,
-      logs,
-      visible,
-      fixedSize,
-      renderedNumber,
-      rule,
-      icons,
-    } = this.props;
-    if (!visible && !fixedSize) {
-      return null;
-    }
-    const logsToRender =
-      renderedNumber >= logs.length
-        ? logs
-        : renderedNumber > 0
-          ? logs.slice(-renderedNumber)
-          : [];
-
-    const chunkContent = (
-      <I18n namespace="game_client">
-        {t => (
-          <Observer>
-            {() =>
-              mapReverse(logsToRender, log => {
-                return (
-                  <OneLog
-                    key={`${log.time}-${(log as any).comment || ''}`}
-                    t={t}
-                    logClass={logClass}
-                    fixedSize={fixedSize}
-                    log={log}
-                    rule={rule}
-                    icons={icons}
-                  />
-                );
-              })
-            }
-          </Observer>
-        )}
-      </I18n>
-    );
-    if (fixedSize) {
-      return (
-        <FixedSizeChunkWrapper visible={visible}>
-          {chunkContent}
-        </FixedSizeChunkWrapper>
-      );
-    } else {
-      return chunkContent;
-    }
-  }
-}
+const Day = observer(function Day({
+  chunk,
+  count,
+  rule,
+  icons,
+}: Display & { chunk: LogChunk; count: number }) {
+  const rows = chunk.logs;
+  const length = rows.length;
+  const entries = useMemo(
+    () => groupLogs(rows.slice(length - count)),
+    [rows, length, count],
+  );
+  return (
+    <>
+      {entries.map((entry) =>
+        entry.type === 'deaths' ? (
+          <DeathGroup
+            key={entry.deaths[0].announcement.logid}
+            deaths={entry.deaths}
+          />
+        ) : (
+          <OneLog
+            key={entry.log.logid}
+            log={entry.log}
+            rule={rule}
+            icons={icons}
+          />
+        ),
+      )}
+    </>
+  );
+});
