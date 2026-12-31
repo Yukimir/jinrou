@@ -8,11 +8,10 @@ body[data-phase='night'] {
   --ink: #eef6fc;
   --secondary: #b6cbdc;
   --muted: #99b1c7;
-  --accent: #7bcfff;
-  --primary: #057cb9;
-  --primary-hover: #066da3;
+  --accent: #62cbff;
   --tint: #163e59;
-  --focus: #4cb6ef;
+  --focus: #40bdff;
+  --faction-tint: 25%;
   --green: #74dabd;
   --green-bg: #1c3d3b;
   --rose: #ff9db2;
@@ -27,7 +26,7 @@ body[data-phase='heaven'] {
   --line: #d7e4ea;
 }
 body[data-phase='night'] #site-header {
-  background: #0d2233;
+  background: #004c7b;
   border-bottom: 1px solid var(--line);
 }
 .game-room {
@@ -792,7 +791,7 @@ button.player-job:hover .role-base {
   flex: 1;
   padding: 7px 12px;
   font-weight: 600;
-  color: white;
+  color: var(--primary-ink);
   background: var(--primary);
   border: 0;
   white-space: normal;

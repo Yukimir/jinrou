@@ -10,7 +10,7 @@ export const yesColor = 'var(--primary)';
 /**
  * Text color for yesColor background.
  */
-export const yesColorText = '#ffffff';
+export const yesColorText = 'var(--primary-ink)';
 
 /**
  * Color for negative button.
@@ -47,11 +47,11 @@ export const formLinkColor = 'var(--accent)';
  */
 export const activeButtonColor = 'var(--primary)';
 
-export const activeButtonTextColor = '#ffffff';
+export const activeButtonTextColor = 'var(--primary-ink)';
 
 /**
  * Color of another UI button.
  */
 export const subActiveButtonColor = 'var(--primary-hover)';
 
-export const subActiveButtonTextColor = '#ffffff';
+export const subActiveButtonTextColor = 'var(--primary-ink)';

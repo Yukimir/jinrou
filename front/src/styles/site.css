@@ -6,10 +6,11 @@
   --muted: #556d80;
   --line: #dbe6ef;
   --soft: #f4f8fb;
-  --primary: #0779b8;
-  --primary-hover: #06679e;
-  --accent: #03669d;
-  --tint: #e1f3ff;
+  --primary: #007bc4;
+  --primary-ink: #fff;
+  --primary-hover: #0069aa;
+  --accent: #006da9;
+  --tint: #e0f3ff;
   --focus: var(--primary);
   --green: #147961;
   --green-bg: #e4f6ef;
@@ -119,8 +120,8 @@ body :where(.lucide) {
   width: min(calc(100% - var(--gutter) * 2), var(--max-width));
 }
 #site-header {
-  background: #10354f;
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-ink);
 }
 .site-bar,
 .site-bar nav,
@@ -145,17 +146,19 @@ body :where(.lucide) {
   height: 52px;
   white-space: nowrap;
   gap: 7px;
-  color: #c3ddec;
+  color: inherit;
   position: relative;
   font-size: 13px;
   font-weight: 500;
 }
-.site-bar a:hover,
-.site-bar a[aria-current] {
-  color: white;
+.site-bar a:hover {
   text-decoration: none;
 }
-.site-bar a[aria-current]::after {
+.site-bar a:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -2px;
+}
+.site-bar a:is(:hover, [aria-current])::after {
   content: '';
   position: absolute;
   height: 3px;
@@ -163,11 +166,10 @@ body :where(.lucide) {
   bottom: 0;
   left: 0;
   right: 0;
-  background: #65ceff;
+  background: currentColor;
 }
 .site-bar a.site-logo {
   font-size: 20px;
-  color: #fff;
   font-weight: 720;
   letter-spacing: 0.07em;
   gap: 10px;
@@ -181,15 +183,13 @@ body :where(.lucide) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.site-actions a:first-child {
-  color: #edf8ff;
-}
 .site-actions a:last-child::before {
   content: '';
   position: absolute;
   height: 18px;
   left: -12px;
-  border-left: 1px solid #ffffff2b;
+  border-left: 1px solid currentColor;
+  opacity: 0.25;
 }
 #content
   :where(
@@ -229,7 +229,7 @@ body :where(.lucide) {
   justify-content: center;
   gap: 7px;
   border-radius: 7px;
-  color: #fff;
+  color: var(--primary-ink);
   background: var(--primary);
   border: 1px solid transparent;
   font-weight: 600;
@@ -366,7 +366,7 @@ body :where(.lucide) {
   font-size: 13px;
 }
 .archive-find:focus-within {
-  border-color: var(--primary);
+  border-color: var(--focus);
 }
 .archive-find input {
   flex: 1;
@@ -530,8 +530,7 @@ body :where(.lucide) {
   }
 }
 
-/* Faction swatches follow the shared role catalogue. The left edge remains
-   visible on selected controls, where the outline denotes selection. */
+/* Keep the faction stripe inside the selection outline. */
 [data-faction='Human'] {
   --faction: #169964;
 }
@@ -574,13 +573,14 @@ body :where(.lucide) {
 }
 #content [data-faction]:where(:not(.job-info)) {
   background: var(--soft);
-  background: color-mix(in srgb, var(--faction) 13%, var(--surface));
+  background: color-mix(
+    in srgb,
+    var(--faction) var(--faction-tint, 13%),
+    var(--surface)
+  );
   color: var(--ink);
   border-color: color-mix(in srgb, var(--faction) 32%, var(--line));
   box-shadow: inset 3px 0 var(--faction);
-}
-body[data-phase='night'] #content [data-faction]:where(:not(.job-info)) {
-  background: color-mix(in srgb, var(--faction) 25%, var(--surface));
 }
 #content button[data-faction]:is(:hover, [aria-pressed='true']),
 #gamestart-app [data-faction][status='active'] {

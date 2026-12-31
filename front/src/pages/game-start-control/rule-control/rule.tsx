@@ -46,7 +46,7 @@ const RuleWrapper = styled.div<{
 
   &:has(input:checked) {
     color: var(--accent);
-    border-color: var(--primary);
+    border-color: var(--focus);
     background-color: var(--tint);
   }
   &:hover {

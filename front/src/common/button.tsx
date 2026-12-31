@@ -12,9 +12,9 @@ export const WideButton = styled.button`
   padding: 9px;
   border-radius: 8px;
   font-weight: 600;
-  color: white;
+  color: var(--primary-ink);
   background: var(--primary);
-  :hover:not(:disabled) {
+  &:hover:not(:disabled) {
     background: var(--primary-hover);
   }
 `;

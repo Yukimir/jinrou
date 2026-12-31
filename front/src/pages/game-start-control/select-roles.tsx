@@ -239,7 +239,7 @@ const RoleWrapper = styled.div<IPropRoleWrapper>`
 
   border-radius: 7px;
   border: 1px solid
-    ${({ status }) => (status === 'active' ? 'var(--primary)' : 'var(--line)')};
+    ${({ status }) => (status === 'active' ? 'var(--focus)' : 'var(--line)')};
   background: ${({ status }) =>
     status === 'active'
       ? 'var(--tint)'
