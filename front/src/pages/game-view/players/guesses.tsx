@@ -1,0 +1,319 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Check, LockKeyhole, Search, X } from 'lucide-react';
+import { RoleCategoryDefinition, Rule } from '../../../defs';
+import { useI18n } from '../../../i18n/react';
+import { Member } from './directory';
+import { PlayerRef } from './focus';
+import { roleTeam } from '../../../common/role-team';
+
+export interface GuessOptions {
+  roomid: number;
+  selfId?: string;
+  rule?: Rule;
+  jobs?: string[];
+  categories: RoleCategoryDefinition[];
+  excludedNames: string[];
+}
+
+type Notes = Map<string, string[]>;
+interface Choice {
+  id: string;
+  name: string;
+  group: string;
+}
+
+function readNotes(key: string): Notes {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(key) || '[]');
+    if (Array.isArray(saved)) {
+      return new Map(
+        saved.filter(
+          (pair) =>
+            Array.isArray(pair) &&
+            typeof pair[0] === 'string' &&
+            Array.isArray(pair[1]) &&
+            pair[1].every((v: unknown) => typeof v === 'string'),
+        ),
+      );
+    }
+  } catch {
+    // Storage can be unavailable in private windows.
+  }
+  return new Map();
+}
+
+export function useGuesses({
+  roomid,
+  selfId,
+  rule,
+  jobs,
+  categories,
+  excludedNames,
+}: GuessOptions) {
+  const t = useI18n('roles');
+  const storageKey =
+    'jinrou:guesses:' + JSON.stringify([roomid, selfId ?? null]);
+  const [notes, setNotes] = useState(() => readNotes(storageKey));
+  const [saved, setSaved] = useState(true);
+  const [editor, setEditor] = useState<{ id: string; anchor: HTMLElement }>();
+  const close = useCallback(() => setEditor(undefined), []);
+  const choices = useMemo(() => {
+    if (!rule || roomid <= 0) return [];
+    const publicJobs = Object.keys(rule.jobNumbers).filter(
+      (id) => rule.jobNumbers[id] > 0,
+    );
+    const selectable = new Set(
+      publicJobs.length
+        ? publicJobs
+        : (jobs ?? categories.flatMap((group) => group.roles)),
+    );
+    const excluded = new Set(rule.excludedJobs);
+    const result: Choice[] = [];
+    for (const group of categories) {
+      if (
+        rule.rules.get('ushi') === 'on' &&
+        ['Fox', 'Immoral', 'Others', 'None'].includes(group.id)
+      )
+        continue;
+      for (const id of group.roles) {
+        if (!selectable.delete(id) || excluded.has(id)) continue;
+        const name = t('jobname.' + id);
+        if (!excludedNames.includes(name))
+          result.push({ id, name, group: group.id });
+      }
+    }
+    return result;
+  }, [categories, excludedNames, jobs, roomid, rule, t]);
+  const labels = useMemo(
+    () => new Map(choices.map((c) => [c.id, c.name])),
+    [choices],
+  );
+  function change(id: string, next: string[]) {
+    const copy = new Map(notes);
+    if (next.length) copy.set(id, next);
+    else copy.delete(id);
+    setNotes(copy);
+    try {
+      if (copy.size)
+        localStorage.setItem(storageKey, JSON.stringify([...copy]));
+      else localStorage.removeItem(storageKey);
+      setSaved(true);
+    } catch {
+      setSaved(false);
+    }
+  }
+  // Keep tabs on the same room in sync without sending any RPC.
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null)
+        setNotes(readNotes(storageKey));
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, [storageKey]);
+  return {
+    editor,
+    close,
+    choices,
+    labels,
+    saved,
+    change,
+    selected: (id: string) =>
+      (notes.get(id) ?? []).filter((role) => labels.has(role)),
+    open: (id: string, anchor: HTMLElement) => setEditor({ id, anchor }),
+  };
+}
+
+export function GuessEditor({
+  member,
+  guesses,
+  anchor,
+}: {
+  member: Member;
+  guesses: ReturnType<typeof useGuesses>;
+  anchor: HTMLElement;
+}) {
+  const t = useI18n('roles');
+  const { choices, labels, change, close, saved } = guesses;
+  const selected = guesses.selected(member.player.id);
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const term = query.trim().toLowerCase();
+  const visible = choices.filter(
+    (c) =>
+      (!group || c.group === group) &&
+      (!term ||
+        (c.name + ' ' + c.id + ' ' + t('teamName.' + roleTeam(c.id)))
+          .toLowerCase()
+          .includes(term)),
+  );
+  const groups = Array.from(new Set(choices.map((c) => c.group)));
+  const toggle = (id: string) =>
+    change(
+      member.player.id,
+      selected.includes(id)
+        ? selected.filter((v) => v !== id)
+        : selected.concat(id),
+    );
+  useLayoutEffect(() => {
+    const box = panel.current!;
+    function position() {
+      const rect = anchor.getBoundingClientRect();
+      const left = Math.max(
+        10,
+        Math.min(innerWidth - box.offsetWidth - 10, rect.left - 54),
+      );
+      const top = Math.max(
+        10,
+        Math.min(innerHeight - box.offsetHeight - 10, rect.bottom + 10),
+      );
+      box.style.left = left + 'px';
+      box.style.top = top + 'px';
+    }
+    function outside(e: Event) {
+      if (!box.contains(e.target as Node) && !anchor.contains(e.target as Node))
+        close();
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !e.isComposing) {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        anchor.focus({ preventScroll: true });
+      }
+    }
+    position();
+    input.current?.focus({ preventScroll: true });
+    document.addEventListener('keydown', escape, true);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    window.addEventListener('resize', position);
+    return () => {
+      document.removeEventListener('keydown', escape, true);
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      window.removeEventListener('resize', position);
+    };
+  }, [anchor, close]);
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [term, group]);
+  function done() {
+    close();
+    anchor.focus({ preventScroll: true });
+  }
+  const title = '猜测职业 · #' + member.number + ' ' + member.name;
+  return (
+    <div
+      className="guess-editor panel"
+      ref={panel}
+      role="dialog"
+      aria-label={title}
+    >
+      <header>
+        <h2>猜测职业</h2>
+        <PlayerRef member={member} size={25} numbered />
+        <button type="button" onClick={done} aria-label="关闭猜测职业">
+          <X size={17} />
+        </button>
+      </header>
+      <label className="guess-search">
+        <Search size={16} />
+        <input
+          ref={input}
+          type="search"
+          placeholder="搜索职业名称"
+          aria-label="搜索职业名称"
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === 'Enter' &&
+              !e.nativeEvent.isComposing &&
+              visible.length === 1
+            ) {
+              e.preventDefault();
+              toggle(visible[0].id);
+              setQuery('');
+            }
+          }}
+        />
+        <small>
+          {visible.length} / {choices.length}
+        </small>
+      </label>
+      <div className="guess-filters" role="group" aria-label="职业分类">
+        {['', ...groups].map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={group === id}
+            onClick={() => {
+              setGroup(id);
+              input.current?.focus({ preventScroll: true });
+            }}
+          >
+            {id ? (id === 'None' ? '其他' : t('categoryName.' + id)) : '全部'}
+          </button>
+        ))}
+      </div>
+      <div className="guess-list" ref={list} role="group" aria-label="可选职业">
+        {visible.map((c) => (
+          <button
+            type="button"
+            key={c.id}
+            data-faction={roleTeam(c.id)}
+            title={t('teamName.' + roleTeam(c.id))}
+            aria-pressed={selected.includes(c.id)}
+            onClick={() => toggle(c.id)}
+          >
+            {selected.includes(c.id) && <Check size={13} />} {c.name}
+          </button>
+        ))}
+        {!visible.length && <p>没有匹配的职业</p>}
+      </div>
+      <div className="guess-selected">
+        <span>已选 {selected.length}</span>
+        {selected.map((id) => (
+          <button
+            key={id}
+            data-faction={roleTeam(id)}
+            type="button"
+            title={'移除 ' + labels.get(id)}
+            onClick={() => toggle(id)}
+          >
+            {labels.get(id)}
+            <X size={12} />
+          </button>
+        ))}
+        {!selected.length && <span>可同时记录多个职业</span>}
+      </div>
+      <footer>
+        <small>
+          <LockKeyhole size={13} />{' '}
+          {saved ? '仅保存在此浏览器' : '无法保存到本机，当前页面有效'}
+        </small>
+        <button
+          type="button"
+          disabled={!selected.length}
+          onClick={() => change(member.player.id, [])}
+        >
+          清空
+        </button>
+        <button type="button" className="primary-button" onClick={done}>
+          完成
+        </button>
+      </footer>
+    </div>
+  );
+}
