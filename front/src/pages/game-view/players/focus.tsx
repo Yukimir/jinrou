@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
-import { UserRound, Skull } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 import { Directory, Member } from './directory';
 
 export interface Focus {
@@ -33,6 +33,7 @@ export function Avatar({
     >
       {icon && failed !== icon ? (
         <img
+          className="avatar-photo"
           src={icon}
           alt=""
           loading="lazy"
@@ -43,9 +44,7 @@ export function Avatar({
         <UserRound size={Math.round(size * 0.66)} />
       )}
       {markDead && (
-        <span className="avatar-dead">
-          <Skull size={13} />
-        </span>
+        <img className="avatar-dead" src="/images/dead.png" alt="" />
       )}
     </span>
   );

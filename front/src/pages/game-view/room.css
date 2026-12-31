@@ -250,7 +250,7 @@ body[data-phase='night'] #site-header {
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
-.game-room .player-box[data-dead='true'] img {
+.game-room .player-box[data-dead='true'] .avatar-photo {
   filter: grayscale(1);
   opacity: 0.72;
 }
@@ -303,18 +303,11 @@ body[data-phase='night'] #site-header {
   object-fit: cover;
   border-radius: inherit;
 }
-.avatar-dead {
+.game-room .avatar .avatar-dead {
   position: absolute;
-  right: -3px;
-  bottom: -2px;
-  display: grid;
-  place-items: center;
-  color: white;
-  background: #50697a;
-  border-radius: 50%;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--surface);
+  inset: 0;
+  border-radius: 0;
+  pointer-events: none;
 }
 .game-room .player-box button,
 .game-room .player-ref {
