@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { ThemeProvider } from '../../util/styled';
 import { styleModeOf } from './logic/style-mode';
+import { ActionStatus } from './job-info/action-status';
 import { Timer } from './job-info/timer';
 import { PlayerContext, PlayerRef } from './players/focus';
 import { Member } from './players/directory';
@@ -349,7 +350,12 @@ export const Game = observer(function Game({
                           ? '第 ' + day + ' 天 · ' + (night ? '夜晚' : '白天')
                           : '已结束'}
                       </span>
-                      {playing && <Timer timer={timer} />}
+                      {playing && (
+                        <div className="phase-deadline">
+                          <ActionStatus night={night} roleInfo={roleInfo} />
+                          <Timer timer={timer} />
+                        </div>
+                      )}
                     </div>
                   )}
                   <SpeakForm

@@ -16177,15 +16177,19 @@ makejobinfo = (game,player,result={})->
             writeGlobalJobInfo game, plpl, result
 
             result.sleeping = playerIsJobDone game, player
-            if Phase.isDay(game.phase)
-                # 昼
-                unless player.dead || (game.rule.voting > 0 && game.phase == Phase.day) || game.votingbox.isVoteFinished player
+            delayedVote = game.phase == Phase.day && game.rule.voting > 0
+            if Phase.isDay(game.phase) && !delayedVote && !game.finished && !player.dead
+                # 只在本人可以投票的阶段下发本轮实际投票状态。允许跳过投票的职业也可以主动投票。
+                result.hasVoted = game.votingbox.isVoteFinished player
+                unless result.hasVoted
                     # 投票ボックスオープン!!!
                     result.voteopen=true
+                    # 替身的 voted 会自动投票，生成界面数据时不要触发。
+                    canSkip = !player.scapegoat && player.voted(game, game.votingbox)
                     result.forms.push {
                         type: "_day"
                         options: player.makeJobSelection game, true
-                        formType: FormType.required
+                        formType: if canSkip then FormType.optional else FormType.required
                         objid: player.objid
                     }
                     result.sleeping=false

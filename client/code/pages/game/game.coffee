@@ -287,6 +287,7 @@ exports.start=(roomid)->
                             # The server sends the complete set for this phase, including
                             # daytime skills, optional actions and the vote.
                             forms: obj.forms ? []
+                            hasVoted: obj.hasVoted
                             jobname: obj.jobname
                             dead: obj.dead
                             desc: obj.desc

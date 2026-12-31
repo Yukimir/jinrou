@@ -98,6 +98,9 @@ body[data-phase='night'] #site-header {
     .room-stats,
     .room-stats > span,
     .room-title > span,
+    .phase-deadline,
+    .action-status,
+    .action-status > span,
     .phase-timer,
     .room-actions,
     .job-name,
@@ -150,6 +153,8 @@ body[data-phase='night'] #site-header {
   gap: 18px;
 }
 .game-room .composer .room-stats {
+  container: room-stats / inline-size;
+  row-gap: 6px;
   margin-bottom: 8px;
 }
 .game-room .room-stats .alive {
@@ -171,20 +176,77 @@ body[data-phase='night'] #site-header {
   background: var(--tint);
   color: var(--accent);
 }
-.game-room .phase-timer {
+.game-room .phase-deadline {
   margin-left: auto;
+  gap: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.game-room .phase-deadline:empty {
+  display: none;
+}
+.game-room .action-status {
+  --attention: #bd1537;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+body[data-phase='night'] .game-room .action-status {
+  --attention: #ff8fa2;
+}
+.game-room .required-abilities {
+  gap: 4px;
+}
+.game-room .required-abilities b,
+.game-room .vote-status {
+  font-weight: 750;
+  color: var(--attention);
+  background: var(--rose-bg);
+  border-radius: 6px;
+}
+.game-room .required-abilities b {
+  min-width: 1.4em;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.game-room .vote-status {
+  gap: 4px;
+  padding: 2px 7px;
+}
+.game-room .vote-status[data-voted='true'] {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.game-room .phase-timer {
+  flex: none;
   gap: 6px;
   color: var(--secondary);
   font-size: 13px;
 }
 .game-room .phase-timer b {
   color: var(--ink);
-  font:
-    650 20px/1.25 ui-monospace,
-    monospace;
+  font: 650 20px/1.25 var(--font-mono);
 }
 .game-room .phase-timer[data-urgent='true'] b {
   color: var(--rose);
+}
+@container room-stats (min-width: 450px) and (max-width: 650px) {
+  .room-stats:has(.required-abilities) > span svg {
+    display: none;
+  }
+  .game-room .room-stats .phase {
+    padding-inline: 5px;
+  }
+  .game-room .room-stats > span,
+  .game-room .phase-deadline,
+  .game-room .phase-timer {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .game-room .phase-timer b {
+    font-size: 17px;
+  }
 }
 .game-room .room-title .chemical {
   color: var(--accent);
@@ -490,9 +552,7 @@ button.player-job:hover .role-base {
   right: 8px;
   bottom: 5px;
   color: var(--secondary);
-  font:
-    600 12px/1.3 ui-monospace,
-    monospace;
+  font: 600 12px/1.3 var(--font-mono);
 }
 
 .room-workspace {
@@ -746,9 +806,7 @@ button.player-job:hover .role-base {
 .byline small,
 .mention-popup small {
   color: var(--muted);
-  font:
-    500 11px/1.3 ui-monospace,
-    monospace;
+  font: 500 11px/1.3 var(--font-mono);
   white-space: nowrap;
 }
 .game-room .target input {
@@ -1080,10 +1138,7 @@ button.player-job:hover .role-base {
   padding-top: 4px;
   white-space: nowrap;
   color: var(--muted);
-  font:
-    400 11.5px/1.5 Menlo,
-    Consolas,
-    monospace;
+  font: 400 11.5px/1.5 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .game-room .byline {
@@ -1424,9 +1479,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   :is(.job-info, .job-buttons, .focus-strip, .guess-editor header)
   .player-ref
   > small {
-  font:
-    500 11.5px/1.4 ui-monospace,
-    monospace;
+  font: 500 11.5px/1.4 var(--font-mono);
   flex: none;
 }
 .game-room .room-rules [data-faction] {
@@ -1632,6 +1685,9 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     --byline: 163px;
     --pad: 12px;
   }
+  .game-room .room-stats {
+    column-gap: 8px;
+  }
   .room-workspace[data-side='true'] {
     grid-template-columns: minmax(0, 1fr) 320px;
   }
@@ -1692,9 +1748,15 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   }
   .game-room .room-title > span,
   .game-room .room-stats > span,
+  .game-room .phase-deadline,
   .game-room .phase-timer {
     font-size: 11.5px;
     gap: 3px;
+  }
+  .game-room .phase-deadline:has(.action-status) {
+    flex-basis: 100%;
+    justify-content: space-between;
+    gap: 6px;
   }
   .game-room .room-stats .phase {
     padding: 3px 5px;
@@ -1702,6 +1764,9 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   }
   .game-room .room-stats b {
     font-size: 13px;
+  }
+  .game-room .required-abilities b {
+    font-size: 15px;
   }
   .game-room .phase-timer b {
     font-size: 15px;
@@ -2139,9 +2204,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   font-weight: 500;
 }
 .votes .ballot-player small {
-  font:
-    500 11px/1.25 ui-monospace,
-    monospace;
+  font: 500 11px/1.25 var(--font-mono);
   white-space: nowrap;
   color: var(--secondary);
 }

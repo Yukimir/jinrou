@@ -37,6 +37,8 @@ export interface RoleInfo extends RolePeersInfo, RoleOtherPlayerInfo {
    * Info of currently open forms.
    */
   forms: FormDesc[];
+  /** Actual ballot for the current round. Absent outside the voting window. */
+  hasVoted?: boolean;
   /**
    * Your player number when quantum werewolf.
    */

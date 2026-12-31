@@ -69,6 +69,11 @@ function config(legacy) {
         },
         { test: /\.css$/, use: ['style-loader', 'css-loader'] },
         {
+          test: /\.woff2$/,
+          type: 'asset/resource',
+          generator: { filename: 'fonts/[name].[contenthash:12][ext]' },
+        },
+        {
           test: /\.yaml$/,
           type: 'json',
           use: { loader: 'yaml-loader', options: { asJSON: true } },
@@ -92,6 +97,10 @@ function config(legacy) {
       }),
       new CopyPlugin({
         patterns: [
+          ...['noto-sans-sc', 'roboto-mono'].map((name) => ({
+            from: require.resolve(`@fontsource-variable/${name}/LICENSE`),
+            to: `fonts/${name}-LICENSE.txt`,
+          })),
           {
             from: 'build/feature-check.js',
             to: 'feature-check' + hash + '.js',
