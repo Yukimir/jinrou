@@ -6,6 +6,7 @@ util=require '/util'
 
 # placement of server connection info.
 serverConnectionPlace = null
+activePage = null
 # 少し待って初期化
 setTimeout (()->
     Promise.all([
@@ -28,10 +29,7 @@ ss.server.on 'reconnect', ->
     if serverConnectionPlace?
         serverConnectionPlace.store.setConnection true
         # activate the registed reconnect event.
-        cdom = $("#content").get 0
-        reconnect = jQuery.data cdom, "reconnect"
-        if reconnect?
-            reconnect()
+        activePage?.reconnect?()
     else
         # fallback to legacy way of notifying user
         util.message "服务器","连接已恢复，请刷新页面。"
@@ -53,11 +51,14 @@ application_config=null
 # Callbacks waiting for application_config.
 application_config_callbacks = []
 
+updateNavigation = null
 exports.init = ->
+    updateNavigation = JinrouFront.mountNavigation document.getElementById("site-header")
     # 固定リンク
-    $("a").live "click", (je)->
-        t=je.currentTarget
-        return if je.isDefaultPrevented()
+    document.addEventListener "click", (je)->
+        return if je.defaultPrevented || je.button != 0 || je.ctrlKey || je.metaKey || je.shiftKey || je.altKey
+        t = je.target.closest? "a[href]"
+        return unless t? && t.href && !t.hasAttribute("download")
         # Flag to prevent link feature to work
         return if t.classList.contains "no-jump"
 
@@ -72,7 +73,7 @@ exports.init = ->
                         curidx = i
                     if href.indexOf(mode.url) == 0
                         hrefidx = i
-                if hrefidx >= 0 && hrefidx != curidx
+                if curidx >= 0 && hrefidx >= 0 && hrefidx != curidx
                     # hrefを書き換え
                     href = modes[curidx].url + href.slice(modes[hrefidx].url.length)
         if href != t.href
@@ -85,30 +86,15 @@ exports.init = ->
         app.showUrl href
         return
     # ヘルプアイコン
-    $("*[data-helpicon]").live "click", (je)->
-        t = je.currentTarget
+    document.addEventListener "click", (je)->
+        t = je.target.closest? "[data-helpicon]"
+        return unless t?
         JinrouFront.loadDialog().then (dialog)->
             dialog.showMessageDialog {
                 title: "帮助"
                 message: t.getAttribute("data-title") || t.getAttribute('title')
                 ok: "OK"
             }
-    # メニューの開閉
-    $("#menu-open-icon").click (je)->
-        menu = $ "#menu"
-        unless menu.hasClass("moved")
-            # weird but move menu to the bottom of page,
-            # for rendering purpose.
-            menu.addClass "moved"
-            $("#menu-overlay").append menu
-            setTimeout(()->
-                menu.toggleClass "open"
-            , 0)
-        else
-            $("#menu").toggleClass "open"
-    $("#menu").click (je)->
-        $("#menu").removeClass "open"
-
     # スマートフォンUIのON/OFF
     window.addEventListener "storage", (e)->
         if e.key == "usePhoneUI"
@@ -150,46 +136,13 @@ exports.init = ->
     loadApplicationConfig()
 
 exports.page=page=(templatename,params=null,pageobj,startparam)->
-    cdom=$("#content").get(0)
-    jQuery.data(cdom,"end")?()
-    jQuery.removeData cdom, "end"
-    jQuery.removeData cdom, "reconnect"
-    $("#content").empty()
-    $(JT["#{templatename}"](params)).appendTo("#content")
-    if pageobj
-        pageobj.start(startparam)
-        jQuery.data cdom, "end", pageobj.end
-        if pageobj.reconnect?
-            jQuery.data cdom, "reconnect", pageobj.reconnect
-# マニュアルを表示
-manualpage=(pagename)->
-    resp=(tmp)->
-        cdom=$("#content").get(0)
-        jQuery.data(cdom,"end")?()
-        jQuery.removeData cdom,"end"
-        $("#content").empty()
+    activePage?.end?()
+    activePage = pageobj
+    # Jade templates now only supply the mount points for React.
+    document.getElementById("content").innerHTML = JT[templatename](params)
+    activePage?.start startparam
 
-        $(tmp).appendTo("#content")
-        pageobj=Index.manual
-        if pageobj
-            pageobj.start()
-            jQuery.data cdom, "end", pageobj.end
-
-    if sessionStorage["manual_#{pagename}"]
-        # すでに取得済み
-        resp sessionStorage["manual_#{pagename}"]
-        return
-    xhr=new XMLHttpRequest()
-    xhr.open "GET","/rawmanual/#{pagename}"
-    xhr.responseType="text"
-    xhr.onload=(e)->
-        #if e.status==200
-        sessionStorage["manual_#{pagename}"]=xhr.response
-        resp xhr.response
-
-    xhr.send()
-
-
+sitePage = (kind, param)-> page 'site', null, Index.site, {kind, param}
 
 exports.showUrl=showUrl=(url,query={},nohistory=false)->
     try
@@ -212,7 +165,7 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
                 if idx >= 0
                     url = body.slice 0, idx
                     idx2 = body.indexOf '#', idx
-                    query = url.searchHash url.slice(idx, idx2)
+                    query = util.searchHash url.slice(idx, (if idx2 < 0 then undefined else idx2))
                 else
                     idx2 = body.indexOf '#'
                     if idx2 >= 0
@@ -223,6 +176,8 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
                 location.href=url
                 return
 
+    unless /^\/manual\/job\//.test url
+        updateNavigation? {path: url}
     switch url
         when "/my"
             # プロフィールとか
@@ -252,9 +207,7 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
             else
                 pf()
         when "/my/log"
-            page "user-mylog", {
-                loggedin: my_userid?
-            }, Index.user.mylog, null
+            sitePage "stats"
         when "/my/settings"
             # ユーザー設定
             page "user-settings", {
@@ -273,7 +226,7 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
                 }
         when "/reset"
             # 重置密码
-            page "reset",null,Index.reset, null
+            sitePage "reset"
         when "/rooms"
             # 部屋一覧
             page "game-rooms", {
@@ -320,24 +273,21 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
             page "lobby",null,Index.lobby,null
         when "/manual"
             # マニュアルトップ
-            #page "manual-top",null,Index.manual,null
-            manualpage "top"
+            sitePage "manual", "top"
         when "/admin"
             # 管理者ページ
-            page "admin",null,Index.admin,null
+            sitePage "admin"
         when "/logout"
             # ログアウト
             ss.rpc "user.logout", ->
                 my_userid=null
                 localStorage.removeItem "userid"
                 localStorage.removeItem "password"
-                $("#username").empty()
-                $("#login").show()
-                $("#logout").hide()
+                updateNavigation? {user: null}
                 showUrl "/", {}, nohistory
         when "/logs"
             # ログ検索
-            page "logs",null,Index.logs,null
+            sitePage "logs"
         when "/tutorial/game"
             # ゲーム画面のチュートリアル
             page "tutorial-game", null, Index.tutorial.game, null
@@ -352,7 +302,7 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
                 if userid == "%E6%9B%BF%E8%BA%AB%E5%90%9B"
                     userid = "替身君"
                 # ユーザー
-                page "user-view",null,Index.user.view,userid
+                sitePage "player", userid
             else if result=url.match /^\/manual\/job\/(\w+)$/
                 # ジョブ情報を表示
                 Promise.all([
@@ -370,12 +320,11 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
                 # キャスティング情報
                 if result[1]=="index" || result[1]==""
                     # 一览
-                    page "pages-castlist",null,Index.pages.castlist
+                    sitePage "castlist"
                 else
-                    page "pages-casting",null,Index.pages.casting,result[1]
+                    sitePage "casting", result[1]
             else if result=url.match /^\/manual\/([-\w]+)$/
-                #page "manual-#{result[1]}",null,Index.manual,null
-                manualpage result[1]
+                sitePage "manual", result[1]
             else if result=url.match /^\/backdoor\/(\w+)$/
                 ss.rpc "app.backdoor", result[1],(url)->
                     if url?
@@ -385,7 +334,7 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
     unless nohistory
         pushState url, query
     unless url.match /^\/room\/-?(\d+)$/
-        $("#content").removeClass "wide"
+        document.getElementById("content").classList.remove "wide"
 exports.pushState=pushState=(url, query)->
     history.pushState null, null, "#{url}#{util.hashSearch query}"
 
@@ -416,9 +365,7 @@ exports.processLoginResult = processLoginResult = (uid, result, cb)->
     if result.login
         # OK
         my_userid=uid
-        $("#username").text uid
-        $("#login").hide()
-        $("#logout").show()
+        updateNavigation? {user: uid}
         if result.lastNews && localStorage.latestNews
             # 最終ニュースを比較
             last=new Date result.lastNews
@@ -430,7 +377,8 @@ exports.processLoginResult = processLoginResult = (uid, result, cb)->
                 notice.classList.add "notice"
                 notice.id="newNewsNotice"
                 notice.textContent="有新的通知，请前往个人页面查看。"
-                $("#content").before notice
+                content = document.getElementById "content"
+                content.parentNode.insertBefore notice, content
 
         cb? true
     else
@@ -439,7 +387,9 @@ exports.processLoginResult = processLoginResult = (uid, result, cb)->
         # banではない?
         checkBanData()
 exports.userid=->my_userid
-exports.setUserid=(id)->my_userid=id
+exports.setUserid=(id)->
+    my_userid=id
+    updateNavigation? {user: id}
 
 # Returns a Promise which resolves to the application config.
 exports.getApplicationConfig = getApplicationConfig = ()->
@@ -463,13 +413,7 @@ exports.setPhoneUI = setPhoneUI = (use)->
         "width=device-width,initial-scale=1"
     else
         ""
-    $("#viewport-meta").attr "content", content
-    if !use
-        # restore menu's position.
-        menu = $("#menu")
-        if menu.hasClass "moved"
-            menu.removeClass "moved"
-            menu.insertAfter "#userinfo"
+    document.getElementById("viewport-meta").setAttribute "content", content
 
 loadApplicationConfig = ()->
     ss.rpc "app.applicationconfig", (conf)->
@@ -480,24 +424,7 @@ loadApplicationConfig = ()->
         # HTTP/HTTPS切り替えのための
         # ツールバーを設定
         modes = application_config.application.modes
-        if modes?
-            for m in modes
-                if location.href.indexOf(m.url) != 0
-                    span = document.createElement "span"
-                    span.classList.add "tool-button"
-                    if m.icon
-                        icon = document.createElement "i"
-                        icon.classList.add "fa"
-                        icon.classList.add "fa-#{m.icon}"
-                        span.appendChild icon
-                    a = document.createElement "a"
-                    a.href = m.url
-                    a.classList.add "mode-change-link"
-                    a.appendChild(document.createTextNode "前往 #{m.name}")
-                    span.appendChild a
-                    $("#toolbar").append span
-        else
-            $("#toolbar").hide()
+        updateNavigation? {modes: modes ? []}
         # preload front-end assets
         JinrouFront.loadI18n()
             .then((i18n)-> i18n.preload conf.language.value)

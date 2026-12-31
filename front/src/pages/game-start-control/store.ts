@@ -1,9 +1,6 @@
-import { action, computed, observable, runInAction } from 'mobx';
+import { makeObservable, action, computed, observable } from 'mobx';
 
-import {
-  CastingDefinition,
-  PresetFunction,
-} from '../../defs/casting-definition';
+import { CastingDefinition } from '../../defs/casting-definition';
 import { RoleCategoryDefinition } from '../../defs/category-definition';
 import { Rule } from '../../defs/rule-definition';
 import { mapToObject } from '../../util/map-to-object';
@@ -62,6 +59,7 @@ export class CastingStore {
     categories: RoleCategoryDefinition[],
     initialCasting: CastingDefinition,
   ) {
+    makeObservable(this);
     this.roles = roles;
     this.categories = categories;
     this.currentCasting = initialCasting;

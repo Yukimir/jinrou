@@ -1,4 +1,4 @@
-import { observable, action, computed } from 'mobx';
+import { makeObservable, observable, action, computed } from 'mobx';
 import {
   Prize,
   PrizeUtil,
@@ -14,7 +14,9 @@ import { fillTemplate } from './logic/fill-nowprize';
  * @package
  */
 export class PrizeStore {
-  constructor(public prizeUtil: PrizeUtil) {}
+  constructor(public prizeUtil: PrizeUtil) {
+    makeObservable(this);
+  }
   /**
    * List of available prizes.
    */

@@ -1,11 +1,8 @@
 // Customization of styled-components.
 import * as styledComponents from 'styled-components';
-import {
-  ThemedStyledComponentsModule,
-  StyledFunction,
-} from 'styled-components';
+import { ThemedStyledComponentsModule } from 'styled-components';
 
-import { Theme, UserProvidedTheme } from '../../theme';
+import { Theme } from '../../theme';
 
 const {
   default: styled,
@@ -17,9 +14,8 @@ const {
 
 const ThemeProvider = makeThemeProvider(InternalThemeProvider);
 
-export { css, keyframes, ThemeProvider, withTheme, StyledFunction };
+export { css, keyframes, ThemeProvider, withTheme };
 export default styled;
 
 // https://github.com/styled-components/styled-components/issues/630#issuecomment-317277803
-import { ThemedStyledFunction } from 'styled-components';
 import { makeThemeProvider } from './theme';

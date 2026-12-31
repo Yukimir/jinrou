@@ -1,9 +1,9 @@
 import * as React from 'react';
 import Color from 'color';
-import { ChromePicker, ColorState } from 'react-color';
+import { ChromePicker, ColorResult as ColorState } from 'react-color';
 import styled from '../../../util/styled';
 
-export { ColorState };
+export type { ColorState };
 /**
  * Box of color.
  */

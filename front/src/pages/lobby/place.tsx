@@ -1,55 +1,44 @@
-import React from 'react';
-import ReactDOM from 'react-dom';
-import { i18n } from '../../i18n';
-import { ReportFormConfig, ReportFormQuery } from '../game-view/defs';
-import { Lobby } from './component';
+import { createRoot } from 'react-dom/client';
+import { makeAutoObservable } from 'mobx';
+import { Lobby, LobbyProps } from './component';
 
-interface IPlaceOptions {
-  /**
-   * i18n instance to use.
-   */
-  i18n: i18n;
-  /**
-   * A node to place the component to.
-   */
-  node: HTMLElement;
-  /**
-   * Data of report form.
-   */
-  reportForm: ReportFormConfig;
-  /**
-   * Handle a submit of report form.
-   */
-  onReportFormSubmit: (query: ReportFormQuery) => void;
+interface Visitor {
+  userid: string;
+  name: string;
+}
+interface Message {
+  name?: string;
+  comment: string;
+  time?: number;
+}
+export class LobbyStore {
+  players = new Map<string, Visitor>();
+  messages: Message[] = [];
+  constructor() {
+    makeAutoObservable(this, {}, { autoBind: true });
+  }
+  enter(player: Visitor) {
+    this.players.set(player.userid, player);
+  }
+  leave(player: Visitor) {
+    this.players.delete(player.userid);
+  }
+  append(message: Message) {
+    this.messages.unshift(message);
+  }
+  initialize({ players, logs }: { players: Visitor[]; logs: Message[] }) {
+    this.players.clear();
+    players.forEach(this.enter);
+    this.messages = logs;
+  }
 }
 
-interface IPlaceResult {
-  unmount(): void;
-}
-
-/**
- * Place a game start control component.
- * @returns Unmount point with newly created store.
- */
 export function place({
-  i18n,
   node,
-  reportForm,
-  onReportFormSubmit,
-}: IPlaceOptions): IPlaceResult {
-  const com = (
-    <Lobby
-      i18n={i18n}
-      reportForm={reportForm}
-      onReportFormSubmit={onReportFormSubmit}
-    />
-  );
-
-  ReactDOM.render(com, node);
-
-  return {
-    unmount: () => {
-      ReactDOM.unmountComponentAtNode(node);
-    },
-  };
+  ...props
+}: Omit<LobbyProps, 'store'> & { node: HTMLElement }) {
+  const store = new LobbyStore();
+  const root = createRoot(node);
+  root.render(<Lobby store={store} {...props} />);
+  return { store, unmount: () => root.unmount() };
 }

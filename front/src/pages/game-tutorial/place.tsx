@@ -1,5 +1,4 @@
-import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { i18n, addResource } from '../../i18n';
 import { GameTutorial } from './component';
 import { GameTutorialStore } from './store';
@@ -47,14 +46,15 @@ export async function place({
     <GameTutorial i18n={i18n} store={store} teamColors={teamColors} />
   );
 
-  ReactDOM.render(com, node);
+  const root = createRoot(node);
+  root.render(com);
 
   store.initialize();
 
   return {
     store,
     unmount: () => {
-      ReactDOM.unmountComponentAtNode(node);
+      root.unmount();
     },
   };
 }

@@ -4,6 +4,7 @@ import { helperTextColor, mediumBorderColor } from '../../../common/color';
 import { phone } from '../../../common/media';
 
 export const LinksWrapper = styled.div`
+  grid-column: 1/-1;
   display: flex;
   flex-flow: row wrap;
   margin: 0 -0.25em;
@@ -13,7 +14,7 @@ export const LinkElement = styled.a<{
   long?: boolean;
 }>`
   flex-basis: 9em;
-  flex-grow: ${props => (props.long ? '100' : '1')};
+  flex-grow: ${(props) => (props.long ? '100' : '1')};
   flex-shrink: 0;
   display: flex;
   flex-flow: column nowrap;
@@ -21,6 +22,12 @@ export const LinkElement = styled.a<{
   margin: 0.25em;
   padding: 0.6em;
   border: 1px solid ${mediumBorderColor};
+  background: var(--surface);
+  border-radius: 10px;
+  svg {
+    color: var(--accent);
+    font-size: 1.65em;
+  }
   color: currentColor;
   text-decoration: none;
 

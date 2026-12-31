@@ -39,7 +39,7 @@ export const EditableInput: React.FunctionComponent<Props> = ({
       <Input
         id={inputId}
         defaultValue={defaultValue}
-        onChange={e => onChange != null && onChange(e.currentTarget.value)}
+        onChange={(e) => onChange != null && onChange(e.currentTarget.value)}
         {...inputProps}
       />
       {additionalText}
@@ -48,6 +48,7 @@ export const EditableInput: React.FunctionComponent<Props> = ({
 };
 
 export const EditableInputWrapper: React.FunctionComponent<{
+  children?: React.ReactNode;
   labelFor?: string;
   helpText?: string;
   label: string;

@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { i18n, I18nProvider } from '../../i18n';
 import { Wrapper } from './elements';
 import {
   Controls,
@@ -153,7 +152,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
           });
       enterPressedRef.current = false;
 
-      confirmed.then(c => {
+      confirmed.then((c) => {
         if (!c) {
           // canceled by used
           return;
@@ -187,7 +186,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
             <CheckButton
               slim
               checked={store.descriptionShown}
-              onChange={value => store.setDescriptionShown(value)}
+              onChange={(value) => store.setDescriptionShown(value)}
             >
               {t('showDescriptionButton')}
             </CheckButton>
@@ -213,7 +212,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
             </ControlsHeader>
             <ControlsMain>
               <RadioButtons
-                onChange={value => store.setUsePassword(value === 'yes')}
+                onChange={(value) => store.setUsePassword(value === 'yes')}
                 current={store.usePassword ? 'yes' : 'no'}
                 options={passwordOptions}
               />
@@ -268,7 +267,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
             compact={!store.descriptionShown}
           >
             <RadioButtons
-              onChange={value => store.setBlind(value as any)}
+              onChange={(value) => store.setBlind(value as any)}
               current={store.blind}
               options={blindOptions}
             />
@@ -284,7 +283,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
             >
               <Select ref={themeSelectRef}>
                 <option value="">{t('theme.none')}</option>
-                {themes.map(theme => (
+                {themes.map((theme) => (
                   <option key={theme.value} value={theme.value}>
                     {theme.name}
                   </option>
@@ -299,7 +298,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
             compact={!store.descriptionShown}
           >
             <RadioButtons
-              onChange={value => store.setGm(value === 'yes')}
+              onChange={(value) => store.setGm(value === 'yes')}
               current={store.gm ? 'yes' : 'no'}
               options={gmOptions}
             />
@@ -313,7 +312,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
             compact={!store.descriptionShown}
           >
             <RadioButtons
-              onChange={value => store.setWatchSpeak(value === 'yes')}
+              onChange={(value) => store.setWatchSpeak(value === 'yes')}
               current={store.watchSpeak ? 'yes' : 'no'}
               options={watchSpeakOptions}
             />

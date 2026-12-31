@@ -1,5 +1,5 @@
 import i18next from 'i18next';
-import * as xhrBackend from 'i18next-xhr-backend';
+import xhrBackend from 'i18next-xhr-backend';
 
 export { I18n, I18nInterp, I18nProvider } from './react';
 
@@ -31,7 +31,8 @@ i18next.use(xhrBackend).init({
 /**
  * Reexport type of i18n.
  */
-export type i18n = i18next.i18n;
+// UI translations are strings. Structured resources use getResource directly.
+export type i18n = { t: i18next.TranslationFunction<string> } & i18next.i18n;
 export type TranslationFunction = i18next.TranslationFunction;
 
 /**
@@ -46,7 +47,7 @@ export async function preload(lng: string): Promise<void> {
  */
 export function forLanguage(lng: string): i18next.i18n {
   const res = i18next.cloneInstance();
-  res.changeLanguage(lng, err => {
+  res.changeLanguage(lng, (err) => {
     if (err != null) {
       console.error(err);
     }
@@ -63,7 +64,7 @@ export function getI18nFor(
   return new Promise((resolve, reject) => {
     const res = i18next.cloneInstance();
     if (lng != null) {
-      res.changeLanguage(lng, err => {
+      res.changeLanguage(lng, (err) => {
         if (err != null) {
           reject(err);
         } else {
@@ -90,7 +91,7 @@ export async function addResource(
   }
   // download the bundle.
   const bundle = await loadLanguageBundle(lng, namespace);
-  target.addResourceBundle(lng, namespace, bundle);
+  target.addResourceBundle(lng, namespace, bundle.default);
 }
 
 /**
@@ -124,17 +125,21 @@ function loadLanguageBundle(
   lng: string,
   ns: string,
 ): Promise<{ default: unknown }> {
-  return import(/*
+  return import(
+    /*
     webpackChunkName: "language-data-[request]"
-  */ `../../../language/${lng}/${ns}.yaml`);
+  */ `../../../language/${lng}/${ns}.yaml`
+  );
 }
 
 /**
  * Dynamically load system language bundle.
  */
 function loadSystemLanguageBundle(ns: string): Promise<{ default: unknown }> {
-  return import(/*
+  return import(
+    /*
     webpackPrefetch: true,
     webpackChunkName: "language-data-[request]"
-  */ `../../../language/${EXTERNAL_SYSTEM_LANGUAGE}/${ns}.yaml`);
+  */ `../../../language/${EXTERNAL_SYSTEM_LANGUAGE}/${ns}.yaml`
+  );
 }

@@ -1,154 +1,88 @@
-import * as React from 'react';
-
+import { useRef, useEffect } from 'react';
+import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { observer } from 'mobx-react-lite';
 import { I18nProvider, i18n } from '../../i18n';
-import { RoomListStore, RoomInStore } from './store';
-import { observer } from 'mobx-react';
-import { RoomListWrapper, Wrapper, NavLinks, Navigation } from './elements';
-import { NormalButton } from '../../common/button';
-import { bind } from 'bind-decorator';
-import { Omit } from '../../types/omit';
-import { RoomListMode } from './defs';
+import { RoomListStore } from './store';
 import { Room } from './room';
 
 export interface IPropRoomList {
-  /**
-   * i18next instance.
-   */
   i18n: i18n;
-  /**
-   * store.
-   */
   store: RoomListStore;
-  /**
-   * Flag to hide links to other types of room list.
-   */
   noLinks: boolean;
-  /**
-   * Page move event.
-   */
-  onPageMove: (dist: number) => void;
+  onPageMove(dist: number): void;
 }
 
-@observer
-export class RoomList extends React.Component<IPropRoomList, {}> {
-  public render() {
-    const { i18n, store, noLinks, onPageMove } = this.props;
+export const RoomList = observer(
+  ({ i18n, store, noLinks, onPageMove }: IPropRoomList) => {
+    const heading = useRef<HTMLHeadingElement>(null);
+    const t = i18n.getFixedT(i18n.language, 'rooms_client');
+    const { rooms, page, mode, state } = store;
+    useEffect(() => {
+      const node = heading.current;
+      if (node && node.getBoundingClientRect().top < 0) node.scrollIntoView();
+    }, [page]);
     return (
       <I18nProvider i18n={i18n}>
-        <RoomListInner
-          i18n={i18n}
-          noLinks={noLinks}
-          onPageMove={onPageMove}
-          rooms={store.rooms}
-          page={store.page}
-          mode={store.mode}
-          loadingState={store.state}
-          prevAvailable={store.prevAvailable}
-          nextAvailable={store.nextAvailable}
-          indexStart={store.indexStart}
-        />
+        <section className="room-directory">
+          <header>
+            <h1 ref={heading}>{t('title')}</h1>
+            {!noLinks && (
+              <a className="primary-link" href="/newroom">
+                <Plus size={17} />
+                {t('link.newRoom')}
+              </a>
+            )}
+          </header>
+          <div className="directory-sheet">
+            <nav aria-label="房间分类">
+              {!noLinks &&
+                (['', 'old', 'log'] as const).map((key) => (
+                  <a
+                    key={key}
+                    aria-current={mode === key ? 'page' : undefined}
+                    href={key ? '/rooms/' + key : '/rooms'}
+                  >
+                    {t('link.' + (key || 'new'))}
+                  </a>
+                ))}
+              {state === 'loaded' && (rooms.length > 0 || page !== 0) && (
+                <div>
+                  <button
+                    disabled={!store.prevAvailable}
+                    aria-label={t('prevPageButton')}
+                    onClick={() => onPageMove(-1)}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <span>{page + 1}</span>
+                  <button
+                    disabled={!store.nextAvailable}
+                    aria-label={t('nextPageButton')}
+                    onClick={() => onPageMove(1)}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              )}
+            </nav>
+            {state !== 'loaded' || !rooms.length ? (
+              <p className="directory-message" role="status">
+                {t(
+                  state === 'loading'
+                    ? 'loading'
+                    : state === 'error'
+                      ? 'loadFailed'
+                      : 'noRoom',
+                )}
+              </p>
+            ) : (
+              rooms.map((room) => (
+                <Room key={room.id} room={room} listMode={mode} />
+              ))
+            )}
+          </div>
+        </section>
       </I18nProvider>
     );
-  }
-}
-
-class RoomListInner extends React.Component<
-  Omit<IPropRoomList, 'store'> & {
-    prevAvailable: boolean;
-    nextAvailable: boolean;
-    mode: RoomListMode;
-    page: number;
-    rooms: RoomInStore[];
-    noLinks: boolean;
-    loadingState: RoomListStore['state'];
-    indexStart: number;
   },
-  {}
-> {
-  private headerRef = React.createRef<HTMLHeadingElement>();
-  public render() {
-    const {
-      i18n,
-      noLinks,
-      indexStart,
-      rooms,
-      page,
-      prevAvailable,
-      nextAvailable,
-      mode,
-      loadingState,
-    } = this.props;
-    return (
-      <Wrapper>
-        <h1 ref={this.headerRef}>{i18n.t('rooms_client:title')}</h1>
-        <Navigation>
-          {noLinks ? null : (
-            <NavLinks>
-              <a href="/newroom">{i18n.t('rooms_client:link.newRoom')}</a>
-              <a href="/rooms">{i18n.t('rooms_client:link.new')}</a>
-              <a href="/rooms/old">{i18n.t('rooms_client:link.old')}</a>
-              <a href="/rooms/log">{i18n.t('rooms_client:link.log')}</a>
-            </NavLinks>
-          )}
-          {loadingState === 'loading' ? (
-            <p>{i18n.t('rooms_client:loading')}</p>
-          ) : loadingState === 'error' ? (
-            <p>{i18n.t('rooms_client:loadFailed')}</p>
-          ) : rooms.length === 0 ? (
-            <p>{i18n.t('rooms_client:noRoom')}</p>
-          ) : null}
-          {loadingState === 'loaded' && (rooms.length > 0 || page !== 0) ? (
-            <>
-              <p>
-                <NormalButton
-                  disabled={!prevAvailable}
-                  onClick={this.handlePrevClick}
-                >
-                  {i18n.t('rooms_client:prevPageButton')}
-                </NormalButton>
-                <NormalButton
-                  disabled={!nextAvailable}
-                  onClick={this.handleNextClick}
-                >
-                  {i18n.t('rooms_client:nextPageButton')}
-                </NormalButton>
-              </p>
-            </>
-          ) : null}
-        </Navigation>
-        <RoomListWrapper>
-          {rooms.map((room, i) => (
-            <Room
-              key={room.id}
-              room={room}
-              listMode={mode}
-              index={indexStart + i}
-            />
-          ))}
-        </RoomListWrapper>
-      </Wrapper>
-    );
-  }
-  public componentDidUpdate(prevProps: this['props']) {
-    const { current } = this.headerRef;
-    if (
-      prevProps.loadingState === 'loaded' &&
-      this.props.loadingState === 'loaded' &&
-      current != null
-    ) {
-      // if header is not in the visible area, then scroll.
-      const box = current.getBoundingClientRect();
-      if (box.top < 0) {
-        current.scrollIntoView(true);
-      }
-    }
-  }
-  @bind
-  private handlePrevClick() {
-    this.props.onPageMove(-1);
-  }
-  @bind
-  private handleNextClick() {
-    this.props.onPageMove(1);
-  }
-}
+);

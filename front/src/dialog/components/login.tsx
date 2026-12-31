@@ -4,15 +4,7 @@ import { bind } from '../../util/bind';
 import { ILoginDialog } from '../defs';
 
 import { Dialog } from './base';
-import {
-  YesButton,
-  NoButton,
-  FormTable,
-  FormInput,
-  FormControlWrapper,
-  FormErrorMessage,
-  FormAsideText,
-} from './parts';
+import { YesButton, NoButton, FormErrorMessage } from './parts';
 import { I18n, TranslationFunction } from '../../i18n';
 import { LoginFormContents, LoginFormFooter } from '../../common/login-form';
 
@@ -41,7 +33,7 @@ export class LoginDialog extends React.PureComponent<
 
     return (
       <I18n namespace="common">
-        {t => {
+        {(t) => {
           const title = t('loginForm.title');
           const ok = t('loginForm.ok');
           const cancel = t('loginForm.cancel');
@@ -105,7 +97,7 @@ export class LoginDialog extends React.PureComponent<
         return;
       }
       login(userIdRef.current.value, passwordRef.current.value)
-        .then(loggedin => {
+        .then((loggedin) => {
           if (loggedin) {
             // succeeded to login.
             onClose(true);
@@ -115,7 +107,7 @@ export class LoginDialog extends React.PureComponent<
             });
           }
         })
-        .catch(err => {
+        .catch((err) => {
           this.setState({
             error: String(err),
           });

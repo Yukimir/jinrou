@@ -2,13 +2,13 @@ import * as React from 'react';
 import styled from '../../util/styled';
 import { lightBorderColor, helperTextColor } from '../color';
 import { contentMargin } from './style';
-import { notPhone } from '../media';
 
 /**
  * component to wrap controls.
  */
 export const Controls: React.FunctionComponent<{
   title: string;
+  children?: React.ReactNode;
   description?: string;
   /**
    * Whether the compact style is used.
@@ -32,12 +32,15 @@ export const Controls: React.FunctionComponent<{
 export const ControlsWrapper = styled.div<{
   compact?: boolean;
 }>`
-  ${notPhone`
-    display: ${props => (props.compact ? 'flex' : 'block')};
-  `};
-  margin: 0.5em 0;
-  border: 1px solid ${lightBorderColor};
-  padding: 0 8px;
+  display: grid;
+  grid-template-columns: minmax(9em, 30%) minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid ${lightBorderColor};
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 `;
 
 /**
@@ -46,7 +49,7 @@ export const ControlsWrapper = styled.div<{
 export const ControlsHeader = styled.div<{
   compact?: boolean;
 }>`
-  ${props =>
+  ${(props) =>
     props.compact
       ? `
       min-width: 8em;
@@ -59,6 +62,7 @@ export const ControlsHeader = styled.div<{
  * Wrapper of contents of controls.
  */
 export const ControlsMain = styled.div`
+  min-width: 0;
   padding: ${contentMargin}px 0;
 `;
 

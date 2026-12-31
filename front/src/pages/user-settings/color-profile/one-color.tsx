@@ -1,9 +1,8 @@
+import { observer } from 'mobx-react-lite';
 import * as React from 'react';
-import { withHandlers } from 'recompose';
 import { OneColor } from '../../../defs';
 import { ColorBox, ColorState } from './color-box';
 import { SampleTextWrapper } from './elements';
-import { observerify } from '../../../util/mobx-react';
 import { TranslationFunction } from '../../../i18n';
 
 export interface IPropOneColorDisp {
@@ -38,41 +37,17 @@ export interface IPropOneColorDisp {
   onColorChangeComplete(type: 'color' | 'bg', color: ColorState): void;
 }
 
-const handlersComposer = withHandlers({
-  onFgFocus: (props: IPropOneColorDisp) => () => {
-    props.onFocus('color');
-  },
-  onBgFocus: (props: IPropOneColorDisp) => () => {
-    props.onFocus('bg');
-  },
-  onFgChange: (props: IPropOneColorDisp) => (color: ColorState) => {
-    props.onColorChange('color', color);
-  },
-  onBgChange: (props: IPropOneColorDisp) => (color: ColorState) => {
-    props.onColorChange('bg', color);
-  },
-  onFgChangeComplete: (props: IPropOneColorDisp) => (color: ColorState) => {
-    props.onColorChangeComplete('color', color);
-  },
-  onBgChangeComplete: (props: IPropOneColorDisp) => (color: ColorState) => {
-    props.onColorChangeComplete('bg', color);
-  },
-});
-
-export const OneColorDisp = observerify(handlersComposer)(
+export const OneColorDisp = observer(
   ({
     t,
     name,
     bold,
     currentFocus,
-    onFgFocus,
-    onBgFocus,
-    onFgChange,
-    onBgChange,
-    onFgChangeComplete,
-    onBgChangeComplete,
+    onFocus,
+    onColorChange,
+    onColorChangeComplete,
     data: { color, bg },
-  }) => {
+  }: IPropOneColorDisp) => {
     return (
       <>
         <th>{t(`color.colorSetting.${name}`)}</th>
@@ -81,17 +56,21 @@ export const OneColorDisp = observerify(handlersComposer)(
             color={bg}
             label={t('color.backgroundColor')}
             showPicker={currentFocus === 'bg'}
-            onFocus={onBgFocus}
-            onColorChange={onBgChange}
-            onColorChangeComplete={onBgChangeComplete}
+            onFocus={() => onFocus('bg')}
+            onColorChange={(value) => onColorChange('bg', value)}
+            onColorChangeComplete={(value) =>
+              onColorChangeComplete('bg', value)
+            }
           />
           <ColorBox
             color={color}
             label={t('color.textColor')}
             showPicker={currentFocus === 'color'}
-            onFocus={onFgFocus}
-            onColorChange={onFgChange}
-            onColorChangeComplete={onFgChangeComplete}
+            onFocus={() => onFocus('color')}
+            onColorChange={(value) => onColorChange('color', value)}
+            onColorChangeComplete={(value) =>
+              onColorChangeComplete('color', value)
+            }
           />
           <SampleText color={color} bg={bg} bold={bold}>
             {t('color.sampleText')}
@@ -102,7 +81,8 @@ export const OneColorDisp = observerify(handlersComposer)(
   },
 );
 
-const SampleText: React.StatelessComponent<{
+const SampleText: React.FC<{
+  children: React.ReactNode;
   color: string;
   bg: string;
   bold: boolean;

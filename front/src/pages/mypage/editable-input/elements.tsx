@@ -26,7 +26,7 @@ export const InputLabel = styled.label`
 export const InputHelpIcon = styled.span``;
 
 export const InputContent = styled.span`
-  padding: 3px;
+  min-width: 0;
 
   ${phone`
     grid-column: 1 / 3;
@@ -35,13 +35,12 @@ export const InputContent = styled.span`
 
 export const Input = styled.input`
   box-sizing: border-box;
-  width: fill-available;
-  width: stretch;
-  padding: 2px;
+  width: 100%;
+  padding: 6px 8px;
   display: grid;
   &[readonly] {
     border-color: transparent;
-    color: black;
-    background-color: #e6e6e6;
+    color: var(--ink);
+    background-color: var(--soft);
   }
 `;

@@ -1,4 +1,4 @@
-import { observable, action } from 'mobx';
+import { makeObservable, observable, action } from 'mobx';
 
 type Blind = '' | 'yes' | 'complete';
 
@@ -6,6 +6,10 @@ type Blind = '' | 'yes' | 'complete';
  * Store of newroom page.
  */
 export class NewRoomStore {
+  constructor() {
+    makeObservable(this);
+  }
+
   /**
    * Whether description is shown.
    */

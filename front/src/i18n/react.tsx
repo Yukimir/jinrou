@@ -2,7 +2,6 @@ import i18next from 'i18next';
 import * as React from 'react';
 
 import { bind } from '../util/bind';
-import { fromRenderProps } from 'recompose';
 import memoizeOne from 'memoize-one';
 
 // React Context for holding i18n translation function.
@@ -12,6 +11,7 @@ const I18nContext = React.createContext<{ i18n: i18next.i18n } | undefined>(
 const { Provider, Consumer } = I18nContext;
 
 export interface IPropI18nProvider {
+  children?: React.ReactNode;
   i18n: i18next.i18n;
 }
 export interface IStateI18nProvider {
@@ -109,7 +109,7 @@ export class I18n extends React.PureComponent<IPropI18n, {}> {
 
     return (
       <Consumer>
-        {context => {
+        {(context) => {
           if (context == null) {
             return null;
           }
@@ -139,7 +139,7 @@ export class I18nInterp extends React.PureComponent<IPropI18nInterp, {}> {
   public render() {
     return (
       <Consumer>
-        {context =>
+        {(context) =>
           context && <I18nInterpInner i18n={context.i18n} {...this.props} />
         }
       </Consumer>
@@ -249,8 +249,3 @@ function getResource(props: IPropI18nInterpInner): string[] {
   result.push(res.slice(last));
   return result;
 }
-
-/**
- * Higher-Order Component which reads TranslationFunction from context.
- */
-export const withTranslationFunction = fromRenderProps(I18n, t => ({ t }));

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 
 import { MyPage } from './component';
 import { i18n, I18nProvider } from '../../i18n';
@@ -59,10 +59,11 @@ export function place({
     </I18nProvider>
   );
 
-  ReactDOM.render(com, node);
+  const root = createRoot(node);
+  root.render(com);
 
   const unmount = () => {
-    ReactDOM.unmountComponentAtNode(node);
+    root.unmount();
   };
 
   return { unmount, store };

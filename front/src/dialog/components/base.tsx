@@ -4,7 +4,6 @@ import styled, { keyframes } from '../../util/styled';
 import { WithRandomIds } from '../../util/with-ids';
 import { bind } from '../../util/bind';
 import { IconProp, FontAwesomeIcon } from '../../util/icon';
-import { phone } from '../../common/media';
 import { AppStyling } from '../../styles/phone';
 import { dialogZIndex } from '../../common/z-index';
 import { formLinkColor } from '../../common/color';
@@ -49,6 +48,7 @@ const DialogWrapper = styled(AppStyling)<IPropDialogWrapper>`
 `;
 
 interface IPropDialogBase {
+  children?: React.ReactNode;
   className?: string;
   title?: string;
   icon?: IconProp;
@@ -75,8 +75,9 @@ interface IPropDialogBase {
 }
 
 const Title = styled.div`
-  border-bottom: 1px solid #666666;
-  padding: 2px;
+  border-bottom: 1px solid #e1e3ee;
+  padding: 12px 16px;
+  cursor: move;
   margin-bottom: 4px;
 
   font-size: 1.4em;
@@ -84,7 +85,7 @@ const Title = styled.div`
 `;
 const CloseButton = styled.span`
   float: right;
-  line-height: 0;
+  line-height: 1;
   color: #999999;
   cursor: pointer;
   &:hover {
@@ -171,11 +172,12 @@ class DialogBaseInner extends React.PureComponent<IPropDialogBase, {}> {
 
 const DialogBase = styled(DialogBaseInner)`
   max-width: 90vw;
-  padding: 5px;
-  box-shadow: 0 0 6px 4px rgba(0, 0, 0, 0.4);
-
+  min-width: min(340px, 88vw);
+  border-radius: 13px;
+  box-shadow: 0 16px 64px #11133138;
+  padding: 4px;
   background-color: white;
-  color: black;
+  color: #202338;
   pointer-events: auto;
 
   a {
@@ -227,27 +229,34 @@ export function Dialog({
   contents,
   afterButtons,
 }: IPropDialog) {
+  const dragRef = React.useRef<HTMLDivElement>(null);
   return (
     <WithRandomIds names={['titleClassName']}>
       {({ titleClassName }) => (
         <DialogWrapper modal={modal}>
-          <Draggable bounds="body" handle={`.${titleClassName}`}>
-            <DialogBase
-              title={title}
-              titleClassName={titleClassName}
-              icon={icon}
-              onCancel={onCancel}
-              form={form}
-              formRef={formRef}
-              onSubmit={onSubmit}
-            >
-              {message != null ? <p>{message}</p> : null}
-              {contents ? (
-                <DialogMainContents>{contents()}</DialogMainContents>
-              ) : null}
-              <Buttons>{buttons()}</Buttons>
-              {afterButtons ? afterButtons() : null}
-            </DialogBase>
+          <Draggable
+            nodeRef={dragRef}
+            bounds="body"
+            handle={`.${titleClassName}`}
+          >
+            <div ref={dragRef}>
+              <DialogBase
+                title={title}
+                titleClassName={titleClassName}
+                icon={icon}
+                onCancel={onCancel}
+                form={form}
+                formRef={formRef}
+                onSubmit={onSubmit}
+              >
+                {message != null ? <p>{message}</p> : null}
+                {contents ? (
+                  <DialogMainContents>{contents()}</DialogMainContents>
+                ) : null}
+                <Buttons>{buttons()}</Buttons>
+                {afterButtons ? afterButtons() : null}
+              </DialogBase>
+            </div>
           </Draggable>
         </DialogWrapper>
       )}

@@ -13,6 +13,7 @@ export const DetailsInner = styled.div`
 
 export const Details: React.FunctionComponent<{
   summaryOpen: string;
+  children?: React.ReactNode;
   summaryClosed: string;
   defaultOpen?: boolean;
 }> = ({ summaryOpen, summaryClosed, children, defaultOpen = false }) => {
@@ -20,7 +21,7 @@ export const Details: React.FunctionComponent<{
 
   return (
     <DetailsInner>
-      <div role="button" tabIndex={0} onClick={() => setOpen(open => !open)}>
+      <div role="button" tabIndex={0} onClick={() => setOpen((open) => !open)}>
         <FontAwesomeIcon icon={open ? 'minus-square' : 'plus-square'} />{' '}
         {open ? summaryOpen : summaryClosed}
       </div>

@@ -3,7 +3,7 @@
 import { OptionSuggestion } from '../defs/casting-definition';
 import { RuleDefinition, SelectRule } from '../defs/rule-definition';
 import { TranslationFunction } from '../i18n';
-import { createDeflate } from 'zlib';
+import { assertNever } from '../util/assert-never';
 
 /**
  * Check the suggestion to rules.
@@ -32,10 +32,7 @@ export function checkSuggestion(
     }
     return true;
   }
-  // XXX https://github.com/Microsoft/TypeScript/issues/16976
-  // https://github.com/Microsoft/TypeScript/issues/16976
-  const n: never = suggestion;
-  throw new Error('Unreachable');
+  return assertNever(suggestion);
 }
 
 export interface RuleText {

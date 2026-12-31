@@ -1,5 +1,4 @@
 import { forwardRef } from 'react';
-import React from 'react';
 import {
   FeaturesSection,
   FeatureWrapper,

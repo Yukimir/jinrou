@@ -1,5 +1,4 @@
-import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 
 import { UserSettingsStore } from './store';
 import { UserSettings } from './component';
@@ -40,10 +39,11 @@ export async function place({
 
   const com = <UserSettings i18n={i18n} store={store} />;
 
-  ReactDOM.render(com, node);
+  const root = createRoot(node);
+  root.render(com);
 
   const unmount = () => {
-    ReactDOM.unmountComponentAtNode(node);
+    root.unmount();
   };
 
   return { unmount };

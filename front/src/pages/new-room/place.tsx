@@ -1,5 +1,4 @@
-import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { i18n, I18nProvider } from '../../i18n';
 import { NewRoom, ThemeDoc } from './component';
 import { NewRoomStore } from './store';
@@ -34,7 +33,7 @@ export function place({
   const store = new NewRoomStore();
   const createHandler = (query: unknown) => {
     store.setFormDisabled(true);
-    onCreate(query).catch(err => {
+    onCreate(query).catch((err) => {
       store.setFormDisabled(false);
       showErrorDialog({
         modal: true,
@@ -48,10 +47,11 @@ export function place({
     </I18nProvider>
   );
 
-  ReactDOM.render(com, node);
+  const root = createRoot(node);
+  root.render(com);
 
   const unmount = () => {
-    ReactDOM.unmountComponentAtNode(node);
+    root.unmount();
   };
   return { store, unmount };
 }

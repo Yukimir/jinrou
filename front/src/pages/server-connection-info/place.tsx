@@ -1,8 +1,7 @@
 import { i18n } from '../../i18n';
 import { ServerConnectionStore } from './store';
 import { ServerConnection } from './component';
-import * as ReactDOM from 'react-dom';
-import * as React from 'react';
+import { createRoot } from 'react-dom/client';
 
 export interface IPlaceOptions {
   i18n: i18n;
@@ -22,10 +21,11 @@ export function place({ i18n, node, connected }: IPlaceOptions): IPlaceResult {
   }
 
   const com = <ServerConnection i18n={i18n} store={store} />;
-  ReactDOM.render(com, node);
+  const root = createRoot(node);
+  root.render(com);
 
   const unmount = () => {
-    ReactDOM.unmountComponentAtNode(node);
+    root.unmount();
   };
   return { store, unmount };
 }

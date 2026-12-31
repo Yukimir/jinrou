@@ -14,6 +14,7 @@ import { ThemedStyledComponentsModule } from 'styled-components';
 export function makeThemeProvider(
   InternalThemeProvider: ThemedStyledComponentsModule<Theme>['ThemeProvider'],
 ): React.FunctionComponent<{
+  children?: React.ReactNode;
   theme: UserProvidedTheme;
   mode: GlobalStyleMode;
 }> {

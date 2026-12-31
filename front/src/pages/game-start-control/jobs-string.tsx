@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { observer } from 'mobx-react-lite';
 
-import { i18n, I18n, TranslationFunction } from '../../i18n';
+import { i18n, TranslationFunction } from '../../i18n';
 
 import { InlineWarning } from '../../common/warning';
 import { RoleCategoryDefinition } from '../../defs';
@@ -20,10 +20,10 @@ export interface IPropJobsString {
 export const JobsString: React.FC<IPropJobsString> = observer(
   ({ t, jobNumbers, categoryNumbers, roles, categories }) => (
     <>
-      {categories.map(cat => {
+      {categories.map((cat) => {
         return (
           <React.Fragment key={cat.id}>
-            {cat.roles.map(id => {
+            {cat.roles.map((id) => {
               const val = jobNumbers[id] || 0;
               if (val > 0) {
                 return (

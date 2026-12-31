@@ -1,7 +1,7 @@
 import { SectionWrapper } from '../elements';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useI18n } from '../../../i18n/react';
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { CheckButton } from '../../../common/forms/check-button';
 import { Store } from '../store';
 import { Description } from './elements';
@@ -33,7 +33,7 @@ export const Security = ({
 
   const mcsChangeHandler = (value: boolean) => {
     setMCS(value);
-    onMailConfirmSecurityChange(value).then(accepted => {
+    onMailConfirmSecurityChange(value).then((accepted) => {
       if (accepted) {
         onMailConfirmSecurityChange(value);
       } else {
@@ -68,7 +68,7 @@ export const Security = ({
         <ChangePassword onChangePassword={handleChangePassword} />
       ) : (
         <p>
-          <Button onClick={() => setChangingPassword(v => !v)}>
+          <Button onClick={() => setChangingPassword((v) => !v)}>
             {t('security.changePassword')}
           </Button>
         </p>

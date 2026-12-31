@@ -2,9 +2,16 @@
  * feature-check: set `_global_legacy_browser` variable according to the current browser's feature.
  * false if latest, 'legacy' if legacy, and 'hopeless' if not applicable of legacy builds.
  */
-(function() {
+(function () {
   _global_legacy_browser = false;
   try {
+    if (
+      !Object.fromEntries ||
+      !Array.prototype.flatMap ||
+      !Element.prototype.closest
+    ) {
+      throw new Error();
+    }
     // ES2018 check (to kick out old iOS)
     if ('function' !== typeof Promise.prototype.finally) {
       throw new Error();

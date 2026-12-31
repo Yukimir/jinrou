@@ -1,5 +1,3 @@
-import { computed } from 'mobx';
-
 /**
  * Convert a Map to plain object.
  */

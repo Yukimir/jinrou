@@ -1,62 +1,23 @@
-import React, { FunctionComponent, memo } from 'react';
+import React from 'react';
+import { MoonStar, ArrowDown } from 'lucide-react';
 import { useI18n } from '../../i18n/react';
-import styled from '../../util/styled';
-import { phone, IsPhone } from '../../common/media';
-import { smallTextSize } from '../../common/style';
 
-export const Headline: FunctionComponent<{
-  onSeeFeature: (e: React.SyntheticEvent<HTMLAnchorElement>) => void;
-}> = memo(({ onSeeFeature }) => {
+export function Headline({
+  onSeeFeature,
+}: {
+  onSeeFeature: React.MouseEventHandler<HTMLAnchorElement>;
+}) {
   const t = useI18n('top_client');
-
   return (
-    <HeadlineWrapper>
-      <img src="/images/logo.png" width="116" height="106" />
+    <header className="welcome">
+      <MoonStar size={38} />
       <div>
+        <h1>{document.title}</h1>
         <p>{t('app.description')}</p>
-        <IsPhone>
-          {isPhone =>
-            isPhone ? (
-              <p>
-                <a className="no-jump" href="/" onClick={onSeeFeature}>
-                  {t('app.featuresLink')}
-                </a>
-              </p>
-            ) : null
-          }
-        </IsPhone>
       </div>
-    </HeadlineWrapper>
+      <a href="/" className="no-jump" onClick={onSeeFeature}>
+        {t('app.featuresLink')} <ArrowDown size={15} />
+      </a>
+    </header>
   );
-});
-
-const HeadlineWrapper = styled.div`
-  display: flex;
-  flex-flow: row nowrap;
-  align-items: center;
-  color: white;
-  background-color: #000865;
-
-  img {
-    flex: auto 0 0;
-
-    width: 116px;
-    height: 106px;
-
-    ${phone`
-      width: 58px;
-      height: 53px;
-    `};
-  }
-
-  p {
-    margin: 0.3rem 0 0.3rem 2rem;
-    ${phone`
-      font-size: ${smallTextSize};
-    `};
-  }
-
-  a {
-    color: white;
-  }
-`;
+}

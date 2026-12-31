@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { LabeledGroup, GroupOrItem } from '../defs/labeled-group';
+import { LabeledGroup } from '../defs/labeled-group';
 
 import { ReactCtor } from './react-type';
 
@@ -42,9 +42,7 @@ export interface IPropSelectLabeledGroup<T, L> {
    * Current value of selection.
    */
   value: string;
-  getGroupLabel: (
-    label: L,
-  ) => {
+  getGroupLabel: (label: L) => {
     key: string;
     label: string;
   };
@@ -61,14 +59,8 @@ export class SelectLabeledGroup<T, L> extends React.PureComponent<
   {}
 > {
   public render() {
-    const {
-      items,
-      value,
-      getGroupLabel,
-      getOptionKey,
-      makeOption,
-      onChange,
-    } = this.props;
+    const { items, value, getGroupLabel, getOptionKey, makeOption, onChange } =
+      this.props;
 
     const itemMap = new Map();
     const tree = genTree({
@@ -93,7 +85,7 @@ export class SelectLabeledGroup<T, L> extends React.PureComponent<
 
     return (
       <select value={value} onChange={changeHandler}>
-        {tree.map(item => (
+        {tree.map((item) => (
           <TOT key={item.key} item={item} makeOption={makeOption} />
         ))}
       </select>
@@ -103,9 +95,7 @@ export class SelectLabeledGroup<T, L> extends React.PureComponent<
 
 interface IGentreeInput<T, L> {
   items: LabeledGroup<T, L>;
-  getGroupLabel: (
-    label: L,
-  ) => {
+  getGroupLabel: (label: L) => {
     key: string;
     label: string;
   };
@@ -176,11 +166,11 @@ class TreeOption<T> extends React.PureComponent<IPropTreeOption<T>, {}> {
   public render(): JSX.Element {
     const { item, makeOption } = this.props;
     if (item.type === 'group') {
-      const { key, label, items } = item;
+      const { label, items } = item;
       const TOT: ReactCtor<IPropTreeOption<T>, {}> = TreeOption;
       return (
         <optgroup label={label}>
-          {items.map(item => (
+          {items.map((item) => (
             <TOT key={item.key} item={item} makeOption={makeOption} />
           ))}
         </optgroup>

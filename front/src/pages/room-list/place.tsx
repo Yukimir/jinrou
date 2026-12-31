@@ -1,5 +1,4 @@
-import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 
 import { RoomListStore } from './store';
 import { RoomList } from './component';
@@ -68,10 +67,11 @@ export function place({
     </GetJobColorProvider>
   );
 
-  ReactDOM.render(com, node);
+  const root = createRoot(node);
+  root.render(com);
 
   const unmount = () => {
-    ReactDOM.unmountComponentAtNode(node);
+    root.unmount();
   };
 
   return { unmount, store };

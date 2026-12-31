@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '../../../util/icon';
 import { bind } from '../../../util/bind';
 
 export interface IPropRuleGroup {
+  children?: React.ReactNode;
   /**
    * class name passed by styled-components.
    */
@@ -39,7 +40,18 @@ class RuleSetGroupInner extends React.PureComponent<
     const { open } = this.state;
     return (
       <fieldset className={className}>
-        <legend role="button" aria-expanded={open} onClick={this.handleClick}>
+        <legend
+          role="button"
+          tabIndex={0}
+          aria-expanded={open}
+          onClick={this.handleClick}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              this.handleClick();
+            }
+          }}
+        >
           <FontAwesomeIcon fixedWidth icon={open ? 'folder-open' : 'folder'} />
           {name}
         </legend>
@@ -60,7 +72,7 @@ class RuleSetGroupInner extends React.PureComponent<
 export const RuleSetGroup = styled(RuleSetGroupInner)`
   margin: 0 0.2em;
   border: none;
-  border-top: 1px dashed rgba(0, 0, 0, 0.4);
+  border-top: 1px solid var(--line);
 
   > legend:not(:empty) {
     padding: 0 1ex;

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 
 import {
   IMessageDialog,
@@ -88,9 +88,7 @@ export function showConfirmDialog(d: IConfirmDialog): Promise<boolean> {
 /**
  * Show a player information dialog.
  */
-export function showPlayerDialog(
-  d: IPlayerDialog,
-): Promise<{
+export function showPlayerDialog(d: IPlayerDialog): Promise<{
   name: string;
   icon: string | null;
 } | null> {
@@ -207,15 +205,16 @@ function showDialog<T>(
   areaId: string,
   i18n: i18n | null,
   callback: (
-    open: ((dialog: React.ReactElement<any>) => void),
+    open: (dialog: React.ReactElement<any>) => void,
     close: BoundFunc<T, void>,
   ) => void,
 ): Promise<T> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const dialogOverlayArea = document.getElementById(areaId) || document.body;
     // Add an area for showing dialog.
     const area = document.createElement('div');
     dialogOverlayArea.appendChild(area);
+    const root = createRoot(area);
 
     // show a dialog.
     const open = (dialog: React.ReactElement<any>) => {
@@ -226,11 +225,11 @@ function showDialog<T>(
         ) : (
           dialog
         );
-      ReactDOM.render(dialogElm, area);
+      root.render(dialogElm);
     };
     // clean up dialog.
     const close = ((result: T) => {
-      ReactDOM.unmountComponentAtNode(area);
+      root.unmount();
       dialogOverlayArea.removeChild(area);
       resolve(result);
     }) as BoundFunc<T, void>;

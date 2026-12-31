@@ -6,7 +6,6 @@ import {
   YesButton,
   FormSelect,
   FormControlWrapper,
-  FormTable,
   FormAsideText,
 } from './parts';
 import bind from 'bind-decorator';
@@ -46,7 +45,7 @@ export class KickDialog extends React.PureComponent<IPropKickDialog, {}> {
 
     return (
       <I18n namespace="game_client">
-        {t => {
+        {(t) => {
           return (
             <Dialog
               modal={modal}
@@ -138,11 +137,11 @@ export class KickDialog extends React.PureComponent<IPropKickDialog, {}> {
         empty: t('kick.manager.empty'),
         ok: t('kick.ok'),
         cancel: t('kick.cancel'),
-        options: getKickList(roomid).then(ids =>
-          ids.map(id => ({ id, label: id })),
+        options: getKickList(roomid).then((ids) =>
+          ids.map((id) => ({ id, label: id })),
         ),
       })
-        .then(kicked => {
+        .then((kicked) => {
           if (kicked != null) {
             onSelect({
               type: 'list-remove',
@@ -150,7 +149,7 @@ export class KickDialog extends React.PureComponent<IPropKickDialog, {}> {
             });
           }
         })
-        .catch(err => {
+        .catch((err) => {
           // TODO: error handling
           console.error(err);
         });

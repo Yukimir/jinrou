@@ -1,6 +1,6 @@
 import { GameStore } from '../game-view';
 import { i18n, TranslationFunction } from '../../i18n';
-import { computed, observable, action } from 'mobx';
+import { makeObservable, computed, observable, action } from 'mobx';
 import {
   StoryInputInterface,
   StoryInputRoomHeaderInterface,
@@ -32,7 +32,11 @@ export class GameTutorialStore {
   private t: TranslationFunction;
   private interactiveDriver: InteractiveDriver;
 
-  constructor(public userInfo: UserInfo, private i18n: i18n) {
+  constructor(
+    public userInfo: UserInfo,
+    i18n: i18n,
+  ) {
+    makeObservable(this);
     this.t = i18n.getFixedT(i18n.language, 'tutorial_game');
     this.interactiveDriver = new InteractiveDriver(this.t, this);
 
@@ -184,7 +188,7 @@ export class GameTutorialStore {
   get isUserInRoom(): boolean {
     return (
       this.innerStore.players.find(
-        player => player.realid === this.userInfo.userid,
+        (player) => player.realid === this.userInfo.userid,
       ) != null
     );
   }

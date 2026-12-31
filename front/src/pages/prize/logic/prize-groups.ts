@@ -1,5 +1,4 @@
 import { Prize } from '../defs';
-import { phone } from '../../../common/media';
 
 /**
  * Group of phonetics.

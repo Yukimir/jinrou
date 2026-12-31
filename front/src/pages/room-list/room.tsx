@@ -1,227 +1,117 @@
-import { Room, RoomListMode, GameInfo } from './defs';
 import {
-  RoomWrapper,
-  RoomName,
-  StatusLine,
-  roomStatus,
-  Locked,
-  HasGM,
-  Blind,
-  RoomOpenTime,
-  Comment,
-  RoomOwner,
-  RoomStatusLine,
-  OwnerStatusLine,
-  RoomTypeLine,
-  RoomOpenTimeLine,
-  GameInfoLine,
-  gameResult,
-  RoomNumber,
-  CommentStatusLine,
-  RoomOwnerIcon,
-  WatchSpeak,
-  Theme,
-} from './elements';
-import * as React from 'react';
-import { I18n, TranslationFunction } from '../../i18n';
-import { Observer } from 'mobx-react';
-import { FontAwesomeIcon } from '../../util/icon';
+  Clock3,
+  LockKeyhole,
+  LockKeyholeOpen,
+  MicOff,
+  UserRound,
+  Users,
+  VenetianMask,
+  Drama,
+} from 'lucide-react';
+import { observer } from 'mobx-react-lite';
+import { RoomListMode } from './defs';
+import { useI18n } from '../../i18n/react';
 import { GetJobColorConsumer } from './get-job-color';
 import { RoomInStore } from './store';
 
-/**
- * Component to show one room.
- */
-export function Room({
-  room,
-  listMode,
-  index,
-}: {
-  room: RoomInStore;
-  listMode: RoomListMode;
-  index: number;
-}) {
-  const { id, name } = room;
-
-  return (
-    <I18n namespace="rooms_client">
-      {t => (
-        <Observer>
-          {() => (
-            <RoomWrapper>
-              <RoomNumber>{index}</RoomNumber>
-              <RoomName href={`/room/${id}`}>{name}</RoomName>
-              <RoomStatus room={room} listMode={listMode} t={t} />
-            </RoomWrapper>
+export const Room = observer(
+  ({ room, listMode }: { room: RoomInStore; listMode: RoomListMode }) => {
+    const t = useI18n('rooms_client');
+    const {
+      id,
+      name,
+      mode,
+      gm,
+      blind,
+      theme,
+      themeFullName,
+      needpassword,
+      watchspeak,
+      players,
+      number,
+      made,
+      owner,
+      gameinfo,
+      comment,
+    } = room;
+    const date = new Date(made);
+    const Lock = listMode ? LockKeyholeOpen : LockKeyhole;
+    return (
+      <article className="directory-row">
+        <span className="room-id">#{id}</span>
+        <div>
+          <a className="room-link" href={'/room/' + id}>
+            {name}
+          </a>
+          <div className="room-tags">
+            {needpassword && (
+              <span title={t('game_client:roominfo.password')}>
+                <Lock size={14} /> {t('game_client:roominfo.password')}
+              </span>
+            )}
+            {gm && <span>{t('gm')}</span>}
+            {blind && (
+              <span
+                title={t(
+                  'game_client:roominfo.' +
+                    (blind === 'complete' ? 'blindComplete' : 'blind'),
+                )}
+              >
+                <VenetianMask size={15} />{' '}
+                {blind === 'complete' ? '强匿名' : '匿名'}
+              </span>
+            )}
+            {theme && (
+              <span>
+                <Drama size={15} />{' '}
+                {themeFullName || t('game_client:roominfo.themeRemoved')}
+              </span>
+            )}
+            {!watchspeak && (
+              <span>
+                <MicOff size={14} /> {t('game_client:roominfo.noWatchSpeak')}
+              </span>
+            )}
+          </div>
+          {comment && <p>{comment}</p>}
+          {gameinfo && (
+            <GetJobColorConsumer>
+              {(color) => (
+                <div>
+                  {gameinfo.subtype &&
+                    ['win', 'lose', 'draw'].includes(gameinfo.subtype) && (
+                      <strong>{t('result.' + gameinfo.subtype)}　</strong>
+                    )}
+                  <span style={{ color: color(gameinfo.job) }}>■</span>{' '}
+                  {t('roles:jobname.' + gameinfo.job)}
+                </div>
+              )}
+            </GetJobColorConsumer>
           )}
-        </Observer>
-      )}
-    </I18n>
-  );
-}
-
-/**
- * Show room status.
- */
-function RoomStatus({
-  room,
-  listMode,
-  t,
-}: {
-  room: RoomInStore;
-  listMode: RoomListMode;
-  t: TranslationFunction;
-}) {
-  const {
-    mode,
-    needpassword,
-    gm,
-    blind,
-    theme,
-    themeFullName,
-    watchspeak,
-    players,
-    number,
-    made,
-    comment,
-    owner,
-    gameinfo,
-    fresh,
-  } = room;
-
-  const RS = roomStatus[mode];
-
-  const madeDate = new Date(made);
-
-  return (
-    <>
-      <RoomStatusLine>
-        <RS fresh={fresh}>
-          {t(`status.${mode}`)} ({t('playerNumber', { count: players.length })}{' '}
-          / {t('playerNumber', { count: number })})
-        </RS>
-      </RoomStatusLine>
-      <RoomTypeLine>
-        {needpassword ? (
-          listMode === 'old' || listMode === 'log' || listMode === 'my' ? (
-            // lock is outdated.
-            <Locked title={t('game_client:roominfo.password')}>
-              <FontAwesomeIcon icon="unlock" />
-            </Locked>
-          ) : (
-            <Locked>
-              <FontAwesomeIcon icon="lock" />
-              {t('game_client:roominfo.password')}
-            </Locked>
-          )
-        ) : null}
-        {gm ? (
-          <HasGM>
-            <FontAwesomeIcon icon="user-tie" />
-            {t('gm')}
-          </HasGM>
-        ) : null}
-        {blind === 'yes' ? (
-          <Blind>
-            <FontAwesomeIcon icon="user-secret" />
-            {t('game_client:roominfo.blind')}
-          </Blind>
-        ) : blind === 'complete' ? (
-          <Blind>
-            <FontAwesomeIcon icon="user-secret" />
-            {t('game_client:roominfo.blindComplete')}
-          </Blind>
-        ) : null}
-        {!!theme ? (
-          <Theme>
-            <FontAwesomeIcon icon="theater-masks" />
-            {themeFullName == null
-              ? t('game_client:roominfo.themeRemoved')
-              : t('game_client:roominfo.theme', { fullname: themeFullName })}
-          </Theme>
-        ) : null}
-        {!watchspeak ? (
-          <WatchSpeak>
-            <FontAwesomeIcon icon="microphone-slash" />
-            {t('game_client:roominfo.noWatchSpeak')}
-          </WatchSpeak>
-        ) : null}
-      </RoomTypeLine>
-      {gameinfo != null ? (
-        <GameInfoLine>
-          <GameInfoInner t={t} gameinfo={gameinfo} />
-        </GameInfoLine>
-      ) : null}
-      <CommentStatusLine>
-        <Comment>{comment}</Comment>
-      </CommentStatusLine>
-      <OwnerStatusLine>
-        <RoomOwner>
-          <RoomOwnerIcon title={t('ownerTitle')}>
-            <FontAwesomeIcon icon="user" />
-          </RoomOwnerIcon>
-          {owner != null ? (
-            <a href={`/user/${owner.userid}`}>{owner.name}</a>
-          ) : (
-            t('ownerHidden')
-          )}
-        </RoomOwner>
-      </OwnerStatusLine>
-      <RoomOpenTimeLine>
-        <RoomOpenTime>
-          <time dateTime={madeDate.toISOString()}>
-            {madeDate.toLocaleString(undefined, {
-              year: 'numeric',
-              month: '2-digit',
-              day: '2-digit',
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-            })}
+        </div>
+        <div className="directory-status">
+          <strong data-status={mode}>{t('status.' + mode)}</strong>
+          <span>
+            <Users size={14} /> {players.length} / {number}
+          </span>
+        </div>
+        <div className="directory-meta">
+          <span title={t('ownerTitle')}>
+            <UserRound size={14} />{' '}
+            {owner ? (
+              <a href={'/user/' + encodeURIComponent(owner.userid)}>
+                {owner.name}
+              </a>
+            ) : (
+              t('ownerHidden')
+            )}
+          </span>
+          <time dateTime={date.toISOString()}>
+            <Clock3 size={14} />{' '}
+            {date.toLocaleString('zh-CN', { hour12: false })}
           </time>
-        </RoomOpenTime>
-      </RoomOpenTimeLine>
-    </>
-  );
-}
-
-function GameInfoInner({
-  t,
-  gameinfo: { job, subtype },
-}: {
-  t: TranslationFunction;
-  gameinfo: GameInfo;
-}) {
-  return (
-    <GetJobColorConsumer>
-      {getJobColor => {
-        // result of game.
-        let result = null;
-        if (subtype === 'win' || subtype === 'lose' || subtype === 'draw') {
-          const RC = gameResult[subtype];
-          result = <RC>{t(`rooms_client:result.${subtype}`)}</RC>;
-        }
-        const jc = getJobColor(job);
-        const jobSquare =
-          jc != null ? (
-            <span
-              style={{
-                color: jc,
-              }}
-            >
-              ■
-            </span>
-          ) : null;
-        const jobName = t(`roles:jobname.${job}`);
-        return (
-          <>
-            {result}
-            {'　'}
-            {jobSquare}
-            {jobName}
-          </>
-        );
-      }}
-    </GetJobColorConsumer>
-  );
-}
+        </div>
+      </article>
+    );
+  },
+);

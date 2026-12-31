@@ -1,0 +1,571 @@
+:root {
+  --paper: #f4f5fa;
+  --surface: #fff;
+  --ink: #202338;
+  --secondary: #636a80;
+  --muted: #767e94;
+  --line: #e1e3ee;
+  --soft: #f6f7fb;
+  --primary: #6150c8;
+  --primary-hover: #4e3cb1;
+  --accent: #5946bc;
+  --tint: #eeebff;
+  --green: #147961;
+  --green-bg: #e4f6ef;
+  --rose: #ad435c;
+  --rose-bg: #fff0f2;
+  --amber: #9a5b10;
+  --amber-bg: #fff3d9;
+  --shadow: 0 2px 5px #29234e05, 0 1px 2px #29234e05;
+  --gutter: clamp(12px, 2.1vw, 40px);
+  --max-width: 1800px;
+}
+html body {
+  font:
+    14px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    'Noto Sans CJK SC',
+    sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+body :where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  accent-color: var(--primary);
+  box-sizing: border-box;
+  max-width: 100%;
+}
+body
+  :where(button, input[type='submit'], input[type='button'], select, summary) {
+  cursor: pointer;
+}
+body :where(input, select, textarea, button):disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+body
+  :where(
+    button,
+    input[type='submit'],
+    input[type='button'],
+    select,
+    textarea,
+    input[type='text'],
+    input[type='number'],
+    input[type='password'],
+    input[type='email']
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 10px;
+}
+body
+  :where(button, input[type='submit'], input[type='button']):not(
+    :disabled
+  ):hover {
+  border-color: var(--accent);
+}
+body :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+body :where(a) {
+  color: var(--accent);
+  text-decoration: none;
+}
+body a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body :where(h1, h2, h3, h4) {
+  font-weight: 680;
+  line-height: 1.4;
+  margin: 0.6em 0;
+  text-shadow: none;
+}
+body h1 {
+  font-size: 23px;
+}
+body h2 {
+  font-size: 17px;
+}
+body h3 {
+  font-size: 15px;
+}
+body :where(strong, b) {
+  font-weight: 650;
+}
+body :where(.lucide) {
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+#content {
+  width: min(calc(100% - var(--gutter) * 2), 1120px);
+  min-height: calc(100vh - 96px);
+  margin: 0 auto;
+  padding: 10px 0 24px;
+}
+#content.wide {
+  width: min(calc(100% - var(--gutter) * 2), var(--max-width));
+}
+#site-header {
+  background: #1d1e33;
+  color: #fff;
+}
+.site-bar,
+.site-bar nav,
+.site-bar a,
+.site-actions {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+.site-bar {
+  width: min(calc(100% - var(--gutter) * 2), var(--max-width));
+  min-height: 52px;
+  margin: auto;
+  gap: clamp(16px, 3vw, 60px);
+}
+.site-bar nav {
+  gap: clamp(12px, 2vw, 40px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.site-bar a {
+  height: 52px;
+  white-space: nowrap;
+  gap: 7px;
+  color: #bec3da;
+  position: relative;
+  font-size: 13px;
+  font-weight: 500;
+}
+.site-bar a:hover,
+.site-bar a[aria-current] {
+  color: white;
+  text-decoration: none;
+}
+.site-bar a[aria-current]::after {
+  content: '';
+  position: absolute;
+  height: 3px;
+  border-radius: 2px 2px 0 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #ac9bff;
+}
+.site-bar a.site-logo {
+  font-size: 20px;
+  color: #fff;
+  font-weight: 720;
+  letter-spacing: 0.07em;
+  gap: 10px;
+}
+.site-actions {
+  margin-left: auto;
+  gap: 22px;
+}
+.site-actions a span {
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.site-actions a:first-child {
+  color: #efeffc;
+}
+.site-actions a:last-child::before {
+  content: '';
+  position: absolute;
+  height: 18px;
+  left: -12px;
+  border-left: 1px solid #ffffff2b;
+}
+#content
+  :where(
+    .profile,
+    .mylog,
+    .casting,
+    .manual,
+    #settingsapp,
+    #gamestart-app:not(:empty)
+  ) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: clamp(12px, 2vw, 24px);
+  margin-top: 10px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+#content :where(.manual, .mylog, .profile, .casting) table {
+  max-width: 100%;
+  font-size: 14px;
+}
+#content :where(.manual, .mylog, .profile, .casting) :where(th, td) {
+  padding: 5px 9px;
+}
+#content
+  :where(.manual, .mylog, .profile, .casting)
+  :where(thead, tr:nth-child(even)) {
+  background: var(--soft);
+}
+#content :where(.manual, .mylog, .profile, .casting) {
+  overflow-x: auto;
+}
+#content .primary-link,
+#content .primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 7px;
+  color: #fff;
+  background: var(--primary);
+  border: 1px solid transparent;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 7px 15px;
+}
+#content :is(.primary-link, .primary-button):hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+@media (max-width: 900px) {
+  .site-bar {
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+  .site-bar nav {
+    order: 3;
+    width: 100%;
+    gap: 22px;
+  }
+  .site-bar nav a {
+    height: 36px;
+  }
+  .site-bar a {
+    height: 44px;
+  }
+  .site-bar a.site-logo {
+    font-size: 17px;
+  }
+  .site-bar .site-logo svg {
+    width: 26px;
+  }
+  .site-actions a span {
+    max-width: 7em;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --gutter: 9px;
+  }
+  #content {
+    padding-top: 4px;
+  }
+  body h1 {
+    font-size: 20px;
+  }
+  .site-bar nav {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .site-bar nav a {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .site-bar nav svg {
+    width: 14px;
+  }
+}
+@media (max-width: 395px) {
+  .site-bar nav svg {
+    display: none;
+  }
+}
+
+#content .welcome,
+.room-directory header,
+.directory-sheet nav,
+.directory-sheet nav div {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+#content .welcome {
+  padding: 18px 0 24px;
+  color: var(--secondary);
+}
+#content .welcome h1 {
+  margin: 0;
+  color: var(--ink);
+}
+.welcome > svg {
+  color: var(--accent);
+}
+.welcome > a,
+.room-directory header .primary-link,
+.directory-sheet nav div {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.room-directory header {
+  margin-bottom: 8px;
+}
+.directory-sheet,
+.common-sheet {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.directory-sheet nav {
+  padding: 0 22px;
+  min-height: 52px;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+.directory-sheet nav a {
+  color: var(--secondary);
+  padding: 16px 0 13px;
+  border-bottom: 3px solid transparent;
+  text-decoration: none;
+}
+.directory-sheet nav a[aria-current] {
+  color: var(--accent);
+  border-color: var(--primary);
+  font-weight: 650;
+}
+.directory-sheet nav div {
+  gap: 10px;
+}
+.directory-sheet nav button {
+  padding: 4px 7px;
+  font-size: 13px;
+}
+.directory-row {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) minmax(190px, 20%) minmax(
+      175px,
+      20%
+    );
+  gap: 14px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 16px 22px;
+  overflow-wrap: anywhere;
+}
+.directory-row:hover {
+  background: var(--soft);
+}
+.room-id,
+.directory-meta,
+.room-tags,
+.directory-row p,
+.directory-message {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.directory-row .room-id {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.directory-row .room-link {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.room-tags,
+.directory-status {
+  display: flex;
+  align-items: center;
+  gap: 5px 16px;
+  flex-wrap: wrap;
+}
+.room-tags:not(:empty) {
+  margin-top: 4px;
+}
+.directory-status strong {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--secondary);
+  background: var(--paper);
+  border-radius: 5px;
+  padding: 2px 8px;
+}
+.directory-status strong[data-status='waiting'] {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.directory-status strong[data-status='playing'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.directory-meta {
+  display: grid;
+  gap: 4px;
+}
+.directory-meta a {
+  color: inherit;
+}
+.directory-message {
+  padding: 40px;
+  text-align: center;
+}
+@media (max-width: 800px) {
+  .directory-row {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 13px 10px;
+  }
+  .directory-meta {
+    grid-column: 2/-1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+  }
+  .directory-status {
+    flex-direction: column;
+  }
+  .directory-sheet nav {
+    gap: 4px 12px;
+    padding: 0 12px 6px;
+    font-size: 13px;
+  }
+  .directory-sheet nav button {
+    padding: 3px;
+  }
+  .directory-sheet nav div {
+    gap: 5px;
+  }
+  #content .welcome {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
+.lobby-chat {
+  margin-bottom: 12px;
+}
+.lobby-chat > div,
+.lobby-chat form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.lobby-chat > div {
+  color: var(--secondary);
+  background: var(--soft);
+  flex-wrap: wrap;
+}
+.lobby-chat > div a {
+  margin-left: 6px;
+}
+.lobby-chat input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+}
+.lobby-chat article {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) 66px;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.lobby-chat time {
+  font-size: 12px;
+  color: var(--secondary);
+}
+@media (max-width: 600px) {
+  .lobby-chat article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .lobby-chat article span {
+    grid-area: 2/1/3/3;
+  }
+}
+
+/* Faction swatches follow the shared role catalogue. The left edge remains
+   visible on selected controls, where the outline denotes selection. */
+[data-faction='Human'] {
+  --faction: #169964;
+}
+[data-faction='Werewolf'] {
+  --faction: #df415a;
+}
+[data-faction='Fox'] {
+  --faction: #a249ce;
+}
+[data-faction='Friend'] {
+  --faction: #ed67b2;
+}
+[data-faction='Devil'] {
+  --faction: #5953bd;
+}
+[data-faction='Vampire'] {
+  --faction: #9c2a79;
+}
+[data-faction='Cult'] {
+  --faction: #b17a28;
+}
+[data-faction='Raven'] {
+  --faction: #486785;
+}
+[data-faction='Hooligan'] {
+  --faction: #ed751e;
+}
+[data-faction='Duel'] {
+  --faction: #996751;
+}
+[data-faction='Lorelei'] {
+  --faction: #127eaa;
+}
+[data-faction='Others'],
+[data-faction='Neet'] {
+  --faction: #8390a6;
+}
+#content [data-faction] {
+  background: var(--soft);
+  background: color-mix(in srgb, var(--faction) 13%, var(--surface));
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--faction) 32%, var(--line));
+  box-shadow: inset 3px 0 var(--faction);
+}
+body[data-phase='night'] #content [data-faction] {
+  background: color-mix(in srgb, var(--faction) 25%, var(--surface));
+}
+#content button[data-faction]:is(:hover, [aria-pressed='true']),
+#gamestart-app [data-faction][status='active'] {
+  outline: 1px solid var(--primary);
+  outline-offset: -1px;
+  border-color: var(--primary);
+}
+#content button[data-faction][aria-pressed='true'] {
+  outline-width: 2px;
+  outline-offset: -2px;
+  color: var(--ink);
+}
+#content .jobmanual[data-faction] {
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  border: 0;
+  border-radius: 7px;
+}
+#content .jobmanual h2 small {
+  margin-left: 9px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+}

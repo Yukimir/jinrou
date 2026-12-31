@@ -3,7 +3,7 @@ import { ColorState } from '../color-profile/color-box';
 import { UserSettingDatabase, ColorDocWithoutId, ColorDoc } from './indexeddb';
 import { showPromptDialog, showConfirmDialog } from '../../../dialog';
 import { deepClone } from '../../../util/deep-clone';
-import { runInAction } from 'mobx';
+import { runInAction, toJS } from 'mobx';
 import { startEditUpdator, endEditUpdator } from './tab-updator';
 import {
   ColorProfileData,
@@ -35,7 +35,7 @@ export async function loadProfilesLogic(
   // Read current theme.
   const currentProfile = themeStore.savedTheme.colorProfile;
   // check whether current theme is in saved profiles.
-  if (profiles.some(p => p.id === currentProfile.id)) {
+  if (profiles.some((p) => p.id === currentProfile.id)) {
     runInAction(() => {
       store.updateSavedProfiles(profiles);
       store.setCurrentProfile(currentProfile);
@@ -86,7 +86,7 @@ export async function requestFocusLogic(
     }
   }
   // give them focus.
-  store.updateTab(tab => ({
+  store.updateTab((tab) => ({
     ...tab,
     colorFocus: {
       key: colorName,
@@ -129,18 +129,19 @@ export async function colorChangeCompleteLogic(
   const currentId = currentProfile.id;
   // save into store.
   store.updateProfileById(currentId, currentProfile);
-  // then, save into the db.
+  // IndexedDB cannot clone the nested observable proxies in a MobX profile.
   const db = new UserSettingDatabase();
+  const snapshot = toJS(currentProfile);
   await db.transaction('rw', db.color, () =>
     db.color.put({
-      ...currentProfile,
+      ...snapshot,
       id: currentId,
     }),
   );
   // if this is currently used theme, set into current theme.
   if (themeStore.savedTheme.colorProfile.id === currentId) {
     themeStore.update({
-      colorProfile: currentProfile,
+      colorProfile: snapshot,
     });
     themeStore.saveToStorage();
   }

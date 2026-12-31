@@ -1,4 +1,4 @@
-import { observable, action, computed } from 'mobx';
+import { makeObservable, observable, action, computed } from 'mobx';
 import { Room, RoomListMode, freshDuration } from './defs';
 
 export interface RoomInStore extends Room {
@@ -12,7 +12,11 @@ export interface RoomInStore extends Room {
  * @package
  */
 export class RoomListStore {
-  constructor(private pageNumber: number, mode: RoomListMode) {
+  constructor(
+    private pageNumber: number,
+    mode: RoomListMode,
+  ) {
+    makeObservable(this);
     this.mode = mode;
   }
   /**
@@ -65,7 +69,7 @@ export class RoomListStore {
   @action
   public setRooms(rooms: Room[], page: number): void {
     const currentTime = Date.now();
-    this.rooms = rooms.map(room => ({
+    this.rooms = rooms.map((room) => ({
       ...room,
       fresh: room.made + freshDuration > currentTime,
     }));

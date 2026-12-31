@@ -1,5 +1,4 @@
-import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { runInAction } from 'mobx';
 
 import { CastingStore } from './store';
@@ -82,7 +81,7 @@ export function place({
       // load last saved key.
       store.loadSerializedRule(
         sessionStorage[sessionStorageRuleKey],
-        castingId => findCastingDefinition(castings, castingId) || null,
+        (castingId) => findCastingDefinition(castings, castingId) || null,
       );
       sessionStorage.removeItem(sessionStorageRuleKey);
     } else {
@@ -119,7 +118,8 @@ export function place({
     />
   );
 
-  ReactDOM.render(com, node);
+  const root = createRoot(node);
+  root.render(com);
 
   return {
     store,
@@ -129,7 +129,7 @@ export function place({
         // component is unmounted but setting is not saved.
         unloadHandler();
       }
-      ReactDOM.unmountComponentAtNode(node);
+      root.unmount();
     },
   };
 }
@@ -145,7 +145,7 @@ function excludeHiddenRoles(
   const rolesSet = new Set(roles);
   const result: RoleCategoryDefinition[] = [];
   for (const { id, roles } of categories) {
-    const r = roles.filter(x => rolesSet.has(x));
+    const r = roles.filter((x) => rolesSet.has(x));
     if (r.length > 0) {
       result.push({
         id,
@@ -264,5 +264,5 @@ function findCastingDefinition(
   castings: LabeledGroup<CastingDefinition, string>,
   castingId: string,
 ) {
-  return findLabeledGroupItem(castings, item => item.id === castingId);
+  return findLabeledGroupItem(castings, (item) => item.id === castingId);
 }

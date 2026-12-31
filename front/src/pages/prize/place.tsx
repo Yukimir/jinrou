@@ -1,5 +1,4 @@
-import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 
 import { PrizeStore } from './store';
 import { PrizePage } from './component';
@@ -52,10 +51,11 @@ export async function place({
 
   const com = <PrizePage i18n={i18n} store={store} onUsePrize={onUsePrize} />;
 
-  ReactDOM.render(com, node);
+  const root = createRoot(node);
+  root.render(com);
 
   const unmount = () => {
-    ReactDOM.unmountComponentAtNode(node);
+    root.unmount();
   };
 
   return { unmount, store };

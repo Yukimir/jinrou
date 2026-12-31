@@ -249,9 +249,9 @@ playerbox:
   lose: '败北'
   # Labels for flag.
   flags:
-    ready: 'ready'
+    ready: '已准备'
     gm: 'GM'
-    helper: 'helper'
+    helper: '帮手'
     norevive: '拒绝复活'
   # label for alive numbers.
   aliveNum: '生存: {{count}}人'
@@ -401,4 +401,3 @@ reportForm:
   thankyou: '报告发送成功。感谢您的协助。'
   # button to close message sent dialog.
   close: '关闭'
-

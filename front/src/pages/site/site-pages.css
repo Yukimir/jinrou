@@ -1,0 +1,187 @@
+#site-page .common-sheet {
+  padding: clamp(12px, 2vw, 24px);
+  margin: 12px 0;
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+}
+#site-page header,
+#site-page nav,
+.admin-page form > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+#site-page header h2 {
+  margin: 0.4em 0;
+}
+#site-page h1 small,
+#site-page .common-sheet p {
+  color: var(--secondary);
+  line-height: 1.6;
+}
+#site-page .public-comment {
+  white-space: pre-wrap;
+}
+#site-page table {
+  width: 100%;
+  margin-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#site-page :is(th, td) {
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+#site-page :is(thead, tbody tr:nth-child(even)) {
+  background: var(--soft);
+}
+#site-page tbody tr:hover {
+  background: var(--tint);
+}
+#site-page .stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+  gap: 9px;
+  margin: 12px 0 20px;
+}
+.stats-row > div {
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 8px;
+}
+.stats-row dt,
+.stats-row small,
+.job-filter span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.stats-row dd {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.stats-row > div:nth-child(2) dd {
+  color: var(--green);
+}
+.stats-row > div:nth-child(3) dd {
+  color: var(--rose);
+}
+.stat-bar {
+  display: flex;
+  width: 100%;
+  min-width: 120px;
+}
+.stat-bar i {
+  background: var(--green);
+  height: 10px;
+}
+.stat-bar i + i {
+  background: var(--rose);
+}
+#site-page .reset-page {
+  max-width: 460px;
+  margin: 5vh auto;
+}
+#site-page .reset-page form,
+.admin-page form {
+  display: grid;
+  gap: 15px;
+  margin-top: 18px;
+}
+#site-page .reset-page input {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  margin-top: 5px;
+}
+.admin-page form > label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-page form > label input {
+  flex: 1;
+  min-width: 0;
+}
+#site-page .admin-page nav,
+.admin-page form > div {
+  justify-content: flex-start;
+}
+#site-page .admin-page nav [aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.admin-page pre {
+  white-space: pre-wrap;
+}
+#site-page .admin-page td {
+  white-space: normal;
+}
+.admin-page .primary-button {
+  justify-self: start;
+}
+#site-page .cast-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: 12px;
+}
+.cast-group h2 {
+  grid-column: 1/-1;
+  margin-top: 0;
+}
+.cast-group article a {
+  font-size: 15px;
+  font-weight: 600;
+}
+#site-page .manual :is(p, li, ul, dd) {
+  line-height: 1.75;
+}
+#site-page .manual h1 {
+  margin-top: 6px;
+}
+#site-page .manual img {
+  max-width: 100%;
+}
+#site-page .manual .jobmanual {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+#site-page .job-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+#site-page .job-filter input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px;
+}
+@media (max-width: 650px) {
+  #site-page :is(th, td) {
+    padding: 7px;
+    font-size: 12px;
+  }
+  #site-page .stats-table :is(th, td):nth-child(3) {
+    display: none;
+  }
+  #site-page .stats-table td:first-child {
+    white-space: normal;
+  }
+  .stats-row > div {
+    padding: 9px 12px;
+  }
+}

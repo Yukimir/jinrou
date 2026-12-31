@@ -1,13 +1,15 @@
 toppage_view = null
 
 exports.start=->
+    node = document.getElementById 'top-app'
     pi18n = JinrouFront.loadDefaultI18n()
     papp = JinrouFront.loadTopPage()
 
     Promise.all([pi18n, papp]).then ([i18n, app])->
+        return unless node.parentNode
         toppage_view = app.place {
             i18n: i18n
-            node: $("#top-app").get 0
+            node: node
             onLogin: (query)->
                 new Promise (resolve)->
                     Index.app.login query.userId, query.password, (result)->
@@ -22,7 +24,6 @@ exports.start=->
                             resolve {
                                 error: "loginError"
                             }
-                            # $("#loginerror").text "ユーザーIDまたはパスワードが違います。"
             onSignup: (query)->
                 q=
                     userid: query.userId
@@ -42,3 +43,7 @@ exports.start=->
                         resolve {}
 
         }
+
+exports.end = ->
+    toppage_view?.unmount()
+    toppage_view = null

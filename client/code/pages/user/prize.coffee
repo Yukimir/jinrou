@@ -1,12 +1,14 @@
 prize_view = null
 exports.start = ({prizes, nowprize})->
+    node = document.getElementById 'prize-app'
     papp = JinrouFront.loadPrize()
     pi18n = Index.app.getI18n()
 
     Promise.all([pi18n, papp]).then ([i18n, app])->
+        return unless node.isConnected
         app.place({
             i18n: i18n
-            node: $("#prize-app").get 0
+            node: node
             initialPrizes: prizes
             nowPrize: nowprize
             prizeUtil: Shared.prize
@@ -19,6 +21,7 @@ exports.start = ({prizes, nowprize})->
                         resolve result?.error ? null
 
         }).then (v)->
-            prize_view = v
+            if node.isConnected then prize_view = v else v.unmount()
 exports.end = ->
     prize_view?.unmount()
+    prize_view = null

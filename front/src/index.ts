@@ -1,5 +1,3 @@
-import '@babel/polyfill';
-import '_polyfills';
 import './init-icons';
 import { ThemeStore } from './theme';
 
@@ -7,64 +5,76 @@ import { ThemeStore } from './theme';
  * Asynchronously load the theme store.
  */
 export async function loadThemeStore(): Promise<ThemeStore> {
-  const themeModule = await import(/*
+  const themeModule = await import(
+    /*
     webpackPreload: true,
     webpackChunkName: "theme"
-   */ './theme');
+   */ './theme'
+  );
   return themeModule.themeStore;
 }
 /**
  * Asynchronously load the i18n module.
  */
 export function loadI18n() {
-  return import(/*
+  return import(
+    /*
     webpackPrefetch: true,
     webpackChunkName: "i18n"
-   */ './i18n');
+   */ './i18n'
+  );
 }
 
 /**
  * Load i18n with default language.
  */
 export function loadDefaultI18n() {
-  return loadI18n().then(i18n => i18n.getI18nFor());
+  return loadI18n().then((i18n) => i18n.getI18nFor());
 }
 
 /**
  * Asynchronously load the dialog module.
  */
 export function loadDialog() {
-  return import(/*
+  return import(
+    /*
     webpackPrefetch: true,
     webpackChunkName: "dialog"
-   */ './dialog');
+   */ './dialog'
+  );
 }
 
 /**
  * Asynchronously load the game-start-control module.
  */
 export function loadGameStartControl() {
-  return import(/*
+  return import(
+    /*
     webpackChunkName: "game-start-control"
-  */ './pages/game-start-control');
+  */ './pages/game-start-control'
+  );
 }
 
 /**
  * Asynchronously load the game-view module.
  */
 export function loadGameView() {
-  return import(/*
+  return import(
+    /*
     webpackChunkName: "game-view"
-  */ './pages/game-view');
+  */ './pages/game-view'
+  );
 }
 
 /**
  * Asynchronoulsly load the user settings module.
  */
 export function loadUserSettings() {
-  return import(/*
+  return import(
+    /*
     webpackChunkName: "user-settings"
-  */ './pages/user-settings');
+  */ './pages/user-settings'
+  );
 }
 
 /**
@@ -78,73 +88,94 @@ export function loadManual() {
  * Asynchronously load the sever-connection module.
  */
 export function loadServerConnection() {
-  return import(/*
+  return import(
+    /*
     webpackPrefetch: true,
     webpackChunkName: "server-connection-info"
-   */ './pages/server-connection-info');
+   */ './pages/server-connection-info'
+  );
 }
 
 /**
  * Asynchronously load the roomlist module.
  */
 export function loadRoomList() {
-  return import(/*
+  return import(
+    /*
     webpackPrefetch: true,
     webpackChunkName: "room-list"
-    */ './pages/room-list');
+    */ './pages/room-list'
+  );
 }
 
 /**
  * Asynchronously load the prize module.
  */
 export function loadPrize() {
-  return import(/*
+  return import(
+    /*
     webpackChunkName: "prize"
-  */ './pages/prize');
+  */ './pages/prize'
+  );
 }
 
 /**
  * Asynchronously load the new-room module.
  */
 export function loadNewRoom() {
-  return import(/*
+  return import(
+    /*
     webpackChunkName: "new-room"
-   */ './pages/new-room');
+   */ './pages/new-room'
+  );
 }
 
 /**
  * Asynchronously load the top-page module.
  */
 export function loadTopPage() {
-  return import(/*
+  return import(
+    /*
     webpackPrefetch: true,
     webpackChunkName: "top-page"
-  */ './pages/top-page');
+  */ './pages/top-page'
+  );
 }
 
 /**
  * Asynchronously load the game-tutorial module.
  */
 export function loadGameTutorial() {
-  return import(/*
+  return import(
+    /*
     webpackChunkName: "game-tutorial"
-  */ './pages/game-tutorial');
+  */ './pages/game-tutorial'
+  );
 }
 
 /**
  * Asynchronously load the mypage module.
  */
 export function loadMyPage() {
-  return import(/*
+  return import(
+    /*
     webpackChunkName: "mypage"
-  */ './pages/mypage');
+  */ './pages/mypage'
+  );
 }
 
 /**
  * Asynchronously load the lobby module.
  */
 export function loadLobby() {
-  return import(/*
+  return import(
+    /*
     webpackChunkName: "lobby"
-  */ './pages/lobby');
+  */ './pages/lobby'
+  );
 }
+export function loadSitePages() {
+  return import(/* webpackChunkName: "site-pages" */ './pages/site');
+}
+
+export { mountNavigation } from './common/navigation';

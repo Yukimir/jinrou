@@ -2,7 +2,6 @@ import { PrizeStore } from '../store';
 import { Observer } from 'mobx-react';
 import * as React from 'react';
 import { PrizeGroupWrapper, PrizeTip, ConjunctionTip } from '../elements';
-import { NowPrizeType, NowPrize } from '../defs';
 import { isNowprizeSelected, clickNowPrizeLogic } from '../logic/select';
 
 export interface IPropNowPrize {

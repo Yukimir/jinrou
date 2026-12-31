@@ -3,6 +3,7 @@ import { observer } from 'mobx-react';
 import styled from '../../util/styled';
 
 import { RoleCategoryDefinition } from '../../defs';
+import { roleTeam } from '../../common/role-team';
 import { TranslationFunction } from '../../i18n';
 
 import { bind } from '../../util/bind';
@@ -70,10 +71,8 @@ export interface IPropSelectRoles {
  */
 @observer
 export class SelectRoles extends React.Component<IPropSelectRoles, {}> {
-  protected updateMap: Map<
-    string,
-    (value: number, included: boolean) => void
-  > = new Map();
+  protected updateMap: Map<string, (value: number, included: boolean) => void> =
+    new Map();
   protected updateCategoryMap: Map<string, (value: number) => void> = new Map();
 
   public render() {
@@ -94,7 +93,7 @@ export class SelectRoles extends React.Component<IPropSelectRoles, {}> {
           return (
             <RoleCategoryFolder key={id} name={t(`roles:categoryName.${id}`)}>
               <JobsWrapper>
-                {roles.map(role => {
+                {roles.map((role) => {
                   const included = jobInclusions.get(role) || false;
                   const changeHandler = this.getChangeHandler(role);
                   return (
@@ -146,7 +145,7 @@ export class SelectRoles extends React.Component<IPropSelectRoles, {}> {
   }
   protected getChangeHandler(
     role: string,
-  ): ((value: number, included: boolean) => void) {
+  ): (value: number, included: boolean) => void {
     const v = this.updateMap.get(role);
     if (v != null) {
       return v;
@@ -155,7 +154,7 @@ export class SelectRoles extends React.Component<IPropSelectRoles, {}> {
     this.updateMap.set(role, f);
     return f;
   }
-  protected getCategoryChangeHandler(cat: string): ((value: number) => void) {
+  protected getCategoryChangeHandler(cat: string): (value: number) => void {
     const v = this.updateCategoryMap.get(cat);
     if (v != null) {
       return v;
@@ -173,6 +172,7 @@ export class SelectRoles extends React.Component<IPropSelectRoles, {}> {
 }
 
 interface IPropRoleCategoryFolder {
+  children?: React.ReactNode;
   name: string;
 }
 interface IStateRoleCategoryFolder {
@@ -237,13 +237,15 @@ const RoleWrapper = styled.div<IPropRoleWrapper>`
   flex-flow: column nowrap;
   justify-content: space-between;
 
-  background-color: ${({ status }) => {
-    return status === 'active'
-      ? 'rgba(255, 255, 255, 0.6)'
-      : status === 'inactive'
-        ? 'rgba(255, 255, 255, 0.3)'
-        : 'rgba(255, 255, 255, 0.15)';
-  }};
+  border-radius: 7px;
+  border: 1px solid
+    ${({ status }) => (status === 'active' ? 'var(--primary)' : 'var(--line)')};
+  background: ${({ status }) =>
+    status === 'active'
+      ? 'var(--tint)'
+      : status === 'excluded'
+        ? 'transparent'
+        : 'var(--surface)'};
 
   b {
     display: flex;
@@ -325,22 +327,14 @@ const NumberWrap = styled.span`
 `;
 class RoleCounter extends React.PureComponent<IPropRoleCounter, {}> {
   public render() {
-    const {
-      role,
-      roleName,
-      helpLink,
-      editable,
-      roleExclusion,
-      t,
-      value,
-      included,
-      onChange,
-    } = this.props;
+    const { roleName, helpLink, editable, roleExclusion, value, included } =
+      this.props;
 
     // Checkbox for exclusion.
     const exclusion = roleExclusion ? (
       <input
         type="checkbox"
+        aria-label={roleName + ' 可出现'}
         checked={included}
         onChange={this.handleExclusionCheck}
       />
@@ -353,7 +347,17 @@ class RoleCounter extends React.PureComponent<IPropRoleCounter, {}> {
       : 'excluded';
 
     return (
-      <RoleWrapper status={roleStatus}>
+      <RoleWrapper
+        status={roleStatus}
+        data-faction={
+          helpLink && included ? roleTeam(this.props.role) : undefined
+        }
+        title={
+          helpLink
+            ? this.props.t('roles:teamName.' + roleTeam(this.props.role))
+            : undefined
+        }
+      >
         <b>
           <span>{roleName}</span>
           {helpLink != null ? (
@@ -372,6 +376,7 @@ class RoleCounter extends React.PureComponent<IPropRoleCounter, {}> {
               <NumberWrap>
                 <input
                   type="number"
+                  aria-label={roleName + ' 人数'}
                   value={value}
                   min={0}
                   step={1}
@@ -379,11 +384,17 @@ class RoleCounter extends React.PureComponent<IPropRoleCounter, {}> {
                 />
               </NumberWrap>
               {/* +1 button */}
-              <button onClick={this.handlePlusButton}>
+              <button
+                aria-label={'增加' + roleName}
+                onClick={this.handlePlusButton}
+              >
                 <FontAwesomeIcon icon="plus-square" />
               </button>
               {/* -1 button */}
-              <button onClick={this.handleMinusButton}>
+              <button
+                aria-label={'减少' + roleName}
+                onClick={this.handleMinusButton}
+              >
                 <FontAwesomeIcon icon="minus-square" />
               </button>
             </>
@@ -400,7 +411,7 @@ class RoleCounter extends React.PureComponent<IPropRoleCounter, {}> {
     e: React.SyntheticEvent<HTMLInputElement>,
   ): void {
     const { onChange, included } = this.props;
-    this.props.onChange(Number(e.currentTarget.value), included);
+    onChange(Number(e.currentTarget.value), included);
   }
   /**
    * Handler of clicking of plus button.

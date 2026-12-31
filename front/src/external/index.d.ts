@@ -6,3 +6,29 @@
  * Default language of system.
  */
 declare const EXTERNAL_SYSTEM_LANGUAGE: string;
+declare const EXTERNAL_ROLE_TEAMS: Readonly<Record<string, string | undefined>>;
+
+declare module '*/view.yaml' {
+  const labels: Record<string, string>;
+  export default labels;
+}
+
+declare module '*/game.yaml' {
+  const data: {
+    found: Record<string, string>;
+    foundDetail: { situation: string };
+    system: {
+      gamestart: { excluded: string };
+      werewolf: { wolfcub: string; diseased: string };
+    };
+  };
+  export default data;
+}
+
+declare module '*/roles.yaml' {
+  const data: {
+    Emma: { result: Record<string, string> };
+    jobname: Record<string, string>;
+  } & Record<string, Record<string, unknown>>;
+  export default data;
+}

@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { IChecklistDialog } from '../defs';
-import { I18n } from '../../i18n';
 import { Dialog } from './base';
 import { NoButton, YesButton, FormTable, FormControlWrapper } from './parts';
 import { bind } from 'bind-decorator';
@@ -139,7 +138,7 @@ export class ChecklistDialog extends React.PureComponent<
   private handleYesClick() {
     const { options, checks } = this.state;
     // List checked users.
-    const checkedIds = filter2Right(checks, options, check => check).map(
+    const checkedIds = filter2Right(checks, options, (check) => check).map(
       ({ id }) => id,
     );
     this.props.onSelect(checkedIds);

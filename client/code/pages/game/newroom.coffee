@@ -1,12 +1,14 @@
 app = require '/app'
 newroom_view = null
 exports.start = ({themes})->
+    node = document.getElementById 'newroom-app'
     pi18n = app.getI18n()
     papp = JinrouFront.loadNewRoom()
     Promise.all([pi18n, papp]).then ([i18n, japp])->
+        return unless node.isConnected
         newroom_view = japp.place {
             i18n: i18n
-            node: $("#newroom-app").get 0
+            node: node
             themes: themes
             onCreate: (query)->
                 new Promise (resolve, reject)->
@@ -20,3 +22,4 @@ exports.start = ({themes})->
 
 exports.end = ->
     newroom_view?.unmount()
+    newroom_view = null

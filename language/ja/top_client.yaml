@@ -15,7 +15,7 @@ signup:
   description1: "如果还没有月下人狼的账号，请在这里注册。"
   description2: "注册仅需要输入一组账号与密码。"
   # submit button
-  submit: "登录"
+  submit: "注册"
   # notices
   notice:
     summaryOpen: "关闭注意事项"

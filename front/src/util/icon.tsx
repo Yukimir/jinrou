@@ -8,4 +8,5 @@ class Icon extends React.PureComponent<Props, {}> {
   }
 }
 
-export { Icon as FontAwesomeIcon, IconProp };
+export { Icon as FontAwesomeIcon };
+export type { IconProp };

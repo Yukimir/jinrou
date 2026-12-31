@@ -4,7 +4,6 @@ import styled, { ThemeProvider } from '../../util/styled';
 import { themeStore } from '../../theme';
 
 import { WideButton } from '../../common/button';
-import { showConfirmDialog, showMessageDialog } from '../../dialog';
 import {
   CastingDefinition,
   LabeledGroup,
@@ -31,8 +30,12 @@ const StatusLine = styled.div`
   position: sticky;
   top: 0;
 
-  padding: 0.3em;
-  background-color: ${props => props.theme.user.day.bg || 'transparent'};
+  z-index: 2;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
 `;
 
 interface IPropCasting {
@@ -112,7 +115,7 @@ export class Casting extends React.Component<IPropCasting, {}> {
       <ThemeProvider theme={theme} mode={null}>
         <I18nProvider i18n={i18n}>
           <I18n namespace="game_client">
-            {t => {
+            {(t) => {
               // status line indicating jobs.
               const warning =
                 max && max < playersNumber ? (
@@ -244,7 +247,7 @@ export class Casting extends React.Component<IPropCasting, {}> {
   }
   @bind
   protected async handleGameStart(): Promise<void> {
-    const { i18n, roles, categories, ruledefs, store, onStart } = this.props;
+    const { roles, categories, ruledefs, store, onStart } = this.props;
     const query = await gameStart({
       i18n: this.props.i18n,
       roles,
@@ -260,5 +263,45 @@ export class Casting extends React.Component<IPropCasting, {}> {
 }
 
 const Wrapper = styled(AppStyling)`
-  margin-bottom: 1.2em;
+  display: grid;
+  gap: 14px;
+  fieldset {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 0;
+    min-width: 0;
+  }
+  legend {
+    font-size: 16px;
+    font-weight: 650;
+    padding: 0 8px;
+  }
+  fieldset fieldset {
+    padding: 9px 0;
+    border: 0;
+    background: transparent;
+  }
+  fieldset fieldset legend {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    color: var(--accent);
+  }
+  input[type='number'] {
+    width: 4.8em;
+  }
+  select {
+    max-width: 100%;
+  }
+  @media (max-width: 650px) {
+    fieldset {
+      padding: 9px;
+    }
+    input[type='number'] {
+      width: 3.9em;
+      padding-inline: 4px;
+    }
+  }
 `;

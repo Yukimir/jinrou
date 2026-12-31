@@ -6,15 +6,17 @@ name_length_max=20
 mypage_view = null
 
 exports.start=(user)->
+    node = document.getElementById 'mypage-app'
     dialog = JinrouFront.loadDialog()
 
     pi18n = app.getI18n()
     papp = JinrouFront.loadMyPage()
 
     pappReady = Promise.all([pi18n, papp]).then(([i18n, japp])->
+        return unless node.isConnected
         mypage_view = japp.place {
             i18n: i18n
-            node: $("#mypage-app").get 0
+            node: node
             profile:
                 userid: user.userid
                 name: user.name
@@ -112,12 +114,13 @@ exports.start=(user)->
             console.error docs.error
             return
         pappReady.then ()->
-            mypage_view.store.gotNews docs
+            mypage_view.store.gotNews docs if node.isConnected
         if docs[0]
             # ひとつでもあればここまで見たことにする
             localStorage.latestNews=docs[0].time
             # みたのでお知らせを除去
-            $("#newNewsNotice").remove()
+            document.getElementById("newNewsNotice")?.remove()
 
 exports.end=->
     mypage_view?.unmount()
+    mypage_view = null

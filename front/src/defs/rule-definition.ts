@@ -131,4 +131,6 @@ export interface Rule {
    * Job numbers.
    */
   jobNumbers: Record<string, number>;
+  /** Roles explicitly disabled in the public room settings. */
+  excludedJobs?: string[];
 }

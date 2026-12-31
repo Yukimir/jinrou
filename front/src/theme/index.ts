@@ -1,4 +1,12 @@
-import { computed, observable, action, runInAction, set, toJS } from 'mobx';
+import {
+  makeObservable,
+  computed,
+  observable,
+  action,
+  runInAction,
+  set,
+  toJS,
+} from 'mobx';
 
 import { UserTheme, Theme, GlobalStyleTheme, UserProvidedTheme } from './theme';
 import { isPrimitive } from '../util/is-primitive';
@@ -7,13 +15,13 @@ import { defaultColorProfile1, ColorProfileData } from '../defs/color-profile';
 import { deepClone } from '../util/deep-clone';
 import { GlobalStyleMode, computeGlobalStyle } from './global-style';
 import { PhoneUISettings } from '../defs';
-export {
+export { computeGlobalStyle };
+export type {
   UserTheme,
   Theme,
   UserProvidedTheme,
   GlobalStyleTheme,
   GlobalStyleMode,
-  computeGlobalStyle,
 };
 
 /**
@@ -65,6 +73,7 @@ export class ThemeStore {
   }
 
   constructor() {
+    makeObservable(this);
     this.loadThemeFromStorage();
   }
 

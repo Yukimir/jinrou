@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ActiveButton, Button, IPropButton } from './button';
+import { ActiveButton, IPropButton } from './button';
 import { FontAwesomeIcon } from '../../util/icon';
 
 /**
@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from '../../util/icon';
 export const CheckButton: React.FC<
   {
     checked: boolean;
+    children?: React.ReactNode;
     onChange(value: boolean): void;
   } & IPropButton
 > = ({ checked, onChange, children, slim }) => (

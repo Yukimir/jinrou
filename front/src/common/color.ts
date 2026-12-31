@@ -5,17 +5,17 @@
 /**
  * Color for affirmative button.
  */
-export const yesColor = '#83f183';
+export const yesColor = '#6150c8';
 
 /**
  * Text color for yesColor background.
  */
-export const yesColorText = '#000000';
+export const yesColorText = '#ffffff';
 
 /**
  * Color for negative button.
  */
-export const noColor = '#dddddd';
+export const noColor = '#e0e2ed';
 
 /**
  * Text color for noColor background.
@@ -30,22 +30,22 @@ export const lightBorderColor = '#dddddd';
 /**
  * mediam border color.
  */
-export const mediumBorderColor = '#999999';
+export const mediumBorderColor = '#d6d9e7';
 
 /**
  * Color of non-main texxt.
  */
-export const helperTextColor = '#444444';
+export const helperTextColor = '#61677e';
 
 /**
  * Color for link in form.
  */
-export const formLinkColor = '#666666';
+export const formLinkColor = '#5244ac';
 
 /**
  * Color of active button.
  */
-export const activeButtonColor = '#009900';
+export const activeButtonColor = '#6150c8';
 
 export const activeButtonTextColor = '#ffffff';
 

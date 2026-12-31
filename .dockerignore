@@ -1,3 +1,7 @@
 .git
 node_modules
 client/static/assets
+front/node_modules
+front/dist-esm
+client/static/front-assets
+config

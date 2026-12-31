@@ -24,14 +24,16 @@ const RuleWrapper = styled.div<{
    */
   disabled: boolean;
 }>`
-  flex: 0 0 auto;
-
-  margin: 4px;
-  padding: 0;
-  border: 1px solid
-    ${props => (props.disabled ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.4)')};
-  color: ${props => (props.disabled ? 'rgba(0, 0, 0, 0.25)' : 'inherit')};
-
+  flex: 0 1 auto;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 3px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink);
+  opacity: ${(props) => (props.disabled ? 0.52 : 1)};
   text-align: center;
 
   > label,
@@ -42,9 +44,13 @@ const RuleWrapper = styled.div<{
     padding: 6px;
   }
 
-  :hover {
-    background-color: ${props =>
-      props.disabled ? 'transparent' : 'rgba(255, 255, 255, 0.35)'};
+  &:has(input:checked) {
+    color: var(--accent);
+    border-color: var(--primary);
+    background-color: var(--tint);
+  }
+  &:hover {
+    border-color: var(--accent);
   }
 `;
 
@@ -203,7 +209,7 @@ export class SelectControl extends React.PureComponent<IPropSelectControl, {}> {
             disabled={disabled}
             onChange={this.handleChange}
           >
-            {item.values.map(v => {
+            {item.values.map((v) => {
               const { label, description } = getOptionString(t, item, v);
               return (
                 <option
@@ -255,7 +261,7 @@ export class TimeControl extends React.PureComponent<IPropTimeControl, {}> {
         <span title={label}>
           <RuleName>{name}</RuleName>
           <input
-            ref={i => (this.minutes = i)}
+            ref={(i) => (this.minutes = i)}
             type="number"
             value={minutes}
             min={0}
@@ -265,7 +271,7 @@ export class TimeControl extends React.PureComponent<IPropTimeControl, {}> {
           />
           {t('game_client:gamestart.control.minutes')}
           <input
-            ref={i => (this.seconds = i)}
+            ref={(i) => (this.seconds = i)}
             type="number"
             value={seconds}
             min={-1}

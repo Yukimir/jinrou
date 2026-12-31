@@ -34,11 +34,12 @@ export interface IPropButton {
 export const Button = styled.button<IPropButton>`
   display: inline-block;
   margin: ${contentMargin}px;
-  background-color: white;
+  color: #343950;
+  background-color: #fff;
   border: 1px solid ${borderColor};
-  border-radius: 3px;
-  padding: ${props => (props.slim ? '4px 5px' : '8px 10px')};
-  width: ${props => (props.expand ? '100%' : 'auto')};
+  border-radius: 7px;
+  padding: ${(props) => (props.slim ? '4px 5px' : '8px 10px')};
+  width: ${(props) => (props.expand ? '100%' : 'auto')};
   font-size: 0.9rem;
   text-align: center;
 
@@ -53,7 +54,7 @@ export const Button = styled.button<IPropButton>`
 export const ActiveButton = styled(Button)<{
   active?: boolean;
 }>`
-  ${props =>
+  ${(props) =>
     props.active
       ? `
   background-color: ${activeButtonColor};
@@ -65,7 +66,7 @@ export const ActiveButton = styled(Button)<{
 export const SubActiveButton = styled(Button)<{
   active?: boolean;
 }>`
-  ${props =>
+  ${(props) =>
     props.active
       ? `
   background-color: ${subActiveButtonColor};

@@ -8,7 +8,7 @@ const ss = require('socketstream');
 ss.client.define('main', {
   view: 'app.jade',
   css: ['libs', 'app.styl'],
-  code: ['app', 'libs', 'pages', 'shared'],
+  code: ['app', 'libs/5.jade.runtime.js', 'pages', 'shared'],
   tmpl: '*',
 });
 

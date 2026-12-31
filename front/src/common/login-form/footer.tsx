@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { useI18n } from '../../i18n/react';
 import styled from '../../util/styled';
 import { formLinkColor } from '../color';

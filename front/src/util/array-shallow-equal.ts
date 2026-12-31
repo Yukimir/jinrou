@@ -1,5 +1,3 @@
-import { values } from 'mobx';
-
 /**
  * Shallow equaltiy of arrays.
  */

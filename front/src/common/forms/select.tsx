@@ -10,7 +10,7 @@ export const Select = styled.select`
   margin: ${contentMargin}px;
   background-color: white;
   border: 1px solid ${lightBorderColor};
-  border-radius: 3px;
+  border-radius: 7px;
   padding: 6px 10px;
   font-size: 0.9rem;
 `;

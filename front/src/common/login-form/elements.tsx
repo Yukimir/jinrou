@@ -9,18 +9,19 @@ export const FormWrapper = styled.div`
   margin: ${formComponentsVerticalMergin} 0;
   display: grid;
 
-  grid-template:
-    'namelabel nameinput' 1fr
-    'passlabel passinput' 1fr / max-content max-content;
-  gap: 2px;
-  justify-content: center;
-
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 16px;
+  > span input {
+    width: 100%;
+    min-width: 0;
+    border-color: var(--line);
+    background: var(--soft);
+    color: var(--ink);
+    padding: 9px 11px;
+  }
   ${phone`
-    grid-template:
-      'namelabel' auto
-      'nameinput' 1fr
-      'passlabel' auto
-      'passinput' 1fr / max-content;
+    grid-template-columns: minmax(0,1fr);
+    gap: 7px;
   `};
 `;
 

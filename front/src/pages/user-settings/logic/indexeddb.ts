@@ -30,11 +30,12 @@ export type ColorDocWithoutId = Pick<ColorDoc, Exclude<keyof ColorDoc, 'id'>>;
  * Database of user setting.
  */
 export class UserSettingDatabase extends Dexie {
-  public color!: Dexie.Table<ColorDoc, number>;
+  public readonly color: Dexie.Table<ColorDoc, number>;
   constructor() {
     super(DB_NAME);
     this.version(1).stores({
       color: '++id',
     });
+    this.color = this.table('color');
   }
 }

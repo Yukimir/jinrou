@@ -1,5 +1,3 @@
-import { StringLiteral } from 'babel-types';
-
 /**
  * Base of dialog configs.
  */

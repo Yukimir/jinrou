@@ -7,7 +7,6 @@ import { PageWrapper, Reminder, SaveButton, NowPrizeWrapper } from './elements';
 import { PrizeList } from './prize-list';
 import { ConjucntionList } from './nowprize/conjunctions';
 import { NowPrizeList } from './nowprize';
-import { WideButton } from '../../common/button';
 import { NowPrize } from './defs';
 import { bind } from 'bind-decorator';
 import { showErrorDialog } from '../../dialog';

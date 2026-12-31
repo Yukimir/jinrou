@@ -1,37 +1,44 @@
 import styled from '../../util/styled';
 import { AppStyling } from '../../styles/phone';
 import { mediumBorderColor, helperTextColor } from '../../common/color';
-import { pagePadding, formComponentsVerticalMergin } from '../../common/style';
+import { formComponentsVerticalMergin } from '../../common/style';
 import { phone } from '../../common/media';
 
 export const AppWrapper = styled(AppStyling)`
-  padding: ${pagePadding};
+  padding-bottom: 20px;
 `;
-
-/**
- * @internal
- */
 export const ContentsWrapper = styled.div`
-  display: flex;
-  flex-flow: nowrap column;
-  width: max-content;
-  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 `;
-
-/**
- * Wrapper of forms
- * @internal
- */
 export const FormWrapper = styled.form`
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 600px;
-  margin: 0.5em 0;
-  padding: 0.3em 1em;
-  border: 1px solid ${mediumBorderColor};
-
+  background: var(--surface);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
   h2 {
-    margin-top: 0;
+    margin: 0 0 14px;
+  }
+  p {
+    line-height: 1.5;
+  }
+  > div {
+    margin-top: 12px;
+  }
+  > button {
+    margin-bottom: 8px;
+  }
+  h2 svg {
+    color: var(--accent);
+    margin-right: 0.5em;
+  }
+  button[type='submit'] {
+    margin: 12px 0;
   }
 `;
 
@@ -55,7 +62,19 @@ export const ErrorLine = styled.p`
 
 // ---------- Features ----------
 
-export const FeaturesSection = styled.section``;
+export const FeaturesSection = styled.section`
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  column-gap: 24px;
+  > h2 {
+    grid-column: 1/-1;
+  }
+  svg {
+    color: var(--accent);
+    font-size: 1.8em;
+  }
+`;
 
 export const FeaturesHeading = styled.h2`
   padding-bottom: 2px;
@@ -69,7 +88,11 @@ export const FeatureWrapper = styled.section`
   display: grid;
   grid-template:
     'icon title' auto
-    'icon desc' auto / auto 1fr;
+    'icon desc' 1fr / auto 1fr;
+  align-content: start;
+  h3 {
+    margin: 0 0 6px;
+  }
   margin: 1rem 0;
 
   ${phone`
@@ -81,8 +104,8 @@ export const FeatureIcon = styled.div`
   grid-area: icon;
   display: flex;
   justify-content: center;
-  align-items: center;
-  padding: 1rem 1rem 1rem 0;
+  align-items: flex-start;
+  padding: 3px 14px 0 0;
 `;
 
 export const FeatureTitle = styled.h3`
@@ -95,7 +118,7 @@ export const FeatureDescription = styled.div`
   color: ${helperTextColor};
 
   p {
-    line-height: 1.3;
+    line-height: 1.55;
     text-align: justify;
   }
 `;

@@ -1,7 +1,5 @@
-import * as React from 'react';
 import { ProfileWrapper, ProfileName } from './elements';
 import { FontAwesomeIcon } from '../../../util/icon';
-import { withProps } from 'recompose';
 import { ColorProfileData } from '../../../defs/color-profile';
 import { Button, ActiveButton } from '../../../common/forms/button';
 import { TranslationFunction } from '../../../i18n';
@@ -35,46 +33,45 @@ export interface IPropOneProfile {
   onUse(profile: ColorProfileData): void;
 }
 
-/**
- * Map onEdit props to onEditButton without argument.
- */
-const mapProps = withProps(
-  ({ profile, onEdit, onDelete, onUse }: IPropOneProfile) => ({
-    onEditButton: () => onEdit(profile),
-    onDeleteButton: () => onDelete(profile),
-    onUseButton: () => onUse(profile),
-  }),
-);
-
-export const OneProfile = mapProps(
-  ({ t, profile, used, edited, onEditButton, onDeleteButton, onUseButton }) => {
-    const isDefaultProfile = profile.id == null;
-    return (
-      <ProfileWrapper defaultProfile={isDefaultProfile}>
-        <ControlsHeader>
-          <ProfileName>{profile.name}</ProfileName>
-        </ControlsHeader>
-        <ControlsMain>
-          <ActiveButton active={used} disabled={used} onClick={onUseButton}>
-            {used ? (
-              <>
-                <FontAwesomeIcon icon="check" />
-                {t('color.usedButtonLabel')}
-              </>
-            ) : (
-              t('color.useButton')
-            )}
-          </ActiveButton>
-          <ActiveButton onClick={onEditButton} active={edited}>
-            <FontAwesomeIcon icon="pen" />
-            {t('color.editButton')}
-          </ActiveButton>
-          <Button disabled={isDefaultProfile} onClick={onDeleteButton}>
-            <FontAwesomeIcon icon="trash-alt" />
-            {t('color.deleteButton')}
-          </Button>
-        </ControlsMain>
-      </ProfileWrapper>
-    );
-  },
-);
+export const OneProfile = ({
+  t,
+  profile,
+  used,
+  edited,
+  onEdit,
+  onDelete,
+  onUse,
+}: IPropOneProfile) => {
+  const isDefaultProfile = profile.id == null;
+  return (
+    <ProfileWrapper defaultProfile={isDefaultProfile}>
+      <ControlsHeader>
+        <ProfileName>{profile.name}</ProfileName>
+      </ControlsHeader>
+      <ControlsMain>
+        <ActiveButton
+          active={used}
+          disabled={used}
+          onClick={() => onUse(profile)}
+        >
+          {used ? (
+            <>
+              <FontAwesomeIcon icon="check" />
+              {t('color.usedButtonLabel')}
+            </>
+          ) : (
+            t('color.useButton')
+          )}
+        </ActiveButton>
+        <ActiveButton onClick={() => onEdit(profile)} active={edited}>
+          <FontAwesomeIcon icon="pen" />
+          {t('color.editButton')}
+        </ActiveButton>
+        <Button disabled={isDefaultProfile} onClick={() => onDelete(profile)}>
+          <FontAwesomeIcon icon="trash-alt" />
+          {t('color.deleteButton')}
+        </Button>
+      </ControlsMain>
+    </ProfileWrapper>
+  );
+};

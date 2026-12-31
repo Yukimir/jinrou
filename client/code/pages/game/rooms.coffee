@@ -1,5 +1,6 @@
 rooms_view = null
 exports.start=(query={})->
+    node = document.getElementById 'rooms-app'
     mode = query.mode
     page = query.page || 0
     noLinks = !!query.noLinks
@@ -12,9 +13,10 @@ exports.start=(query={})->
     prooms = requestRooms mode, page
 
     Promise.all([pi18n, papp]).then ([i18n, app])->
+        return unless node.isConnected
         rooms_view = app.place {
             i18n: i18n
-            node: $("#rooms-app").get 0
+            node: node
             pageNumber: 10
             indexStart: page * 10 + 1
             listMode: mode ? ''
@@ -31,15 +33,16 @@ exports.start=(query={})->
                 jobobj = Shared.game.getjobobj job
                 jobobj?.color
         }
-        prooms.then (rooms)->
-            rooms_view.store.setRooms rooms, page
-
-        reqRpc = ()->
-            requestRooms(mode, page).then((rooms)->
-                rooms_view.store.setRooms rooms, page
+        reqRpc = (request = requestRooms(mode,page))->
+            requested = page
+            request.then((rooms)->
+                if node.isConnected && page == requested
+                    rooms_view.store.setRooms rooms, requested
             ).catch (err)->
                 console.error err
-                rooms_view.store.setError()
+                if node.isConnected && page == requested
+                    rooms_view.store.setError()
+        reqRpc prooms
 
 # Request rooms and return result as Promise.
 requestRooms = (mode, page)->
@@ -63,3 +66,4 @@ requestRooms = (mode, page)->
 
 exports.end = ->
   rooms_view?.unmount()
+  rooms_view = null
