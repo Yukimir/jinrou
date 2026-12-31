@@ -2288,6 +2288,39 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
 .game-room .player-details:has(.me-tag, .teammate-tag) .guess-label {
   display: none;
 }
+/* The grid adds columns as the window grows. Size the optional caption
+   against the space left after the portrait and the seat number. */
+@media (min-width: 1151px) {
+  .game-room .roster[data-revealed='false'] .player-copy {
+    flex: 1;
+    container: player-text / inline-size;
+  }
+  .game-room .guess-toggle:has(.guess-label) {
+    padding-inline: 1px;
+    gap: 2px;
+  }
+}
+@container player-text (max-width: 122px) {
+  .game-room .player-details:has(.profile-link) .guess-label {
+    display: none;
+  }
+}
+@container player-text (max-width: 110px) {
+  .game-room .player-details:has(.profile-link):has(.me-tag, .teammate-tag) {
+    column-gap: 2px;
+  }
+  .game-room .player-details .teammate-tag {
+    padding-inline: 3px;
+  }
+  .game-room .player-details .life {
+    gap: 3px;
+  }
+}
+@container player-text (max-width: 105px) {
+  .game-room .player-box .guess-label {
+    display: none;
+  }
+}
 .game-room .guess-editor {
   position: fixed;
   z-index: 50;
