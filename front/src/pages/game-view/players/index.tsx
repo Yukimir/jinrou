@@ -1,3 +1,5 @@
+import { useState, useCallback } from 'react';
+import { PlayerJob, RoleHistory } from './role-history';
 import { PencilLine, Search, X, ExternalLink } from 'lucide-react';
 import { useI18n } from '../../../i18n/react';
 import { Avatar, TeammateTag, usePlayers } from './focus';
@@ -11,6 +13,9 @@ export const Players = observer(function Players(options: GuessOptions) {
   const guesses = useGuesses(options);
   const { editor } = guesses;
   const editing = editor && directory.byId.get(editor.id);
+  const [history, setHistory] = useState<{ id: string; anchor: HTMLElement }>();
+  const closeHistory = useCallback(() => setHistory(undefined), []);
+  const viewing = history && directory.byId.get(history.id);
   if (!directory.members.length) return null;
   return (
     <>
@@ -89,10 +94,17 @@ export const Players = observer(function Players(options: GuessOptions) {
                     </a>
                   )}
                   {jobname && (
-                    <span className="player-job" title={jobname}>
-                      {jobname}
-                    </span>
+                    <PlayerJob
+                      member={member}
+                      expanded={history?.id === id}
+                      open={(anchor) =>
+                        history?.id === id
+                          ? closeHistory()
+                          : setHistory({ id, anchor })
+                      }
+                    />
                   )}
+
                   {flags.map((flag) => (
                     <span key={flag}>{t('playerbox.flags.' + flag)}</span>
                   ))}
@@ -125,6 +137,13 @@ export const Players = observer(function Players(options: GuessOptions) {
           );
         })}
       </ul>
+      {history && viewing?.player.jobname && (
+        <RoleHistory
+          member={viewing}
+          anchor={history.anchor}
+          close={closeHistory}
+        />
+      )}
       {editor && editing && guesses.choices.length > 0 && (
         <GuessEditor
           key={editor.id}

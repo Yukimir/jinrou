@@ -102,6 +102,8 @@ export interface PlayerInfo {
    * Displayed jobname.
    */
   jobname: string | null;
+  /** Role changes, only sent when identities are public to this viewer. */
+  jobHistory?: string | null;
   /**
    * Flags enabled for this player.
    */

@@ -3,7 +3,7 @@ import { WithSeparator } from '../../../util/with-separator';
 import { RoleInfo, RolePeersInfo, RoleOtherPlayerInfo } from '../defs';
 
 import { I18nInterp, TranslationFunction } from '../../../i18n';
-import { JobStatus } from './job-status';
+import { JobStatus, JobLabel } from './job-status';
 import { Eye } from 'lucide-react';
 import { useI18n } from '../../../i18n/react';
 import { teamFields } from '../players/directory';
@@ -68,7 +68,7 @@ export function JobInfo({ roleInfo }: { roleInfo: RoleInfo | null }) {
           {self ? (
             <PlayerRef member={self} numbered size={24} className="job-owner" />
           ) : (
-            <b>{roleInfo.jobname}</b>
+            <JobLabel value={roleInfo.jobname} />
           )}
           {!!roleInfo.forms?.length && (
             <small>{roleInfo.forms.length} 项可操作</small>
@@ -171,7 +171,11 @@ const RoleInfoInner = ({
                   </PlayerRef>
                 </b>
               ),
-              job: <b>{supporting.supportingJob}</b>,
+              job: (
+                <b>
+                  <JobLabel value={supporting.supportingJob} />
+                </b>
+              ),
             }}
           </I18nInterp>
         </p>

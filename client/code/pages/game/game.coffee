@@ -750,7 +750,8 @@ convertGamePlayerToPlayerInfo = (pl) ->
         dead: pl.dead
         icon: pl.icon || null
         winner: pl.winner
-        jobname: pl.originalJobname
+        jobname: pl.jobname ? pl.originalJobname ? null
+        jobHistory: pl.originalJobname ? null
         flags: if pl.norevive then ['norevive'] else []
     }
 # Convert room.players to PlayerInfo

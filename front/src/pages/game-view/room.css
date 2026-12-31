@@ -346,10 +346,92 @@ body[data-phase='night'] #site-header {
   font-weight: 650;
   line-height: 1.45;
 }
-.game-room .player-job {
-  overflow-x: auto;
-  text-overflow: clip;
-  scrollbar-width: thin;
+.game-room .player-details .player-job {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  text-overflow: ellipsis;
+  color: inherit;
+}
+.player-job.has-history > svg {
+  flex: none;
+  color: var(--muted);
+}
+.player-job.has-history:is(:hover, [aria-expanded='true']) > svg {
+  color: var(--accent);
+}
+button.player-job:hover .role-base {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.role-label {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 4px;
+  flex-wrap: wrap;
+  vertical-align: middle;
+}
+.role-base {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.role-layer {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  background: var(--tint);
+  color: var(--accent);
+}
+.role-base .role-layer {
+  margin-inline: 3px;
+  vertical-align: middle;
+}
+.role-base .role-part {
+  border-bottom: 1px solid var(--muted);
+  padding-bottom: 1px;
+  white-space: nowrap;
+}
+.role-layer:is(
+    [data-layer='恋人'],
+    [data-layer='本命'],
+    [data-layer='手玉'],
+    [data-layer='月狂病']
+  ) {
+  background: var(--rose-bg);
+  color: var(--rose);
+}
+.role-layer:is(
+    [data-layer='教会信者'],
+    [data-layer='狐凭'],
+    [data-layer='暴动者']
+  ) {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+.role-layer:is(
+    [data-layer='羁绊'],
+    [data-layer='更生者'],
+    [data-layer='保安']
+  ) {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.role-layer:is([data-layer='未觉醒LowB'], [data-layer='醉鬼']) {
+  background: var(--soft);
+  color: var(--secondary);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .game-room .player-details {
   display: flex;
@@ -496,22 +578,37 @@ body[data-phase='night'] #site-header {
   flex-wrap: wrap;
   gap: 5px 10px;
 }
-.game-room .job-name strong {
-  font-size: 18px;
+.game-room .job-name .role-base {
+  font-size: 17px;
+  font-weight: 650;
+  white-space: normal;
   overflow-wrap: anywhere;
+}
+.game-room .job-name .role-label {
+  gap: 5px 7px;
+}
+.game-room .job-name .role-layer {
+  font-size: 12px;
+  padding: 2px 6px;
 }
 .game-room .job-name a {
   display: inline;
   font-size: 12px;
 }
-.game-room .job-name strong a {
+.game-room .job-name .role-label a {
   font: inherit;
-  color: var(--ink);
+  color: inherit;
 }
 .game-room .job-name a svg {
   color: var(--accent);
   margin-left: 5px;
   vertical-align: 0;
+}
+.game-room .job-name .role-layer svg {
+  width: 11px;
+  height: 11px;
+  color: inherit;
+  margin-left: 3px;
 }
 .game-room .job-name .job-combination {
   color: var(--muted);
@@ -1648,7 +1745,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     font-size: 14px;
     gap: 5px;
   }
-  .game-room .job-name strong {
+  .game-room .job-name .role-base {
     font-size: 15px;
   }
   .game-room .target-list {
@@ -2453,4 +2550,117 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     top: auto;
     bottom: calc(100% + 55px);
   }
+}
+
+.game-room .role-history {
+  position: fixed;
+  z-index: 50;
+  width: min(384px, calc(100vw - 20px));
+  max-height: calc(100vh - 70px);
+  max-height: calc(100dvh - 70px);
+  overflow: auto;
+  padding: 13px 15px;
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow: 0 8px 34px #12172928;
+  outline: none;
+}
+.role-history :is(header, header .player-ref, li > div) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.role-history header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+}
+.role-history header > svg {
+  color: var(--accent);
+  flex: none;
+}
+.game-room .role-history h2 {
+  font-size: 14px;
+  flex: none;
+}
+.game-room .role-history header .player-ref {
+  display: flex;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 4px;
+  margin-left: 4px;
+  overflow-wrap: anywhere;
+}
+.game-room .role-history header .player-ref bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-room .role-history header button:last-child {
+  margin-left: auto;
+  background: none;
+  border: none;
+  padding: 3px;
+  color: var(--secondary);
+}
+.role-history ol {
+  padding: 0 0 0 7px;
+  list-style: none;
+  margin: 13px 0;
+}
+.role-history li {
+  position: relative;
+  padding: 0 0 10px 16px;
+}
+.role-history li:last-child {
+  padding-bottom: 0;
+}
+.role-history li:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  position: absolute;
+  left: -4px;
+  top: 6px;
+  z-index: 1;
+  background: var(--muted);
+}
+.role-history li:last-child:before {
+  background: var(--accent);
+}
+.role-history li:not(:last-child):after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 0;
+  bottom: -10px;
+  width: 1px;
+  background: var(--line);
+}
+.role-history li > div {
+  min-height: 20px;
+  flex-wrap: wrap;
+}
+.role-history li > div + div {
+  margin-top: 5px;
+}
+.role-history li b {
+  min-width: 2.6em;
+  font-size: 12px;
+  color: var(--secondary);
+  font-weight: 500;
+}
+.role-history details {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  color: var(--secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.role-history summary {
+  cursor: pointer;
+  color: var(--accent);
 }

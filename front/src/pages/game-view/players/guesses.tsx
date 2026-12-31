@@ -10,6 +10,7 @@ import { Check, LockKeyhole, Search, X } from 'lucide-react';
 import { RoleCategoryDefinition, Rule } from '../../../defs';
 import { useI18n } from '../../../i18n/react';
 import { Member } from './directory';
+import { useRoomPanel } from './use-room-panel';
 import { PlayerRef } from './focus';
 import { roleTeam } from '../../../common/role-team';
 
@@ -165,46 +166,7 @@ export function GuessEditor({
         ? selected.filter((v) => v !== id)
         : selected.concat(id),
     );
-  useLayoutEffect(() => {
-    const box = panel.current!;
-    function position() {
-      const rect = anchor.getBoundingClientRect();
-      const left = Math.max(
-        10,
-        Math.min(innerWidth - box.offsetWidth - 10, rect.left - 54),
-      );
-      const top = Math.max(
-        10,
-        Math.min(innerHeight - box.offsetHeight - 10, rect.bottom + 10),
-      );
-      box.style.left = left + 'px';
-      box.style.top = top + 'px';
-    }
-    function outside(e: Event) {
-      if (!box.contains(e.target as Node) && !anchor.contains(e.target as Node))
-        close();
-    }
-    function escape(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !e.isComposing) {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-        anchor.focus({ preventScroll: true });
-      }
-    }
-    position();
-    input.current?.focus({ preventScroll: true });
-    document.addEventListener('keydown', escape, true);
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('focusin', outside);
-    window.addEventListener('resize', position);
-    return () => {
-      document.removeEventListener('keydown', escape, true);
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', outside);
-      window.removeEventListener('resize', position);
-    };
-  }, [anchor, close]);
+  useRoomPanel(panel, anchor, close, input);
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = 0;
   }, [term, group]);
