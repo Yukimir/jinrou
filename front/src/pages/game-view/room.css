@@ -2262,7 +2262,8 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
 .game-room .player-box .guess-toggle[data-filled='true'] {
   align-self: start;
   font-weight: 600;
-  padding-inline: 5px;
+  padding-inline: 3px;
+  gap: 2px;
 }
 .guess-toggle[data-filled='true'] span {
   display: -webkit-box;
@@ -2319,8 +2320,8 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   flex-direction: column;
   gap: 10px;
   width: min(628px, calc(100vw - 20px));
-  height: min(486px, calc(100vh - 20px));
-  height: min(486px, calc(100dvh - 20px));
+  height: min(560px, calc(100vh - 20px));
+  height: min(560px, calc(100dvh - 20px));
   padding: 16px;
   box-shadow:
     0 10px 55px #102d4335,
@@ -2360,6 +2361,24 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   border: 0;
   padding: 4px;
   color: var(--secondary);
+}
+.guess-editor .guess-factions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  align-items: center;
+  gap: 5px;
+}
+.guess-factions > span {
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.game-room .guess-factions button {
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 4px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 .guess-editor .guess-search {
   background: var(--soft);
@@ -2488,20 +2507,34 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     flex: 1;
   }
 }
-@media (max-height: 440px) {
+@media (max-height: 510px) {
   .game-room .guess-editor {
     gap: 5px;
     padding: 8px;
   }
-  .guess-editor .guess-filters {
+  .guess-editor .guess-filters,
+  .guess-editor .guess-selected {
     flex-wrap: nowrap;
     overflow: auto;
+    flex: none;
+    scrollbar-width: thin;
   }
-  .guess-editor .guess-filters button {
+  .guess-editor .guess-filters button,
+  .guess-editor .guess-selected > * {
+    flex: none;
     white-space: nowrap;
   }
-  .guess-editor .guess-selected {
-    max-height: 44px;
+}
+@media (max-height: 360px), (max-height: 440px) and (max-width: 590px) {
+  .guess-editor .guess-factions {
+    display: flex;
+    flex: none;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .guess-editor .guess-factions > * {
+    flex: none;
+    padding-inline: 8px;
   }
 }
 

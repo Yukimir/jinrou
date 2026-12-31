@@ -28,6 +28,9 @@ type Notes = Map<string, string[]>;
 interface Choice {
   id: string;
   name: string;
+  faction: string;
+}
+interface RoleChoice extends Choice {
   group: string;
 }
 
@@ -109,7 +112,7 @@ export function useGuesses({
         : (jobs ?? categories.flatMap((group) => group.roles)),
     );
     const excluded = new Set(rule.excludedJobs);
-    const result: Choice[] = [];
+    const result: RoleChoice[] = [];
     for (const group of categories) {
       if (
         rule.rules.get('ushi') === 'on' &&
@@ -120,14 +123,29 @@ export function useGuesses({
         if (!selectable.delete(id) || excluded.has(id)) continue;
         const name = t('jobname.' + id);
         if (!excludedNames.includes(name))
-          result.push({ id, name, group: group.id });
+          result.push({ id, name, faction: roleTeam(id), group: group.id });
       }
     }
     return result;
   }, [categories, excludedNames, jobs, roomid, rule, t]);
-  const labels = useMemo(
-    () => new Map(choices.map((c) => [c.id, c.name])),
-    [choices],
+  // Factions follow the public role list. Keep existing role IDs in saved
+  // notes and distinguish e.g. the Werewolf role from its whole faction.
+  const factions = useMemo(() => {
+    const teams = new Set(choices.map((c) => c.faction));
+    if (teams.delete('Others')) teams.add('Others');
+    return Array.from(teams, (faction) => {
+      const name = t('teamName.' + faction);
+      return {
+        id: 'team:' + faction,
+        name: name.endsWith('阵营') ? name : name + '阵营',
+        faction,
+      };
+    });
+  }, [choices, t]);
+  const byId = useMemo(
+    () =>
+      new Map([...factions, ...choices].map((choice) => [choice.id, choice])),
+    [choices, factions],
   );
   function change(id: string, next: string[]) {
     const copy = new Map(notes);
@@ -156,11 +174,11 @@ export function useGuesses({
     editor,
     close,
     choices,
-    labels,
+    factions,
     saved,
     change,
     selected: (id: string) =>
-      (notes.get(id) ?? []).filter((role) => labels.has(role)),
+      (notes.get(id) ?? []).flatMap((key) => byId.get(key) ?? []),
     open: (id: string, anchor: HTMLElement) => setEditor({ id, anchor }),
   };
 }
@@ -175,8 +193,9 @@ export function GuessEditor({
   anchor: HTMLElement;
 }) {
   const t = useI18n('roles');
-  const { choices, labels, change, close, saved } = guesses;
+  const { choices, factions, change, close, saved } = guesses;
   const selected = guesses.selected(member.player.id);
+  const selectedIds = selected.map((c) => c.id);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -194,9 +213,10 @@ export function GuessEditor({
       closed = true;
     };
   }, [choices]);
-  function roleTitle(id: string) {
-    const team = t('teamName.' + roleTeam(id));
-    return [labels.get(id) + ' · ' + team, descriptions?.get(id)]
+  function choiceTitle(choice: Choice) {
+    if (!('group' in choice)) return '仅标记' + choice.name;
+    const team = t('teamName.' + choice.faction);
+    return [choice.name + ' · ' + team, descriptions?.get(choice.id)]
       .filter(Boolean)
       .join('\n');
   }
@@ -205,7 +225,7 @@ export function GuessEditor({
     (c) =>
       (!group || c.group === group) &&
       (!term ||
-        (c.name + ' ' + c.id + ' ' + t('teamName.' + roleTeam(c.id)))
+        (c.name + ' ' + c.id + ' ' + t('teamName.' + c.faction))
           .toLowerCase()
           .includes(term)),
   );
@@ -213,10 +233,25 @@ export function GuessEditor({
   const toggle = (id: string) =>
     change(
       member.player.id,
-      selected.includes(id)
-        ? selected.filter((v) => v !== id)
-        : selected.concat(id),
+      selectedIds.includes(id)
+        ? selectedIds.filter((v) => v !== id)
+        : selectedIds.concat(id),
     );
+  function choiceButton(choice: Choice) {
+    const picked = selectedIds.includes(choice.id);
+    return (
+      <button
+        key={choice.id}
+        type="button"
+        data-faction={choice.faction}
+        title={choiceTitle(choice)}
+        aria-pressed={picked}
+        onClick={() => toggle(choice.id)}
+      >
+        {picked && <Check size={13} />} {choice.name}
+      </button>
+    );
+  }
   useRoomPanel(panel, anchor, close, input);
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = 0;
@@ -240,6 +275,10 @@ export function GuessEditor({
           <X size={17} />
         </button>
       </header>
+      <div className="guess-factions" role="group" aria-label="只猜阵营">
+        <span>只猜阵营</span>
+        {factions.map(choiceButton)}
+      </div>
       <label className="guess-search">
         <Search size={16} />
         <input
@@ -281,35 +320,24 @@ export function GuessEditor({
         ))}
       </div>
       <div className="guess-list" ref={list} role="group" aria-label="可选职业">
-        {visible.map((c) => (
-          <button
-            type="button"
-            key={c.id}
-            data-faction={roleTeam(c.id)}
-            title={roleTitle(c.id)}
-            aria-pressed={selected.includes(c.id)}
-            onClick={() => toggle(c.id)}
-          >
-            {selected.includes(c.id) && <Check size={13} />} {c.name}
-          </button>
-        ))}
+        {visible.map(choiceButton)}
         {!visible.length && <p>没有匹配的职业</p>}
       </div>
       <div className="guess-selected">
         <span>已选 {selected.length}</span>
-        {selected.map((id) => (
+        {selected.map((choice) => (
           <button
-            key={id}
-            data-faction={roleTeam(id)}
+            key={choice.id}
+            data-faction={choice.faction}
             type="button"
-            title={roleTitle(id) + '\n\n点击移除'}
-            onClick={() => toggle(id)}
+            title={choiceTitle(choice) + '\n\n点击移除'}
+            onClick={() => toggle(choice.id)}
           >
-            {labels.get(id)}
+            {choice.name}
             <X size={12} />
           </button>
         ))}
-        {!selected.length && <span>可同时记录多个职业</span>}
+        {!selected.length && <span>可多选阵营和职业</span>}
       </div>
       <footer>
         <small>

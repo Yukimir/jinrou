@@ -31,18 +31,18 @@ export const Players = observer(function Players(options: GuessOptions) {
             player;
           const title =
             (picked ? '取消聚焦 ' : '聚焦 ') + '#' + number + ' ' + name;
-          const roles = guesses
+          const notes = guesses
             .selected(id)
-            .map((role) => guesses.labels.get(role))
+            .map((choice) => choice.name)
             .join('、');
           const expanded = editor?.id === id;
           const guessTitle =
-            '猜测职业 · #' + number + ' ' + name + (roles ? ' · ' + roles : '');
+            '猜测职业 · #' + number + ' ' + name + (notes ? ' · ' + notes : '');
           const guess = guesses.choices.length > 0 && (
             <button
               type="button"
               className="guess-toggle"
-              data-filled={!!roles}
+              data-filled={!!notes}
               title={guessTitle}
               aria-label={guessTitle}
               aria-expanded={expanded}
@@ -52,8 +52,8 @@ export const Players = observer(function Players(options: GuessOptions) {
               }
             >
               <PencilLine size={13} />
-              {roles ? (
-                <span>{roles}</span>
+              {notes ? (
+                <span>{notes}</span>
               ) : (
                 !jobname && <span className="guess-label">猜测职业</span>
               )}
