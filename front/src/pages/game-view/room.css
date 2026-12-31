@@ -2368,11 +2368,6 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   align-items: center;
   gap: 5px;
 }
-.guess-factions > span {
-  color: var(--secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
 .game-room .guess-factions button {
   justify-content: center;
   gap: 2px;

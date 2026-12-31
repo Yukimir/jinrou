@@ -275,8 +275,7 @@ export function GuessEditor({
           <X size={17} />
         </button>
       </header>
-      <div className="guess-factions" role="group" aria-label="只猜阵营">
-        <span>只猜阵营</span>
+      <div className="guess-factions" role="group" aria-label="可选阵营">
         {factions.map(choiceButton)}
       </div>
       <label className="guess-search">
