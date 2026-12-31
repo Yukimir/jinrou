@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { FormContentProps } from './defs';
 
 /**
@@ -10,7 +9,7 @@ export function makeMerchantForm({ t }: FormContentProps, roleType: string) {
       <p>{t(`game_client_form:${roleType}.description`)}</p>
       <p>
         <select name="Merchant_kit">
-          {['Diviner', 'Psychic', 'Guard'].map(name => (
+          {['Diviner', 'Psychic', 'Guard'].map((name) => (
             <option key={name} value={name}>
               {t(`game_client_form:Merchant.kit.${name}`)}
             </option>

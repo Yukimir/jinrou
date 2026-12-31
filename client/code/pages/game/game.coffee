@@ -14,6 +14,8 @@ game_view = null
 
 
 exports.start=(roomid)->
+    node = document.getElementById "game-app"
+    current = -> node?.isConnected
     this_rule=null
     my_player_id=null
     this_room_id=null
@@ -29,7 +31,9 @@ exports.start=(roomid)->
         Index.app.getApplicationConfig()
     ])
         .then(([gv, dialog, i18n, appConfig])->
+            return unless current()
             getenter=(result)->
+                return unless current()
                 if result.error?
                     # エラー
                     dialog.showErrorDialog {
@@ -49,6 +53,7 @@ exports.start=(roomid)->
                             password: true
                             autocomplete: "off"
                         }).then (pass)->
+                            return unless current()
                             unless pass
                                 Index.app.showUrl "/rooms"
                                 return
@@ -61,9 +66,10 @@ exports.start=(roomid)->
             game_view = gv.place {
                 i18n: i18n
                 roomid: roomid
-                node: $("#game-app").get(0)
+                node: node
                 rules: Shared.game.new_rules
                 categories: Shared.game.categoryList
+                jobs: Shared.game.jobs
                 reportForm: appConfig.reportForm
                 shareButton: appConfig.shareButton
                 teamColors: Shared.game.makeTeamColors()
@@ -101,6 +107,7 @@ exports.start=(roomid)->
                                 message: String result
                             }
                         else
+                            return unless current()
                             # will is successfully updated
                             # TODO: better update function?
                             game_view.store.update {
@@ -232,17 +239,11 @@ exports.start=(roomid)->
                         a.click()
                         document.body.removeChild a
             }
-            handleWidePage = ()->
-                if $("#widepagecheck").is(':checked')
-                    $("#content,.game.whole-page").addClass "wide"
-                else
-                    $("#content,.game.whole-page").removeClass "wide"
-            handleWidePage()
-            $("#widepagecheck").click handleWidePage
             ss.rpc "game.rooms.enter", roomid,sessionStorage.roompassword ? null,getenter
         )
 
     initroom=([gv, dialog, i18n], room)->
+        return unless current()
         unless room?
             # show an error that such room does not exist.
             dialog.showErrorDialog({
@@ -252,19 +253,23 @@ exports.start=(roomid)->
             return
         game_view?.store.update {
             roomName: room.name
+            roomDetails:
+                locked: !!room.password
+                blind: room.blind
+                theme: if room.theme then (room.themeFullName || i18n.t "game_client:roominfo.themeRemoved") else null
+                comment: room.comment
+                capacity: room.number
         }
         # 今までのログを送ってもらう
         this_openjob_flag=false
         # 职业情報をもらった
         getjobinfo=(obj)->
-            console.log obj,this_room_id
-            return unless obj.id==this_room_id
+            return unless current() && obj.id==this_room_id
             my_player_id=obj.playerid
             # Prepare icons of players
             player_icons = {}
             if room.mode == "waiting"
                 # 開始前のユーザー一覧はroomから取得する
-                console.log room.players
                 for pl in room.players
                     if pl.icon
                         player_icons[pl.userid] = pl.icon
@@ -272,14 +277,16 @@ exports.start=(roomid)->
                 for pl in obj.game.players
                     if pl.icon
                         player_icons[pl.id] = pl.icon
-            console.log player_icons, obj.game?.players
 
             # Give info to the GameView component.
             game_view?.store.update {
+                selfId: obj.playerid ? null
                 roleInfo:
                     if obj.jobname?
                         {
-                            forms: if obj.sleeping then [] else obj.forms
+                            # The server sends the complete set for this phase, including
+                            # daytime skills, optional actions and the vote.
+                            forms: obj.forms ? []
                             jobname: obj.jobname
                             dead: obj.dead
                             desc: obj.desc
@@ -300,7 +307,6 @@ exports.start=(roomid)->
                             stalking: obj.stalking
                             cultmembers: obj.cultmembers
                             vampires: obj.vampires
-                            supporting: obj.supporting
                             dogOwner: obj.dogOwner
                             twins: obj.twins
                             myfans: obj.myfans
@@ -342,6 +348,7 @@ exports.start=(roomid)->
                         {
                             casting: obj.game.rule.jobrule
                             jobNumbers: convertToJobNumbers obj.game.jobscount
+                            excludedJobs: excludedJobs obj.game.rule
                             rules: new Map Object.entries obj.game.rule
                         }
                     else
@@ -385,6 +392,7 @@ exports.start=(roomid)->
                     # ログをもらってない場合はもらいたい
                     reload_room()
         sentlog=(result)->
+            return unless current()
             if result.error?
                 dialog.showErrorDialog {
                     modal: true
@@ -412,7 +420,7 @@ exports.start=(roomid)->
         # 新しいゲーム
         newgamebutton = ->
             # GameStartControlコンポーネントを設置
-            target = $("#gamestart-app").get 0
+            target = document.getElementById "gamestart-app"
             if target.dataset.open == "open"
                 # it's already open!
                 return
@@ -422,6 +430,7 @@ exports.start=(roomid)->
                 JinrouFront.loadGameStartControl()
             ])
                 .then(([i18n, gsc])=>
+                    return unless current()
                     # casting情報を用意
                     castings = getLabeledGroupsOfJobrules()
                     game_start_control = gsc.place {
@@ -466,45 +475,6 @@ exports.start=(roomid)->
                 ).catch((err)->
                     console.error err)
 
-        $("#roomname").text room.name
-        roomnumber = document.createElement 'span'
-        roomnumber.classList.add 'roomname-number'
-        roomnumber.textContent = "##{roomid}"
-        iconlist = document.createElement 'span'
-        iconlist.classList.add 'roomname-icons'
-        # ルーム情報
-        if room.password
-            icon = document.createElement 'i'
-            icon.classList.add 'fa'
-            icon.classList.add 'fa-fw'
-            icon.classList.add 'fa-lock'
-            icon.title = i18n.t "game_client:roominfo.password"
-            iconlist.appendChild icon
-        if room.blind
-            icon = document.createElement 'i'
-            icon.classList.add 'fa'
-            icon.classList.add 'fa-fw'
-            icon.classList.add 'fa-user-secret'
-            icon.title = i18n.t(if room.blind == 'complete' then 'game_client:roominfo.blindComplete' else 'game_client:roominfo.blind')
-            iconlist.appendChild icon
-        if room.theme
-            icon = document.createElement 'i'
-            icon.classList.add 'fa'
-            icon.classList.add 'fa-fw'
-            icon.classList.add 'fa-theater-masks'
-            if room.themeFullName
-                icon.title = i18n.t("game_client:roominfo.theme",{fullname: room.themeFullName})
-            else
-                icon.title = i18n.t("game_client:roominfo.themeRemoved")
-            iconlist.appendChild icon
-        if room.comment
-            icon = document.createElement 'i'
-            icon.classList.add 'fa'
-            icon.classList.add 'fa-fw'
-            icon.classList.add 'fa-info-circle'
-            icon.title = room.comment
-            iconlist.appendChild icon
-        $("#roomname").append roomnumber, iconlist
         if room.mode=="waiting"
             game_view.store.resetPlayers room.players.map convertRoomPlayerToPlayerInfo
 
@@ -636,14 +606,16 @@ exports.end=->
     # unmount react components.
     game_start_control?.unmount()
     game_view?.unmount()
-
+    game_view = game_start_control = reload_room = enter_result = null
+    alloff socket_ids...
+    socket_ids = []
+    return unless this_room_id?
     ss.rpc "game.rooms.exit", this_room_id,(result)->
         if result?
             # error
             console.error result
             return
-    alloff socket_ids...
-    document.body.classList.remove x for x in ["day","night","finished","heaven"]
+    this_room_id = null
 
 exports.reconnect=->
     if reload_room?
@@ -654,57 +626,6 @@ exports.reconnect=->
 alloff= (ids...)->
     ids.forEach (x)->
         Index.socket.off x
-
-# ノードのコメントなどをパースする
-exports.parselognode=parselognode=(node)->
-    if node.nodeType==Node.TEXT_NODE
-        # text node
-        return unless node.parentNode
-        result=document.createDocumentFragment()
-        while v=node.nodeValue
-            if res=v.match /^(.*?)(https?:\/\/)([^\s\/]+)(\/\S*)?/
-                res[4] ?= ""
-                if res[1]
-                    # 前の部分
-                    node=node.splitText res[1].length
-                    parselognode node.previousSibling
-                url = res[2]+res[3]+res[4]
-                a=document.createElement "a"
-                a.href=url
-
-                if res[3]==location.host && (res2=res[4].match /^\/room\/(\d+)$/)
-                    a.textContent="##{res2[1]}"
-                else if res[4] in ["","/"] && res[3].length<20
-                    a.textContent="#{res[2]}#{res[3]}/"
-                else if res[3].length+res[4].length<60
-                    a.textContent=res[2]+res[3]+res[4]
-                else if res[3].length<40
-                    a.textContent="#{res[2]}#{res[3]}#{res[4].slice(0,10)}...#{res[4].slice(-10)}"
-                else
-                    a.textContent="#{res[2]}#{res[3].slice(0,30)}...#{(res[3]+res[4]).slice(-30)}"
-                a.target="_blank"
-                node=node.splitText url.length
-                node.parentNode.replaceChild a,node.previousSibling
-                continue
-
-            if res=v.match /^(.*?)#(\d+)/
-                if res[1]
-                    # 前の部分
-                    node=node.splitText res[1].length
-                    parselognode node.previousSibling
-                a=document.createElement "a"
-                a.href="/room/#{res[2]}"
-                a.textContent="##{res[2]}"
-                node=node.splitText res[2].length+1 # その部分どける
-                node.parentNode.replaceChild a,node.previousSibling
-                continue
-            node.nodeValue=v.replace /(\w{30})(?=\w)/g,"$1\u200b"
-
-            break
-    else if node.childNodes
-        for ch in node.childNodes
-            if ch.parentNode== node
-                parselognode ch
 
 # Shared.game.jobrulesをLabeledGroup<CastingDefinition>に変換
 getLabeledGroupsOfJobrules = ()->
@@ -806,6 +727,12 @@ convertSuggestedOption = (obj)->
         else
             result[key] = value
     return result
+excludedJobs = (rule) ->
+    return [] unless rule.jobrule == "特殊规则.手调黑暗火锅" && rule._jobquery?
+    Shared.game.jobs.filter (job) ->
+        flag = rule._jobquery["job_use_#{job}"]
+        flag? && flag != "on"
+
 # Convert jobsCount from server to jobNumbers.
 # Namely remove role name info.
 convertToJobNumbers = (obj) ->

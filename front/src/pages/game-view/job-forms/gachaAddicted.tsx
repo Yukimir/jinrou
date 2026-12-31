@@ -1,4 +1,3 @@
-import React from 'react';
 import { FormContentProps } from './defs';
 import { getFormData } from '../defs';
 

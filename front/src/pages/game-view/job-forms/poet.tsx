@@ -1,3 +1,4 @@
+import { Names } from '../logs/comment';
 import { FormContentProps } from './defs';
 import { getFormData } from '../defs';
 import * as React from 'react';
@@ -39,7 +40,11 @@ export function makePoet2Form({ form, t }: FormContentProps<'Poet2'>) {
       <p>
         <I18nInterp ns="game_client_form" k="Poet.descriptionReply">
           {{
-            name: <b>{data.target}</b>,
+            name: (
+              <b>
+                <Names text={data.target} />
+              </b>
+            ),
           }}
         </I18nInterp>
       </p>
@@ -79,7 +84,7 @@ const PoemTextArea: React.FunctionComponent<{
         name={name}
         placeholder={placeholder}
         rows={charPerLine.length}
-        onChange={e => {
+        onChange={(e) => {
           if (!duringCompositionRef.current) {
             e.currentTarget.value = sanitize(
               e.currentTarget.value,
@@ -89,7 +94,7 @@ const PoemTextArea: React.FunctionComponent<{
           }
         }}
         onCompositionStart={() => (duringCompositionRef.current = true)}
-        onCompositionEnd={e => {
+        onCompositionEnd={(e) => {
           duringCompositionRef.current = false;
           const target = e.currentTarget;
           const nv = sanitize(e.currentTarget.value, splitter, charPerLine);

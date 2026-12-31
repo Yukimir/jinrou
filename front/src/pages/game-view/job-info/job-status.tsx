@@ -1,60 +1,42 @@
-import * as React from 'react';
+import { Fragment } from 'react';
 import { RoleDesc } from '../defs';
-import { TranslationFunction, I18nInterp } from '../../../i18n';
+import { TranslationFunction } from '../../../i18n';
+import { BookOpen } from 'lucide-react';
 
-/**
- * Component to show job status.
- * @package
- */
-export const JobStatus: React.StatelessComponent<{
+export function JobStatus({
+  jobname,
+  desc,
+  t,
+}: {
   jobname: string;
   desc: RoleDesc[];
   t: TranslationFunction;
-}> = ({ jobname, desc, t }) => {
+}) {
+  // Transformed roles can include history and hidden roles can have a
+  // different display name. Keep that server text intact.
+  const direct =
+    desc.length > 0 && desc.map(({ name }) => name).join('×') === jobname;
+  const links = desc.map(({ type, name }, i) => {
+    const detail = t('jobinfo.detail', { job: name });
+    return (
+      <Fragment key={i}>
+        {direct && i > 0 && <span className="job-combination">×</span>}
+        <a
+          href={'/manual/job/' + type + '?jobname=' + encodeURIComponent(name)}
+          data-jobname={name}
+          title={detail}
+          aria-label={detail}
+        >
+          {direct ? name : desc.length === 1 ? t('jobinfo.detail_one') : detail}
+          <BookOpen size={13} aria-hidden="true" />
+        </a>
+      </Fragment>
+    );
+  });
   return (
-    <p>
-      <I18nInterp ns="game_client" k="jobinfo.status">
-        {{
-          job: <b>{jobname}</b>,
-          details:
-            desc.length === 0
-              ? null
-              : [
-                  ...mapJoin(desc, '・', (obj, idx) => (
-                    <React.Fragment key={`${idx}-${obj.type}`}>
-                      <a
-                        href={`/manual/job/${
-                          obj.type
-                        }?jobname=${encodeURIComponent(obj.name)}`}
-                        data-jobname={obj.name}
-                      >
-                        {desc.length === 1
-                          ? t('jobinfo.detail_one')
-                          : t('jobinfo.detail', { job: obj.name })}
-                      </a>
-                    </React.Fragment>
-                  )),
-                ],
-        }}
-      </I18nInterp>
-    </p>
+    <div className="job-name">
+      <strong>{direct ? links : jobname}</strong>
+      {!direct && links}
+    </div>
   );
-};
-
-/**
- * map and join given array.
- */
-function* mapJoin<T, U>(
-  arr: T[],
-  join: string,
-  func: (elm: T, idx: number) => U,
-): IterableIterator<U | string> {
-  let idx = 0;
-  for (const elm of arr) {
-    if (idx > 0) {
-      yield join;
-    }
-    yield func(elm, idx);
-    idx++;
-  }
 }

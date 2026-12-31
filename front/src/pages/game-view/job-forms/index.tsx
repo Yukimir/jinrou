@@ -1,21 +1,13 @@
 import * as React from 'react';
-import { FormDesc } from '../defs';
-import { I18n, TranslationFunction } from '../../../i18n';
+import { FormDesc, getFormData } from '../defs';
+import { Member } from '../players/directory';
 
 import { specialNamedTypes, specialContentTypes } from './types';
 import { makeGameMasterForm } from './gm';
 import { makeMerchantForm } from './merchant';
 import { makeWitchForm } from './witch';
-import {
-  OptionLabel,
-  FormWrapper,
-  JobFormsWrapper,
-  FormName,
-  FormContent,
-  SelectWrapper,
-  FormStatusLine,
-  FormTypeWrapper,
-} from './elements';
+import { PlayerRef, TeammateTag, usePlayers } from '../players/focus';
+import { Crosshair, Vote } from 'lucide-react';
 import { FormContentProps } from './defs';
 import { makeWerewolfForm } from './werewolf';
 import { useI18n } from '../../../i18n/react';
@@ -32,119 +24,314 @@ export interface IPropJobForms {
   onSubmit: (query: Record<string, string>) => void;
 }
 
-/**
- * All job forms currently open.
- */
-export class JobForms extends React.PureComponent<IPropJobForms, {}> {
-  public render() {
-    const { forms, onSubmit } = this.props;
-    return (
-      <JobFormsWrapper>
-        {forms.map((form, i) => (
-          <Form key={`${i}-${form.type}`} form={form} onSubmit={onSubmit} />
-        ))}
-      </JobFormsWrapper>
-    );
-  }
+// A form can move as other actions are submitted. Never use its list index
+// as the identity of a selection or draft. A new attack needs a new target.
+function formKey(form: FormDesc) {
+  const round =
+    form.type === '_Werewolf'
+      ? getFormData(form as FormDesc & { type: '_Werewolf' }).remains
+      : '';
+  return JSON.stringify([form.objid, form.type, round]);
 }
-
-export interface IPropForm {
-  form: FormDesc;
-  onSubmit: (query: Record<string, string>) => void;
-}
-/**
- * One job form.
- */
-export const Form: React.FC<IPropForm> = React.memo(({ form, onSubmit }) => {
-  /**
-   * Saved name of submit button.
-   */
-  const commandNameRef = React.useRef('');
-  const { type, options, formType, objid } = form;
-
+function useFormLabel() {
   const t = useI18n('game_client_form');
+  return (type: string) =>
+    specialNamedTypes.includes(type)
+      ? t('specialName.' + type)
+      : t('normalName', { job: t('roles:jobname.' + type) });
+}
 
-  // Make name of this form.
-  const name = specialNamedTypes.includes(type)
-    ? t(`specialName.${type}`)
-    : t('normalName', {
-        job: t(`roles:jobname.${type}`),
-      });
-  const formTypeStr = t(`formType.${formType}`);
-  // Make options as renderer.
-  const makeOptions = () =>
-    options.map(({ name, value }, i) => (
-      <OptionLabel key={`${i}-value`}>
-        <bdi>{name}</bdi>
-        <input type="radio" name="target" value={value} />
-      </OptionLabel>
-    ));
-
-  const { content, buttons } = makeFormContent({ form, t, makeOptions });
-
-  // Handle submission of job form.
-  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    // Make a plain object from it.
-    const query: Record<string, string> = {};
-    /*
-      // this nice code does not work for Edge now...
-      // Retrieve a key/value pairs of the form.
-      const data = new FormData(form);
-      for (const [key, value] of data.entries()) {
-        // value is either string or File.
-        // File should not occur here.
-        if ('string' === typeof value) {
-          query[key] = value;
-        } else {
-          console.warn('File', value);
-        }
-      }
-    */
-    for (const elm of Array.from(form.elements)) {
-      const e = elm as any;
-      if (e.name != null) {
-        if (e.type === 'radio' && !e.checked) {
-          continue;
-        }
-        query[e.name] = e.value;
-      }
-    }
-    // add special parameters
-    if (commandNameRef.current !== '') {
-      query.commandname = commandNameRef.current;
-    }
-    query.jobtype = type;
-    query.objid = objid;
-    // query is generated
-    console.log(query);
-    onSubmit(query);
-  };
-  // Handle click of something.
-  const handleClick = (e: React.SyntheticEvent<HTMLFormElement>) => {
-    const t = e.target as HTMLInputElement;
-    // When submit button is clicked, save its name,
-    if (t.tagName === 'INPUT' && t.type === 'submit') {
-      commandNameRef.current = t.name;
-    }
-  };
-
+function TargetPlayer({
+  member,
+  name,
+  shared = false,
+}: {
+  member: Member;
+  name: string;
+  shared?: boolean;
+}) {
   return (
-    <FormWrapper>
-      <form onSubmit={handleSubmit} onClick={handleClick}>
-        <FormStatusLine>
-          <FormName>{name}</FormName>
-          <FormTypeWrapper formType={formType}>{formTypeStr}</FormTypeWrapper>
-        </FormStatusLine>
-        <FormContent>
-          {content}
-          <SelectWrapper>{buttons}</SelectWrapper>
-        </FormContent>
-      </form>
-    </FormWrapper>
+    <PlayerRef
+      member={member}
+      className={'target-face' + (shared ? ' shared-player' : '')}
+      size={24}
+      numbered
+    >
+      <span>
+        <bdi>{name}</bdi> <TeammateTag member={member} />
+      </span>
+    </PlayerRef>
   );
-});
+}
+
+export function JobForms({ forms, onSubmit }: IPropJobForms) {
+  const { directory } = usePlayers();
+  const [targets, setTargets] = React.useState(new Map<string, string>());
+  React.useEffect(() => {
+    setTargets((previous) => {
+      if (!previous.size) return previous;
+      const next = new Map<string, string>();
+      for (const form of forms) {
+        const key = formKey(form);
+        const target = previous.get(key);
+        if (
+          target !== undefined &&
+          form.options?.some((o) => o.value === target)
+        )
+          next.set(key, target);
+      }
+      return next.size === previous.size ? previous : next;
+    });
+  }, [forms]);
+  const items = forms.map((form) => {
+    const key = formKey(form);
+    return {
+      form,
+      key,
+      selection: targets.get(key),
+      choose: (value: string) =>
+        setTargets((previous) => new Map(previous).set(key, value)),
+    };
+  });
+  const first = forms[0]?.options;
+  const shared =
+    forms.length >= 2 &&
+    forms.length <= 3 &&
+    first?.length > 0 &&
+    first.every((option) => directory.byId.has(option.value)) &&
+    forms.every(
+      (form) =>
+        !specialContentTypes.includes(form.type) &&
+        form.options?.length === first.length &&
+        form.options.every(
+          (o, i) => o.value === first[i].value && o.name === first[i].name,
+        ),
+    );
+  if (shared) return <SharedTargets items={items} onSubmit={onSubmit} />;
+  return (
+    <>
+      {items.map(({ key, ...props }) => (
+        <Form key={key} {...props} onSubmit={onSubmit} />
+      ))}
+    </>
+  );
+}
+
+interface Action {
+  form: FormDesc;
+  selection?: string;
+  choose(value: string): void;
+}
+
+function SharedTargets({
+  items,
+  onSubmit,
+}: {
+  items: (Action & { key: string })[];
+  onSubmit: IPropJobForms['onSubmit'];
+}) {
+  const { directory, active } = usePlayers();
+  const t = useI18n('game_client_form');
+  const label = useFormLabel();
+  const groupId = React.useId();
+  return (
+    <section className="panel shared-actions">
+      <h2>
+        <Crosshair size={17} /> 能力与行动
+      </h2>
+      {items.map(({ form, key }) => (
+        <p key={key}>
+          <b>{label(form.type)}</b> {t('messages.' + form.type)}
+        </p>
+      ))}
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">目标玩家</th>
+            {items.map(({ form, key }) => (
+              <th scope="col" key={key}>
+                {label(form.type)}
+                <small data-required={form.formType === 'required'}>
+                  {t('formType.' + form.formType)}
+                </small>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {items[0].form.options.map(({ value, name }) => {
+            const member = directory.byId.get(value)!;
+            return (
+              <tr key={value} data-focused={active === member}>
+                <th scope="row">
+                  <TargetPlayer member={member} name={name} shared />
+                </th>
+                {items.map(({ key, form, selection, choose }, i) => (
+                  <td key={key} data-selected={selection === value}>
+                    <label>
+                      <input
+                        type="radio"
+                        aria-label={
+                          label(form.type) +
+                          ' · ' +
+                          name +
+                          (member.teammate ? '（队友）' : '')
+                        }
+                        name={groupId + '-' + i}
+                        value={value}
+                        checked={selection === value}
+                        onChange={() => choose(value)}
+                      />
+                    </label>
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th>确认目标</th>
+            {items.map(({ key, form, selection }) => {
+              const member =
+                selection != null &&
+                form.options.some((o) => o.value === selection)
+                  ? directory.byId.get(selection)
+                  : undefined;
+              return (
+                <td key={key}>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    disabled={!member}
+                    title={
+                      member
+                        ? label(form.type) + ' · ' + member.name
+                        : label(form.type)
+                    }
+                    onClick={() => {
+                      if (member)
+                        onSubmit({
+                          target: member.player.id,
+                          jobtype: form.type,
+                          objid: form.objid,
+                        });
+                    }}
+                  >
+                    {form.type === '_day' ? '投票' : '发动'}
+                    {member ? ' #' + member.number : ''}
+                  </button>
+                </td>
+              );
+            })}
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  );
+}
+
+function Form({
+  form,
+  onSubmit,
+  selection,
+  choose,
+}: Action & { onSubmit: IPropJobForms['onSubmit'] }) {
+  const { type, options = [], formType, objid } = form;
+  const selected = options.find((option) => option.value === selection);
+  const t = useI18n('game_client_form');
+  const { directory, active } = usePlayers();
+  const selectedPlayer = selected && directory.byId.get(selected.value);
+  const headingId = React.useId();
+  const name = useFormLabel()(type);
+  const makeOptions = () =>
+    options.length ? (
+      <span
+        className="target-list"
+        role="radiogroup"
+        aria-labelledby={headingId}
+      >
+        {options.map(({ name, value }) => {
+          const member = directory.byId.get(value);
+          return (
+            <span
+              key={value}
+              className="target"
+              data-focused={!!member && active === member}
+            >
+              {member && <TargetPlayer member={member} name={name} />}
+              <label title={'选择 ' + name}>
+                {!member && <bdi>{name}</bdi>}
+                <input
+                  type="radio"
+                  aria-label={
+                    '选择 ' + name + (member?.teammate ? '（队友）' : '')
+                  }
+                  name="target"
+                  value={value}
+                  checked={selected?.value === value}
+                  onChange={() => choose(value)}
+                />
+              </label>
+            </span>
+          );
+        })}
+      </span>
+    ) : null;
+  const { content, buttons } = makeFormContent({ form, t, makeOptions });
+  const lastCommand = React.useRef('');
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query: Record<string, string> = {};
+    new FormData(event.currentTarget).forEach((value, key) => {
+      if (typeof value === 'string') query[key] = value;
+    });
+    const submitter = (event.nativeEvent as SubmitEvent)
+      .submitter as HTMLInputElement | null;
+    const command = submitter?.name ?? lastCommand.current;
+    lastCommand.current = '';
+    if (command) query.commandname = command;
+    onSubmit({ ...query, jobtype: type, objid });
+  };
+  return (
+    <form
+      className="panel job-form"
+      aria-labelledby={headingId}
+      onSubmit={submit}
+      onClick={(event) => {
+        const button = event.target;
+        // Older browsers do not expose SubmitEvent.submitter.
+        if (button instanceof HTMLInputElement && button.type === 'submit')
+          lastCommand.current = button.name;
+      }}
+    >
+      <h2 id={headingId}>
+        {type === '_day' ? <Vote size={18} /> : <Crosshair size={18} />} {name}
+        <span data-required={formType === 'required'}>
+          {t('formType.' + formType)}
+        </span>
+      </h2>
+      <div className="job-content">{content}</div>
+      <div className="job-buttons">
+        {!!options.length && (
+          <output aria-live="polite">
+            {selected ? (
+              <PlayerRef member={selectedPlayer} size={20} numbered>
+                <span>
+                  <bdi>{selected.name}</bdi>
+                  <TeammateTag member={selectedPlayer} />
+                </span>
+              </PlayerRef>
+            ) : (
+              <>可选 {options.length} 项</>
+            )}
+          </output>
+        )}
+        {buttons}
+      </div>
+    </form>
+  );
+}
 
 interface FormContent {
   /**
@@ -183,12 +370,23 @@ function makeNormalContent({
   return (
     <>
       <p>{t(`game_client_form:messages.${type}`)}</p>
-      <p>{makeOptions()}</p>
+      {makeOptions()}
     </>
   );
 }
-function makeNormalButtons({ t }: FormContentProps) {
-  return <input type="submit" value={t('game_client_form:normalButton')} />;
+function makeNormalButtons({ form, t }: FormContentProps) {
+  return (
+    <input
+      type="submit"
+      value={
+        form.type === '_day'
+          ? '确认投票'
+          : form.options?.length
+            ? '确认选择'
+            : t('game_client_form:normalButton')
+      }
+    />
+  );
 }
 
 /**

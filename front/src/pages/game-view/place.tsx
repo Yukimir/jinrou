@@ -1,5 +1,4 @@
-import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { runInAction } from 'mobx';
 
 import { GameStore } from './store';
@@ -42,6 +41,7 @@ export interface IPlaceOptions {
    * Definition of categories.
    */
   categories: RoleCategoryDefinition[];
+  jobs?: string[];
   /**
    * Definition of rules.
    */
@@ -108,6 +108,7 @@ export function place({
   roomid,
   roomName,
   categories,
+  jobs,
   rules,
   reportForm,
   shareButton,
@@ -129,6 +130,7 @@ export function place({
       roomid={roomid}
       store={store}
       categories={categories}
+      jobs={jobs}
       ruleDefs={rules}
       teamColors={teamColors}
       reportForm={reportForm}
@@ -142,13 +144,14 @@ export function place({
     />
   );
 
-  ReactDOM.render(com, node);
+  const root = createRoot(node);
+  root.render(com);
 
   return {
     store,
     runInAction,
     unmount: () => {
-      ReactDOM.unmountComponentAtNode(node);
+      root.unmount();
     },
   };
 }

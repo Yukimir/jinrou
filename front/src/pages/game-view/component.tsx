@@ -1,14 +1,37 @@
-import * as React from 'react';
-import styled from '../../util/styled';
-import { Transition } from 'react-transition-group';
-import Swipeable from 'react-swipeable';
-
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
+import { observer } from 'mobx-react-lite';
+import {
+  BookOpen,
+  Drama,
+  FlaskConical,
+  LockKeyhole,
+  Maximize2,
+  Minimize2,
+  Moon,
+  Sun,
+  Users,
+  Skull,
+  VenetianMask,
+  X,
+  Crosshair,
+  MessageSquareText,
+  Info,
+} from 'lucide-react';
 import { ThemeProvider } from '../../util/styled';
-import { observer } from 'mobx-react';
-
-import { bind } from '../../util/bind';
-import { themeStore, UserTheme } from '../../theme';
-import { I18nProvider, I18n, i18n } from '../../i18n';
+import { styleModeOf } from './logic/style-mode';
+import { Timer } from './job-info/timer';
+import { PlayerContext, PlayerRef } from './players/focus';
+import { Member } from './players/directory';
+import './room.css';
+import { defaultColorProfile1 } from '../../defs/color-profile';
+import { themeStore } from '../../theme';
+import { I18nProvider, i18n } from '../../i18n';
 
 import {
   RuleGroup,
@@ -16,8 +39,6 @@ import {
   RoleCategoryDefinition,
 } from '../../defs';
 import {
-  SpeakState,
-  LogVisibility,
   SpeakQuery,
   ReportFormConfig,
   ReportFormQuery,
@@ -26,23 +47,13 @@ import {
 import { GameStore } from './store';
 import { JobInfo } from './job-info';
 import { SpeakForm } from './speak-form';
+import { LogVisibilityControl } from './speak-form/log-visibility';
 import { JobForms } from './job-forms';
 import { Logs } from './logs';
 import { ShowRule } from './rule';
 
 import { Players } from './players';
 import { RoomControls } from './room-controls';
-import { lightA } from '../../styles/a';
-import { GlobalStyle } from './global-style';
-import { phone } from '../../common/media';
-import { styleModeOf } from './logic/style-mode';
-import { AppStyling } from '../../styles/phone';
-import {
-  speakFormZIndex,
-  ruleZIndex,
-  jobinfoZIndex,
-} from '../../common/z-index';
-import memoizeOne from 'memoize-one';
 import { GameFooter } from './footer';
 
 type TeamColors = Record<string, string | undefined>;
@@ -64,6 +75,7 @@ interface IPropGame {
    * Definition of categories.
    */
   categories: RoleCategoryDefinition[];
+  jobs?: string[];
   /**
    * Definition of rules.
    */
@@ -106,530 +118,369 @@ interface IPropGame {
   roomControlHandlers: RoomControlHandlers;
 }
 
-@observer
-export class Game extends React.Component<IPropGame, {}> {
-  private ruleElement = React.createRef<HTMLDivElement>();
-  private playersElement = React.createRef<HTMLDivElement>();
-  private jobinfoElement = React.createRef<HTMLDivElement>();
-  private jobinfoMarkerElement = React.createRef<HTMLDivElement>();
-  private speakElement = React.createRef<HTMLDivElement>();
-  private speakFormRef = React.createRef<SpeakForm>();
-  /**
-   * memoized function to make theme object from user theme and colors.
-   */
-  private makeTheme = memoizeOne((user: UserTheme, teamColors: TeamColors) => ({
-    user,
-    teamColors,
-  }));
-  public render() {
-    const {
-      i18n,
-      roomid,
-      store,
-      categories,
-      ruleDefs,
-      teamColors,
-      reportForm,
-      shareButton,
-      onJobQuery,
-      onWillChange,
-      onReportFormSubmit,
-      roomControlHandlers,
-    } = this.props;
-    const {
-      gameInfo,
-      roleInfo,
-      speakState,
-      logVisibility,
-      rule,
-      ruleOpen,
-      timer,
-      players,
-      roomControls,
-      logPickup,
-      speakFocus,
-    } = store;
-    const styleMode = styleModeOf(roleInfo, gameInfo);
-    const theme = this.makeTheme(themeStore.themeObject, teamColors);
+export const Game = observer(function Game({
+  i18n,
+  store,
+  roomid,
+  teamColors,
+  ruleDefs,
+  categories,
+  jobs,
+  roomControlHandlers,
+  onJobQuery,
+  onSpeak,
+  onRefuseRevival,
+  onWillChange,
+  reportForm,
+  shareButton,
+  onReportFormSubmit,
+}: IPropGame) {
+  const {
+    roomName,
+    roomDetails,
+    gameInfo,
+    roleInfo,
+    players,
+    roomControls,
+    rule,
+    ruleOpen,
+    speakState,
+    logVisibility,
+    directory,
+    logPickup,
+    timer,
+  } = store;
+  const { day, night, status } = gameInfo;
+  const playing = status === 'playing';
+  const mode = styleModeOf(roleInfo, gameInfo);
+  const active = logPickup ? directory.byId.get(logPickup) : undefined;
+  const toggle = useCallback(
+    (member?: Member) => {
+      const id = member?.player.id;
+      store.update({ logPickup: id && store.logPickup !== id ? id : null });
+    },
+    [store],
+  );
+  const focus = useMemo(
+    () => ({ directory, active, toggle }),
+    [directory, active, toggle],
+  );
+  const user = themeStore.themeObject;
+  const theme = useMemo(() => ({ user, teamColors }), [user, teamColors]);
+  const roster = useRef<HTMLElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  const chat = useRef<HTMLElement>(null);
+  const rules = useRef<HTMLElement>(null);
+  const { widePage } = speakState;
+  const dead = players.filter((p) => p.dead).length;
+  const sideOpen = playing || !!roleInfo || (rule && ruleOpen);
+  const forms = playing ? (roleInfo?.forms ?? []) : [];
+  const chemical = rule?.rules.get('chemical') === 'on';
+  const fixed = user.speakFormPosition === 'fixed';
+  const phoneSize = {
+    large: '16px',
+    normal: '14px',
+    small: '12px',
+    'very-small': '11px',
+  }[user.phoneFontSize];
 
-    return (
-      <ThemeProvider theme={theme} mode={styleMode}>
-        <I18nProvider i18n={i18n}>
-          <AppWrapper>
-            {/* List of players. */}
-            <RoomHeaderPart ref={this.playersElement}>
-              <Players players={players} onFilter={this.handleLogFilter} />
-            </RoomHeaderPart>
-            {/* Room control buttons. */}
-            {roomControls != null ? (
-              <I18n>
-                {t => (
-                  <RoomPreludePart>
-                    <RoomControls
-                      roomControls={roomControls}
-                      t={t}
-                      roomid={roomid}
-                      players={players}
-                      handlers={roomControlHandlers}
-                    />
-                  </RoomPreludePart>
-                )}
-              </I18n>
-            ) : null}
-            {/* marker to jump to jobinfo. */}
-            <div ref={this.jobinfoMarkerElement} />
-            {/* Information of your role. */}
-            <JobInfoPart ref={this.jobinfoElement}>
-              <JobInfo
-                roleInfo={roleInfo}
-                timer={timer}
-                players={players}
-                speakFocus={speakFocus}
-              />
-            </JobInfoPart>
-            {/* Open forms. */}
-            {gameInfo.status === 'playing' && roleInfo != null ? (
-              <RoomHeaderPart>
-                <JobForms forms={roleInfo.forms} onSubmit={onJobQuery} />
-              </RoomHeaderPart>
-            ) : null}
-            {/* Form for speak and other utilities. */}
-            <SpeakFormPart ref={this.speakElement}>
-              <SpeakForm
-                ref={this.speakFormRef}
-                gameInfo={gameInfo}
-                roleInfo={roleInfo}
-                players={players}
-                logVisibility={logVisibility}
-                rule={rule != null}
-                onUpdate={this.handleSpeakUpdate}
-                onUpdateLogVisibility={this.handleLogVisibilityUpdate}
-                onSpeak={this.handleSpeak}
-                onRefuseRevival={this.handleRefuseRevival}
-                onRuleOpen={this.handleRuleOpen}
-                onWillChange={onWillChange}
-                onFocus={this.handleSpeakFocus}
-                {...speakState}
-              />
-            </SpeakFormPart>
-            {/* Main game screen. */}
-            <MainWrapper>
-              {/* Rule panel if open. */}
-              <Transition in={rule != null && ruleOpen} timeout={250}>
-                {(state: string) => {
-                  const closed =
-                    state === 'exiting' ||
-                    state === 'exited' ||
-                    state === 'unmounted';
-                  return (
+  useLayoutEffect(() => {
+    const content = document.getElementById('content');
+    content?.classList.toggle('wide', widePage);
+    document.body.dataset.phase = mode || 'day';
+    if (mode && user[mode].bg !== defaultColorProfile1.profile[mode].bg) {
+      document.body.style.setProperty('--paper', user[mode].bg);
+    }
+    return () => {
+      content?.classList.remove('wide');
+      delete document.body.dataset.phase;
+      document.body.style.removeProperty('--paper');
+    };
+  }, [widePage, mode, user]);
+  useEffect(() => {
+    if (!active && !ruleOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.key !== 'Escape' ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        document.querySelector('[role=dialog]')
+      )
+        return;
+      if (active) toggle();
+      else store.update({ ruleOpen: false });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active, ruleOpen, store, toggle]);
+  // Clicking outside a control also clears focus in the gutters around
+  // the room. Keep keyboard use, copying text and editing targets independent.
+  useEffect(() => {
+    if (!active) return;
+    function onBackground(event: MouseEvent) {
+      const target = event.target;
+      if (
+        event.defaultPrevented ||
+        !(target instanceof Element) ||
+        target.closest(
+          'button,a,input,label,select,option,textarea,summary,[role=dialog],[role=option],[role=button],[contenteditable]',
+        ) ||
+        window.getSelection()?.toString()
+      )
+        return;
+      toggle();
+    }
+    document.addEventListener('click', onBackground, true);
+    return () => document.removeEventListener('click', onBackground, true);
+  }, [active, toggle]);
+  useEffect(() => {
+    if (ruleOpen) rules.current?.scrollIntoView({ block: 'nearest' });
+  }, [ruleOpen]);
+  const toggleWide = () => {
+    localStorage.setItem('widepage', String(!widePage));
+    store.update({ speakState: { widePage: !widePage } });
+  };
+
+  return (
+    <ThemeProvider theme={theme} mode={mode}>
+      <I18nProvider i18n={i18n}>
+        <PlayerContext.Provider value={focus}>
+          <main
+            className="game-room"
+            style={{ '--phone-text': phoneSize } as React.CSSProperties}
+            data-fixed={fixed}
+            data-compact={!widePage}
+          >
+            <section ref={roster}>
+              <header className="room-heading">
+                <div className="room-title">
+                  <h1 id="roomname">
+                    {roomName}
+                    {roomid > 0 && <small>#{roomid}</small>}
+                  </h1>
+                  {roomDetails.locked && (
+                    <LockKeyhole size={15} aria-label="有密码" />
+                  )}
+                  {roomDetails.blind && (
+                    <span
+                      title={i18n.t(
+                        roomDetails.blind === 'complete'
+                          ? 'game_client:roominfo.blindComplete'
+                          : 'game_client:roominfo.blind',
+                      )}
+                    >
+                      <VenetianMask size={16} />
+                      {roomDetails.blind === 'complete' ? '强匿名' : '匿名'}
+                    </span>
+                  )}
+                  {roomDetails.theme && (
+                    <span>
+                      <Drama size={16} />
+                      {roomDetails.theme}
+                    </span>
+                  )}
+                  {chemical && (
+                    <span className="chemical">
+                      <FlaskConical size={15} />
+                      炼成人狼
+                    </span>
+                  )}
+                  {roomDetails.comment && (
+                    <span title={roomDetails.comment}>
+                      <Info size={15} />
+                      {roomDetails.comment}
+                    </span>
+                  )}
+                </div>
+                <div className="room-stats">
+                  {status === 'waiting' ? (
+                    <span>
+                      <Users size={16} />
+                      已加入 {players.length}
+                      {roomDetails.capacity ? ' / ' + roomDetails.capacity : ''}
+                    </span>
+                  ) : (
                     <>
-                      <RuleWrapper closed={closed}>
-                        {rule != null ? (
-                          <RuleStickyWrapper closed={closed}>
-                            <RuleInnerWrapper ref={this.ruleElement}>
-                              <Swipeable
-                                onSwipingLeft={this.handleRuleSwipeToLeft}
-                                onSwipingRight={this.handleRuleSwipeToRight}
-                              >
-                                <ShowRule
-                                  rule={rule}
-                                  categories={categories}
-                                  ruleDefs={ruleDefs}
-                                />
-                              </Swipeable>
-                            </RuleInnerWrapper>
-                          </RuleStickyWrapper>
-                        ) : null}
-                      </RuleWrapper>
-                      {/* Logs. */}
-                      <LogsWrapper ruleOpen={!closed}>
-                        <Logs
-                          logs={store.logs}
-                          visibility={store.logVisibility}
-                          icons={store.icons}
-                          rule={store.rule}
-                          logPickup={logPickup}
-                          onResetLogPickup={this.handleResetLogPickup}
-                        />
-                      </LogsWrapper>
+                      <span className="alive">
+                        <Users size={16} />
+                        存活 <b>{players.length - dead}</b>
+                      </span>
+                      <span>
+                        <Skull size={15} />
+                        死亡 <b>{dead}</b>
+                      </span>
                     </>
-                  );
-                }}
-              </Transition>
-            </MainWrapper>
-            <RoomFooterPart>
-              <GameFooter
-                reportForm={reportForm}
-                shareButton={shareButton}
-                roomName={store.roomName}
-                onSubmit={onReportFormSubmit}
+                  )}
+                  <span className="phase" data-night={playing && night}>
+                    {playing &&
+                      (night ? <Moon size={16} /> : <Sun size={16} />)}
+                    {playing
+                      ? '第 ' + day + ' 天 · ' + (night ? '夜晚' : '白天')
+                      : status === 'waiting'
+                        ? '募集中'
+                        : '已结束'}
+                  </span>
+                  {playing && <Timer timer={timer} />}
+                </div>
+              </header>
+              <Players
+                key={JSON.stringify([roomid, store.selfId])}
+                roomid={roomid}
+                selfId={store.selfId || undefined}
+                categories={categories}
+                jobs={jobs}
+                rule={status === 'waiting' ? undefined : rule}
+                excludedNames={store.logs.excludedRoleNames}
               />
-            </RoomFooterPart>
-            <NavigationWrapper>
-              <NavigationButton onClick={this.handleNavigationPlayersClick}>
-                {i18n.t('game_client:navigation.players')}
-              </NavigationButton>
-              <NavigationButton onClick={this.handleNavigationSkillClick}>
-                {i18n.t('game_client:navigation.skill')}
-              </NavigationButton>
-              <NavigationButton onClick={this.handleNavigationSpeakClick}>
-                {i18n.t('game_client:navigation.speak')}
-              </NavigationButton>
-            </NavigationWrapper>
-            <GlobalStyle />
-          </AppWrapper>
-        </I18nProvider>
-      </ThemeProvider>
-    );
-  }
-  /**
-   * Handle an update to the store.
-   */
-  @bind
-  protected handleSpeakUpdate(obj: Partial<SpeakState>): void {
-    this.props.store.update({
-      speakState: obj,
-    });
-  }
-  /**
-   * Handle an update to log visibility.
-   */
-  @bind
-  protected handleLogVisibilityUpdate(obj: LogVisibility): void {
-    this.props.store.update({
-      logVisibility: obj,
-    });
-  }
-  /**
-   * Handle a speak event.
-   */
-  @bind
-  protected handleSpeak(query: SpeakQuery): void {
-    const { store, onSpeak } = this.props;
-    // Back to the single line mode.
-    store.update({
-      speakState: {
-        multiline: false,
-      },
-    });
-    onSpeak(query);
-  }
-  /**
-   * Handle a refuse revival event.
-   */
-  @bind
-  protected handleRefuseRevival(): void {
-    const { onRefuseRevival } = this.props;
-    onRefuseRevival();
-  }
-  /**
-   * handle the rule open button event.
-   */
-  @bind
-  protected handleRuleOpen(scroll: boolean): void {
-    const { store } = this.props;
-    // toggle the rule pane.
-    const prevOpen = store.ruleOpen;
-    store.update({
-      ruleOpen: !prevOpen,
-    });
-    if (!prevOpen && scroll && this.ruleElement.current != null) {
-      // if scroll request is positive,
-      // scroll to the rule pane.
-      this.ruleElement.current.scrollIntoView(true);
-    }
-  }
-  /**
-   * handle swipe of rule to left.
-   */
-  @bind
-  protected handleRuleSwipeToLeft(): void {
-    // when rule is swiped to left, it is open.
-    this.props.store.update({
-      ruleOpen: true,
-    });
-  }
-  /**
-   * handle swipe of rule to right.
-   */
-  @bind
-  protected handleRuleSwipeToRight(): void {
-    // when rule is swiped to left, rule is closed.
-    this.props.store.update({
-      ruleOpen: false,
-    });
-  }
-  /**
-   * Handle update of log pickup filter.
-   */
-  @bind
-  protected handleLogFilter(userid: string): void {
-    const { store } = this.props;
-    // If userid is same to the current one, reset filter.
-    store.update({
-      logPickup: store.logPickup === userid ? null : userid,
-    });
-  }
-  /**
-   * Handle setting signal of log pickup.
-   */
-  @bind
-  protected handleResetLogPickup(): void {
-    this.props.store.update({ logPickup: null });
-  }
-  /**
-   * Handle a focus change of speak input.
-   */
-  @bind
-  protected handleSpeakFocus(focus: boolean): void {
-    this.props.store.update({
-      speakFocus: focus,
-    });
-  }
-  /**
-   * Handle click of go to playersb button.
-   */
-  @bind
-  protected handleNavigationPlayersClick() {
-    const { current } = this.playersElement;
-    if (current != null) {
-      current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    }
-  }
-  @bind
-  protected handleNavigationSkillClick() {
-    const { current } = this.jobinfoMarkerElement;
-    if (current != null) {
-      current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    }
-  }
-  @bind
-  protected handleNavigationSpeakClick() {
-    const jobinfo = this.jobinfoElement.current;
-    const speak = this.speakElement.current;
-    if (jobinfo && speak) {
-      const jobinfoh = jobinfo.clientHeight;
-      const bodyBox = document.body.getBoundingClientRect();
-      const speakBox = speak.getBoundingClientRect();
-      const targeth = speakBox.top - bodyBox.top - jobinfoh;
-      // use smooth scrolling on supported platform.
-      if ('scrollBehavior' in document.body.style) {
-        window.scrollTo({
-          behavior: 'smooth',
-          top: targeth,
-          left: window.scrollX,
-        });
-      } else {
-        window.scrollTo(window.scrollX, targeth);
-      }
-      const { current } = this.speakFormRef;
-      if (current != null) {
-        current.setFocus();
-      }
-    }
-  }
-}
-
-/**
- * Wrapper of whole app.
- */
-const AppWrapper = styled(AppStyling)`
-  display: flex;
-  flex-flow: column nowrap;
-
-  --base-font-size: 1rem;
-  ${phone`
-    --base-font-size: ${({ theme }): string => {
-      const fontSize = theme.user.phoneFontSize;
-      switch (fontSize) {
-        case 'large':
-          return '1rem';
-        case 'normal':
-          return '0.86rem';
-        case 'small':
-          return '0.7rem';
-        case 'very-small':
-          return '0.6em';
-      }
-    }}
-    padding-bottom: 2em;
-  `};
-`;
-
-/**
- * Wrapper of each room control.
- */
-const RoomHeaderPart = styled.div`
-  margin: 4px 0;
-  padding: 0 8px;
-  ${phone`
-    padding: 0;
-  `};
-`;
-
-/**
- * Wrapper of room prelude.
- */
-const RoomPreludePart = styled(RoomHeaderPart)`
-  display: flex;
-  flex-flow: row wrap;
-
-  > button {
-    margin: 2px;
-  }
-
-  ${phone`
-    padding: 0 8px;
-    justify-content: space-between;
-    > button {
-      margin: 3px;
-    }
-  `};
-`;
-
-/**
- * Wrapper of speak form.
- */
-const SpeakFormPart = styled(RoomHeaderPart)`
-  background-color: ${({ theme }) => theme.globalStyle.background};
-  ${phone`
-    ${({ theme }) =>
-      theme.user.speakFormPosition === 'fixed'
-        ? `
-      /* On phones, speak form is fixed to the bottom. */
-      order: 5;
-      position: sticky;
-      z-index: ${speakFormZIndex};
-      left: 0;
-      bottom: 0;
-      border-top: 1px solid ${theme.globalStyle.color};
-    `
-        : ''}
-
-    margin: 0;
-    padding: 4px 8px;
-    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
-  `};
-`;
-
-/**
- * Wrapper of jobinfo form.
- */
-const JobInfoPart = styled(RoomHeaderPart)`
-  ${phone`
-    position: sticky;
-    left: 0;
-    top: 0;
-    z-index: ${jobinfoZIndex};
-  `};
-`;
-
-/**
- * Wrapper for main game panel.
- */
-const MainWrapper = styled.div`
-  display: flex;
-  flex-flow: row nowrap;
-`;
-
-/**
- * Wrapper of logs.
- */
-const LogsWrapper = styled.div<{
-  /**
-   * Whether the rule pane is open.
-   */
-  ruleOpen?: boolean;
-}>`
-  flex: auto 1 1;
-  order: 1;
-  ${phone`
-    transition: margin-left 250ms ease-out;
-    margin-left: ${({ ruleOpen }) => (ruleOpen ? '-20em' : '0)')};
-  `};
-`;
-
-/**
- * Wrapper of footer of room.
- */
-const RoomFooterPart = styled.div`
-  margin: 4px 0;
-  padding: 0 8px;
-`;
-
-interface IPropsRuleWrapper {
-  /**
-   * Whether this is in closed state.
-   */
-  closed?: boolean;
-}
-/**
- * Wrapper of rule.
- */
-const RuleWrapper = styled.div<IPropsRuleWrapper>`
-  transition: width 250ms ease-out;
-  flex: auto 0 0;
-  width: ${({ closed }) => (closed ? '0' : '20em')};
-  order: 2;
-
-  z-index: ${ruleZIndex};
-  background-color: #ffd1f2;
-  color: black;
-
-  a {
-    ${lightA};
-  }
-`;
-
-const RuleStickyWrapper = styled.div<IPropsRuleWrapper>`
-  transition: width 250ms ease-out;
-  width: ${({ closed }) => (closed ? '0' : '20em')};
-  position: sticky;
-  top: 0;
-  overflow-x: hidden;
-`;
-
-const RuleInnerWrapper = styled.div`
-  box-sizing: border-box;
-  max-height: 100vh;
-  width: 20em;
-  padding: 5px;
-  ${phone`
-    max-height: 80vh;
-  `};
-`;
-
-const NavigationWrapper = styled.div`
-  display: none;
-  width: 100%;
-  background-color: ${({ theme }) => theme.globalStyle.background};
-  ${phone`
-    ${({ theme }) =>
-      theme.user.speakFormPosition === 'normal'
-        ? `
-      display: flex;
-      flex-flow: row nowrap;
-      position: fixed;
-      left: 0;
-      bottom: 0;
-      height: 2em;
-      height: calc(2em + env(safe-area-inset-bottom));
-    `
-        : ''}
-  `};
-`;
-
-const NavigationButton = styled.button`
-  flex: auto 1 1;
-  appearance: none;
-  background-color: #f3f3f3;
-  border: 1px solid #888888;
-  margin: 0;
-  color: #333333;
-`;
+              {roomControls && (
+                <div className="room-actions">
+                  <RoomControls
+                    t={i18n.t.bind(i18n)}
+                    roomid={roomid}
+                    handlers={roomControlHandlers}
+                    roomControls={roomControls}
+                  />
+                </div>
+              )}
+            </section>
+            <div
+              className="room-workspace"
+              data-side={!!sideOpen}
+              data-multiple={forms.length > 1}
+            >
+              <section className="conversation" ref={chat}>
+                <SpeakForm
+                  store={store}
+                  onSpeak={onSpeak}
+                  onWillChange={onWillChange}
+                  onRefuseRevival={onRefuseRevival}
+                  fixed={fixed}
+                />
+                <section className="panel timeline">
+                  <header className="timeline-bar">
+                    <h2>
+                      <MessageSquareText size={17} /> 对局记录
+                    </h2>
+                    <LogVisibilityControl
+                      visibility={logVisibility}
+                      day={day}
+                      onUpdate={(logVisibility) =>
+                        store.update({ logVisibility })
+                      }
+                    />
+                    <div className="tools">
+                      {rule && (
+                        <button
+                          type="button"
+                          aria-expanded={ruleOpen}
+                          onClick={() => store.update({ ruleOpen: !ruleOpen })}
+                        >
+                          <BookOpen size={15} /> 规则
+                        </button>
+                      )}
+                      <button
+                        className="wide-toggle"
+                        aria-pressed={widePage}
+                        title={widePage ? '退出宽屏' : '宽屏'}
+                        onClick={toggleWide}
+                      >
+                        {widePage ? (
+                          <Minimize2 size={15} />
+                        ) : (
+                          <Maximize2 size={15} />
+                        )}{' '}
+                        {widePage ? '收窄' : '宽屏'}
+                      </button>
+                    </div>
+                  </header>
+                  {active && (
+                    <div className="focus-strip" role="status">
+                      <Crosshair size={16} /> 正在聚焦{' '}
+                      <PlayerRef member={active} size={21} numbered />
+                      <button type="button" onClick={() => toggle()}>
+                        <X size={14} /> 取消聚焦
+                      </button>
+                    </div>
+                  )}
+                  <Logs
+                    logs={store.logs}
+                    visibility={logVisibility}
+                    icons={store.icons}
+                    rule={rule}
+                  />
+                </section>
+                <GameFooter
+                  reportForm={reportForm}
+                  shareButton={shareButton}
+                  roomName={roomName}
+                  onSubmit={onReportFormSubmit}
+                />
+              </section>
+              {sideOpen && (
+                <aside ref={sidebar} className="room-sidebar">
+                  {ruleOpen && rule && (
+                    <section className="panel room-rules" ref={rules}>
+                      <h2>
+                        <BookOpen size={17} /> 房间规则
+                        <button
+                          type="button"
+                          aria-label="关闭规则"
+                          onClick={() => store.update({ ruleOpen: false })}
+                        >
+                          <X size={16} />
+                        </button>
+                      </h2>
+                      <ShowRule
+                        rule={rule}
+                        categories={categories}
+                        ruleDefs={ruleDefs}
+                      />
+                    </section>
+                  )}
+                  {(roleInfo || playing) && <JobInfo roleInfo={roleInfo} />}
+                  {forms.length > 0 && (
+                    <JobForms
+                      key={day + String(night)}
+                      forms={forms}
+                      onSubmit={onJobQuery}
+                    />
+                  )}
+                </aside>
+              )}
+            </div>
+            <nav className="room-jumps" aria-label="房间定位">
+              <button onClick={() => roster.current?.scrollIntoView()}>
+                <Users size={16} /> 玩家
+              </button>
+              {sideOpen && (
+                <button onClick={() => sidebar.current?.scrollIntoView()}>
+                  <Crosshair size={16} /> 能力
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  chat.current?.scrollIntoView();
+                  chat.current
+                    ?.querySelector<HTMLElement>('.chat-field')
+                    ?.focus();
+                }}
+              >
+                <MessageSquareText size={16} /> 发言
+              </button>
+              {active && (
+                <button
+                  className="clear-focus"
+                  type="button"
+                  onClick={() => toggle()}
+                  aria-label="取消聚焦"
+                >
+                  <X size={16} /> 取消聚焦
+                </button>
+              )}
+            </nav>
+          </main>
+        </PlayerContext.Provider>
+      </I18nProvider>
+    </ThemeProvider>
+  );
+});

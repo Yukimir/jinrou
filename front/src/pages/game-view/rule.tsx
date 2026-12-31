@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { I18n, TranslationFunction } from '../../i18n';
 import { RuleGroup, Rule, RoleCategoryDefinition } from '../../defs';
 
+import { roleTeam } from '../../common/role-team';
 import { getRuleExpression } from '../../logic/rule';
 
 export interface IPropShowRule {
@@ -25,10 +26,9 @@ export interface IPropShowRule {
 export class ShowRule extends React.PureComponent<IPropShowRule, {}> {
   public render() {
     const { categories, rule, ruleDefs } = this.props;
-    console.log('rule!', rule);
     return (
       <I18n>
-        {t => (
+        {(t) => (
           <>
             {rule.jobNumbers != null ? (
               <JobNumbers
@@ -68,16 +68,15 @@ class JobNumbers extends React.PureComponent<
       <p>
         {categories.map(({ id, roles }) => (
           <React.Fragment key={id}>
-            {roles.map(
-              role =>
-                jobs[role] > 0 ? (
-                  <React.Fragment key={role}>
-                    <a href={`/manual/job/${role}`}>
-                      {t(`roles:jobname.${role}`)}
-                      {jobs[role]}
-                    </a>{' '}
-                  </React.Fragment>
-                ) : null,
+            {roles.map((role) =>
+              jobs[role] > 0 ? (
+                <React.Fragment key={role}>
+                  <a data-faction={roleTeam(role)} href={`/manual/job/${role}`}>
+                    {t(`roles:jobname.${role}`)}
+                    {jobs[role]}
+                  </a>{' '}
+                </React.Fragment>
+              ) : null,
             )}
           </React.Fragment>
         ))}
@@ -100,7 +99,7 @@ class RuleItems extends React.PureComponent<
   public render() {
     const { rule, items, t } = this.props;
     const { rules } = rule;
-    return items.map(item => {
+    return items.map((item) => {
       if (item.type === 'group') {
         // group of rule
         const groupdef = item.label;

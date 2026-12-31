@@ -1,99 +1,27 @@
-import * as React from 'react';
+import { useState, useEffect } from 'react';
 import { TimerInfo } from '../defs';
-import { observer } from 'mobx-react';
 import { timerString } from '../../../util/time-string';
-import { bind } from 'bind-decorator';
-import { FontAwesomeIcon } from '../../../util/icon';
+import { Timer as Clock } from 'lucide-react';
 
-export interface IPropTimer {
+export function Timer({
+  timer: { enabled, name, target },
+}: {
   timer: TimerInfo;
-}
-export interface IStateTimer {
-  /**
-   * Remaining time (in milliseconds).
-   */
-  remaining: number;
-}
-
-// workaround of decorator function's type being not inferred.
-const observerForTimer: (clazz: typeof Timer) => typeof Timer = observer;
-/**
- * Timer display.
- */
-@observerForTimer
-export class Timer extends React.Component<IPropTimer, IStateTimer> {
-  protected timerid: any = null;
-  constructor(props: IPropTimer) {
-    super(props);
-    this.state = {
-      remaining: 0,
-    };
-  }
-  public render() {
-    const {
-      props: {
-        timer: { enabled, name },
-      },
-      state: { remaining },
-    } = this;
-
-    if (!enabled) {
-      // Render nothing if timer is disabled now.
-      return null;
-    }
-    // Make a string representation of remaining time.
-    const timerStr = timerString(remaining >= 0 ? remaining : 0);
-    return (
-      <>
-        <FontAwesomeIcon icon={['far', 'clock']} /> {name} {timerStr}
-      </>
-    );
-  }
-  static getDerivedStateFromProps(
-    props: Readonly<IPropTimer>,
-  ): Partial<IStateTimer> | null {
-    // Derive current remaining time as soon as props is updated.
-    if (props.timer.enabled) {
-      return {
-        remaining: props.timer.target - Date.now(),
-      };
-    } else {
-      return null;
-    }
-  }
-  public componentDidMount() {
-    // Start counting if timer is enabled.
-    if (this.props.timer.enabled) {
-      this.startTimer();
-    }
-  }
-  public componentDidUpdate(prevProps: IPropTimer) {
-    // start/stop timer according to props change.
-    if (prevProps.timer.enabled && !this.props.timer.enabled) {
-      this.stopTimer();
-    } else if (!prevProps.timer.enabled && this.props.timer.enabled) {
-      this.startTimer();
-    }
-  }
-  public componentWillUnmount() {
-    if (this.timerid != null) {
-      this.stopTimer();
-    }
-  }
-  private startTimer() {
-    console.assert(this.timerid == null);
-    this.timerid = setInterval(this.updateRemaining, 1000);
-  }
-  private stopTimer() {
-    console.assert(this.timerid != null);
-    clearInterval(this.timerid);
-    this.timerid = null;
-  }
-  @bind
-  private updateRemaining() {
-    // Update state using current time.
-    this.setState({
-      remaining: this.props.timer.target - Date.now(),
-    });
-  }
+}) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!enabled) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [enabled, target]);
+  if (!enabled || !Number.isFinite(target)) return null;
+  const time = Math.max(0, target - now);
+  return (
+    <div className="phase-timer" data-urgent={time < 30000} role="timer">
+      <Clock size={17} />
+      <span>{name}</span>
+      <b>{timerString(time).padStart(5, '0')}</b>
+    </div>
+  );
 }

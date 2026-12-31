@@ -1,23 +1,13 @@
-import * as React from 'react';
 import { WithSeparator } from '../../../util/with-separator';
 
-import {
-  RoleInfo,
-  RolePeersInfo,
-  RoleOtherPlayerInfo,
-  TimerInfo,
-  PlayerInfo,
-} from '../defs';
+import { RoleInfo, RolePeersInfo, RoleOtherPlayerInfo } from '../defs';
 
-import { I18nInterp, I18n, TranslationFunction } from '../../../i18n';
+import { I18nInterp, TranslationFunction } from '../../../i18n';
 import { JobStatus } from './job-status';
-import { Wrapper } from './wrapper';
-import { Timer } from './timer';
-import { RoleInfoPart, GameInfoPart, JobInfoButton } from './elements';
-import { SensitiveButton } from '../../../util/sensitive-button';
-import { FontAwesomeIcon } from '../../../util/icon';
-import { bind } from 'bind-decorator';
-import { observer } from 'mobx-react';
+import { Eye } from 'lucide-react';
+import { useI18n } from '../../../i18n/react';
+import { teamFields } from '../players/directory';
+import { PlayerRef, usePlayers } from '../players/focus';
 import { allElements } from '../../../util/all-elements';
 
 /**
@@ -57,101 +47,44 @@ const otherPlayerKeys: Array<keyof RoleOtherPlayerInfo> = [
   'fanof',
 ];
 
-export interface IPropJobInfo {
-  /**
-   * Whether speak form has focus now.
-   */
-  speakFocus: boolean;
-  /**
-   * Role-related info.
-   */
-  roleInfo: RoleInfo | null;
-  /**
-   * Timer info.
-   */
-  timer: TimerInfo;
-  /**
-   * List of players to show.
-   */
-  players: PlayerInfo[];
-}
-
-/**
- * Player's information.
- */
-@observer
-export class JobInfo extends React.Component<
-  IPropJobInfo,
-  {
-    /**
-     * Whether full information is open,
-     * only effective on phone UI.
-     */
-    fullOpen: boolean;
-  }
-> {
-  state = {
-    fullOpen: true,
-  };
-  public render() {
-    const { roleInfo, speakFocus, timer, players } = this.props;
-    const { fullOpen } = this.state;
-
-    // count alive and dead players.
-    const aliveNum = players.filter(pl => !pl.dead).length;
-    const deadNum = players.filter(pl => pl.dead).length;
-
-    // team of player, or undefined if not available.
-    const myteam = roleInfo != null ? roleInfo.myteam : undefined;
-
+export function JobInfo({ roleInfo }: { roleInfo: RoleInfo | null }) {
+  const t = useI18n('game_client');
+  const {
+    directory: { self },
+  } = usePlayers();
+  if (!roleInfo)
     return (
-      <I18n namespace="game_client">
-        {t => {
-          return (
-            <Wrapper
-              t={t}
-              team={myteam}
-              slim={!fullOpen}
-              speakFocus={speakFocus}
-            >
-              {roleInfo != null ? (
-                <RoleInfoPart hidden={!fullOpen}>
-                  <RoleInfoInner t={t} roleInfo={roleInfo} />
-                </RoleInfoPart>
-              ) : null}
-              <GameInfoPart slim={!fullOpen}>
-                {/* Show alive/dead player number. */}
-                <p>
-                  {t('game_client:playerbox.aliveNum', { count: aliveNum })} /{' '}
-                  {t('game_client:playerbox.deadNum', { count: deadNum })}
-                </p>
-                {/* timer. */}
-                <p>
-                  <Timer timer={timer} />
-                </p>
-                <JobInfoButton hidden={roleInfo == null}>
-                  <SensitiveButton onClick={this.handleFullClick}>
-                    <FontAwesomeIcon
-                      icon={fullOpen ? 'caret-square-up' : 'caret-square-down'}
-                    />
-                  </SensitiveButton>
-                </JobInfoButton>
-              </GameInfoPart>
-            </Wrapper>
-          );
-        }}
-      </I18n>
+      <section className="job-info panel">
+        <h2>
+          <Eye size={17} /> 观战中
+        </h2>
+      </section>
     );
-  }
-  @bind
-  private handleFullClick() {
-    this.setState(({ fullOpen }) => ({ fullOpen: !fullOpen }));
-  }
+  return (
+    <section className="job-info panel" aria-label="我的身份">
+      <h2 className="identity-row">
+        <b className="identity-label">我是</b>
+        <span className="identity-values">
+          {self ? (
+            <PlayerRef member={self} numbered size={24} className="job-owner" />
+          ) : (
+            <b>{roleInfo.jobname}</b>
+          )}
+          {!!roleInfo.forms?.length && (
+            <small>{roleInfo.forms.length} 项可操作</small>
+          )}
+          {roleInfo.myteam && (
+            <span className="identity-team">
+              {t('roles:teamName.' + roleInfo.myteam)}
+            </span>
+          )}
+        </span>
+      </h2>
+      <RoleInfoInner t={t} roleInfo={roleInfo} />
+    </section>
+  );
 }
 
-/**
- * Component to show given RoleInfo.
- */
 const RoleInfoInner = ({
   t,
   roleInfo,
@@ -159,6 +92,11 @@ const RoleInfoInner = ({
   t: TranslationFunction;
   roleInfo: RoleInfo;
 }) => {
+  const { directory } = usePlayers();
+  const allies = directory.members.filter((member) => member.teammate);
+  const groups = (teamFields.get(roleInfo.myteam || '') ?? []).filter(
+    (key) => roleInfo[key]?.length,
+  );
   const {
     jobname,
     desc,
@@ -170,14 +108,67 @@ const RoleInfoInner = ({
   } = roleInfo;
   return (
     <>
-      <JobStatus t={t} jobname={jobname} desc={desc} />
+      <div className="identity-row">
+        <b className="identity-label">身份</b>
+        <JobStatus t={t} jobname={jobname} desc={desc} />
+      </div>
+      {directory.self && (
+        <p className="identity-row">
+          <b className="identity-label">同伴</b>
+          <span className="identity-values">
+            {allies.length === 0 && (
+              <span className="no-allies">暂无已知同伴</span>
+            )}
+            {allies.map((member) => {
+              const origins = groups.filter((key) =>
+                roleInfo[key]?.some((peer) => peer.id === member.player.id),
+              );
+              return (
+                <span
+                  key={member.player.id}
+                  className="ally"
+                  title={origins
+                    .map((key) =>
+                      t('jobinfo.peers.' + key, { names: member.name }),
+                    )
+                    .join('，')}
+                >
+                  <PlayerRef member={member} numbered size={22} />
+                  {origins.map(
+                    (key) =>
+                      (groups.length > 1 ||
+                        [
+                          'queens',
+                          'absolutewolves',
+                          'spy2s',
+                          'madpeers',
+                          'spaceWerewolfImposters',
+                        ].includes(key)) && (
+                        <small key={key}>
+                          {t('jobinfo.peers.' + key, { names: '' })
+                            .replace(/^同伴的/, '')
+                            .trim()
+                            .replace(/是$/, '')}
+                        </small>
+                      ),
+                  )}
+                </span>
+              );
+            })}
+          </span>
+        </p>
+      )}
       {supporting == null ? null : (
         <p>
           <I18nInterp ns="game_client" k="jobinfo.peers.supporting">
             {{
               name: (
                 <b>
-                  <bdi>{supporting.name}</bdi>
+                  <PlayerRef
+                    member={directory.resolve(supporting.id, supporting.name)}
+                  >
+                    {supporting.name}
+                  </PlayerRef>
                 </b>
               ),
               job: <b>{supporting.supportingJob}</b>,
@@ -186,15 +177,26 @@ const RoleInfoInner = ({
         </p>
       )}
       {/* Info of peers. */}
-      {peers.map(key => {
-        const pls = roleInfo[key];
+      {peers.map((key) => {
+        // Leave additional relationships (e.g. targets, a dog owner or
+        // a rival) visible even if the same player is also an ally.
+        const group = roleInfo[key];
+        const pls = groups.includes(key)
+          ? group?.filter(
+              (peer) =>
+                peer.id !== directory.self?.player.id &&
+                !directory.byId.get(peer.id)?.teammate,
+            )
+          : group;
         if (pls == null || pls.length === 0) {
           return null;
         }
         // If this field exists, list up name of players.
-        const names = pls.map(({ name }, i) => (
+        const names = pls.map(({ id, name }, i) => (
           <b key={i}>
-            <bdi>{name}</bdi>
+            <PlayerRef member={directory.resolve(id, name)} size={20} numbered>
+              {name}
+            </PlayerRef>
           </b>
         ));
         return (
@@ -207,7 +209,7 @@ const RoleInfoInner = ({
           </p>
         );
       })}
-      {otherPlayerKeys.map(key => {
+      {otherPlayerKeys.map((key) => {
         const pl = roleInfo[key];
         if (pl == null) {
           return;
@@ -216,7 +218,11 @@ const RoleInfoInner = ({
           <p key={`otherPlayer-${key}`}>
             <I18nInterp ns="game_client" k={`jobinfo.peers.${key}`}>
               {{
-                name: <b>{pl.name}</b>,
+                name: (
+                  <PlayerRef member={directory.resolve(pl.id, pl.name)}>
+                    {pl.name}
+                  </PlayerRef>
+                ),
               }}
             </I18nInterp>
           </p>

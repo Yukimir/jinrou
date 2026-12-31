@@ -1,77 +1,145 @@
-import * as React from 'react';
-import { observer } from 'mobx-react';
-import { PlayerInfo } from '../defs';
-import styled from 'styled-components';
-import { PlayerBox } from './box';
-import { I18n, TranslationFunction } from '../../../i18n';
-import { CachedBinder } from '../../../util/cached-binder';
-import { bind } from 'bind-decorator';
+import { PencilLine, Search, X, ExternalLink } from 'lucide-react';
+import { useI18n } from '../../../i18n/react';
+import { Avatar, TeammateTag, usePlayers } from './focus';
+import { observer } from 'mobx-react-lite';
+import { GuessEditor, GuessOptions, useGuesses } from './guesses';
 
-export interface IPropPlayers {
-  /**
-   * List of players to show.
-   */
-  players: PlayerInfo[];
-  /**
-   * Callback for filtering specific player.
-   */
-  onFilter(userid: string): void;
-}
-/**
- * Show a list of players.
- */
-export class Players extends React.Component<IPropPlayers, {}> {
-  public render() {
-    const { players, onFilter } = this.props;
-    return (
-      <I18n>
-        {t => <PlayersInner t={t} players={players} onFilter={onFilter} />}
-      </I18n>
-    );
-  }
-}
-
-/**
- * Inner component to apply mobx's observer.
- */
-@observer
-class PlayersInner extends React.Component<
-  {
-    t: TranslationFunction;
-  } & IPropPlayers,
-  {}
-> {
-  private filterHandlers = new CachedBinder<string, undefined>();
-  public render() {
-    const { t, players } = this.props;
-    return (
-      <Wrapper>
-        {players.map((pl, index) => {
-          const filterHandler = this.filterHandlers.bind(
-            pl.id,
-            this.handleFilter,
+export const Players = observer(function Players(options: GuessOptions) {
+  const { selfId } = options;
+  const { directory, active, toggle } = usePlayers();
+  const t = useI18n('game_client');
+  const guesses = useGuesses(options);
+  const { editor } = guesses;
+  const editing = editor && directory.byId.get(editor.id);
+  if (!directory.members.length) return null;
+  return (
+    <>
+      <ul
+        className="roster"
+        data-revealed={directory.members.some((m) => !!m.player.jobname)}
+        aria-label="房间成员"
+      >
+        {directory.members.map((member) => {
+          const { player, name, number } = member;
+          const picked = active === member;
+          const { dead, winner, jobname, flags, anonymous, id, realid } =
+            player;
+          const title =
+            (picked ? '取消聚焦 ' : '聚焦 ') + '#' + number + ' ' + name;
+          const roles = guesses
+            .selected(id)
+            .map((role) => guesses.labels.get(role))
+            .join('、');
+          const expanded = editor?.id === id;
+          const guessTitle =
+            '猜测职业 · #' + number + ' ' + name + (roles ? ' · ' + roles : '');
+          const guess = guesses.choices.length > 0 && (
+            <button
+              type="button"
+              className="guess-toggle"
+              data-filled={!!roles}
+              title={guessTitle}
+              aria-label={guessTitle}
+              aria-expanded={expanded}
+              aria-haspopup="dialog"
+              onClick={(e) =>
+                expanded ? guesses.close() : guesses.open(id, e.currentTarget)
+              }
+            >
+              <PencilLine size={13} />
+              {roles ? (
+                <span>{roles}</span>
+              ) : (
+                !jobname && <span className="guess-label">猜测职业</span>
+              )}
+            </button>
           );
           return (
-            <PlayerBox
-              t={t}
-              key={pl.id}
-              player={pl}
-              playerNumber={index + 1}
-              onEnableFilter={filterHandler}
-            />
+            <li
+              key={id}
+              className="player-box"
+              data-active={picked}
+              data-dead={dead}
+              data-teammate={member.teammate}
+            >
+              <button
+                className="roster-face"
+                type="button"
+                aria-label={title}
+                aria-pressed={picked}
+                onClick={() => toggle(member)}
+              >
+                <Avatar member={member} size={36} markDead={dead} />
+              </button>
+              <div className="player-copy">
+                <strong title={name}>
+                  <PlayerName name={name} onClick={() => toggle(member)} />
+                </strong>
+                <div className="player-details">
+                  {id === selfId && <span className="me-tag">我</span>}
+                  <TeammateTag member={member} />
+                  {!anonymous && (
+                    <a
+                      className="profile-link"
+                      title={name + ' 的个人资料'}
+                      aria-label={name + ' 的个人资料'}
+                      href={'/user/' + encodeURIComponent(realid || id)}
+                    >
+                      <ExternalLink size={12} />
+                    </a>
+                  )}
+                  {jobname && (
+                    <span className="player-job" title={jobname}>
+                      {jobname}
+                    </span>
+                  )}
+                  {flags.map((flag) => (
+                    <span key={flag}>{t('playerbox.flags.' + flag)}</span>
+                  ))}
+                  {winner != null && (
+                    <span className={winner ? 'won' : 'lost'}>
+                      {t(winner ? 'playerbox.win' : 'playerbox.lose')}
+                    </span>
+                  )}
+                  {!jobname && !flags.length && winner == null && (
+                    <span className="life">
+                      <i />
+                      {dead ? '死亡' : '存活'}
+                    </span>
+                  )}
+                  {guess}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="player-lookup"
+                aria-label={title}
+                title={title}
+                aria-pressed={picked}
+                onClick={() => toggle(member)}
+              >
+                {picked ? <X size={15} /> : <Search size={14} />}
+              </button>
+              <span className="seat">#{number}</span>
+            </li>
           );
         })}
-      </Wrapper>
-    );
-  }
-  @bind
-  private handleFilter(userid: string): void {
-    // filter is enabled for this player.
-    this.props.onFilter(userid);
-  }
+      </ul>
+      {editor && editing && guesses.choices.length > 0 && (
+        <GuessEditor
+          key={editor.id}
+          member={editing}
+          guesses={guesses}
+          anchor={editor.anchor}
+        />
+      )}
+    </>
+  );
+});
+function PlayerName({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick}>
+      <bdi>{name}</bdi>
+    </button>
+  );
 }
-
-const Wrapper = styled.div`
-  display: flex;
-  flex-flow: row wrap;
-`;

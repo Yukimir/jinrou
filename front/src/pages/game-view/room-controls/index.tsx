@@ -1,14 +1,10 @@
 import * as React from 'react';
 import { RoomControlHandlers } from '../../../defs';
 import { bind } from 'bind-decorator';
-import {
-  showPlayerDialog,
-  showSelectDialog,
-  showKickDialog,
-  showConfirmDialog,
-} from '../../../dialog';
+import { showPlayerDialog, showConfirmDialog } from '../../../dialog';
 import { TranslationFunction } from '../../../i18n';
-import { PlayerInfo, RoomControlInfo } from '../defs';
+import { MemberDialog } from './member-dialog';
+import { RoomControlInfo } from '../defs';
 
 export interface IPropRoomControls {
   /**
@@ -24,10 +20,6 @@ export interface IPropRoomControls {
    */
   roomControls: RoomControlInfo;
   /**
-   * List of players in this room.
-   */
-  players: PlayerInfo[];
-  /**
    * Handlers for UI events.
    */
   handlers: RoomControlHandlers;
@@ -35,12 +27,17 @@ export interface IPropRoomControls {
 /**
  * Buttons to control rooms, used before a game starts.
  */
-export class RoomControls extends React.Component<IPropRoomControls, {}> {
+export class RoomControls extends React.Component<
+  IPropRoomControls,
+  { dialog: 'kick' | 'helper' | null }
+> {
+  state: { dialog: 'kick' | 'helper' | null } = { dialog: null };
   public render() {
     const { t, roomControls, handlers } = this.props;
     if (roomControls.type === 'prelude') {
       // Show prelude.
       const { joined, old, owner } = roomControls;
+      const { dialog } = this.state;
       return (
         <>
           {joined ? (
@@ -58,7 +55,7 @@ export class RoomControls extends React.Component<IPropRoomControls, {}> {
               <button
                 type="button"
                 title={t('game_client:room.helperDescription')}
-                onClick={this.handleHelperClick}
+                onClick={() => this.setState({ dialog: 'helper' })}
               >
                 {t('game_client:room.helper')}
               </button>
@@ -73,7 +70,10 @@ export class RoomControls extends React.Component<IPropRoomControls, {}> {
               <button type="button" onClick={handlers.openGameStart}>
                 {t('game_client:room.openGameStart')}
               </button>
-              <button type="button" onClick={this.handleKickClick}>
+              <button
+                type="button"
+                onClick={() => this.setState({ dialog: 'kick' })}
+              >
                 {t('game_client:room.kick')}
               </button>
               <button type="button" onClick={this.handleResetReady}>
@@ -86,6 +86,15 @@ export class RoomControls extends React.Component<IPropRoomControls, {}> {
               {t('game_client:room.discard')}
             </button>
           ) : null}
+          {dialog && (dialog === 'kick' ? owner : joined) && (
+            <MemberDialog
+              key={dialog}
+              kind={dialog}
+              roomid={this.props.roomid}
+              handlers={handlers}
+              close={() => this.setState({ dialog: null })}
+            />
+          )}
         </>
       );
     } else if (roomControls.type === 'endless') {
@@ -126,64 +135,17 @@ export class RoomControls extends React.Component<IPropRoomControls, {}> {
         ok: t('game_client:room.playerDialog.ok'),
         cancel: t('game_client:room.playerDialog.cancel'),
       })
-        .then(user => {
+        .then((user) => {
           if (user != null) {
             handlers.join(user);
           }
         })
-        .catch(err => console.error(err));
+        .catch((err) => console.error(err));
     } else {
       handlers.join({
         name: '',
         icon: null,
       });
-    }
-  }
-  /**
-   * Handle a click of helper button.
-   */
-  @bind
-  private async handleHelperClick() {
-    const { t, players, handlers } = this.props;
-    const target = await showSelectDialog({
-      modal: true,
-      title: t('game_client:room.helperDialog.title'),
-      message: t('game_client:room.helperDialog.message'),
-      ok: t('game_client:room.helperDialog.ok'),
-      cancel: t('game_client:room.helperDialog.cancel'),
-      options: [
-        {
-          label: t('game_client:room.helperDialog.nohelper'),
-          value: '',
-        },
-      ].concat(players.map(({ name, id }) => ({ label: name, value: id }))),
-    });
-    if (target == null) {
-      // cancellation
-      return;
-    }
-    // convert '' to null so that 'no helper' can be selected
-    handlers.helper(target || null);
-  }
-  /**
-   * Handle a click of kick button.
-   */
-  @bind
-  private async handleKickClick() {
-    const { roomid, players, handlers } = this.props;
-    const target = await showKickDialog({
-      modal: true,
-      roomid,
-      players,
-    });
-    if (target == null) {
-      // cancellation
-      return;
-    }
-    if (target.type === 'kick') {
-      handlers.kick(target);
-    } else {
-      handlers.kickRemove(target.users);
     }
   }
   /**

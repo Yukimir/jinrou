@@ -6,8 +6,6 @@ import {
   IConfirmDialog,
   IPlayerDialog,
   IIconSelectDialog,
-  ISelectDialog,
-  IKickDialog,
   IChecklistDialog,
   IErrorDialog,
   IPromptDialog,
@@ -21,8 +19,6 @@ import { ConfirmDialog } from './components/confirm';
 import { PlayerDialog } from './components/player';
 import { IconSelectDialog } from './components/icon-select';
 import { I18nProvider, getI18nFor, i18n } from '../i18n';
-import { SelectDialog } from './components/select';
-import { KickDialog, KickResult } from './components/kick';
 import { ChecklistDialog } from './components/checklist';
 import { BoundFunc } from '../util/cached-binder';
 import { PromptDialog } from './components/prompt';
@@ -108,29 +104,6 @@ export async function showIconSelectDialog(
   const i18n = await getI18nFor();
   return showDialog<string | null>(dialogArea, i18n, (open, close) => {
     const dialog = <IconSelectDialog {...d} onSelect={close} />;
-    open(dialog);
-  });
-}
-
-/**
- * Show a select dialog.
- */
-export function showSelectDialog(d: ISelectDialog): Promise<string | null> {
-  return showDialog(dialogArea, null, (open, close) => {
-    const dialog = <SelectDialog {...d} onSelect={close} />;
-    open(dialog);
-  });
-}
-
-/**
- * Show a kick dialog.
- */
-export async function showKickDialog(
-  d: IKickDialog,
-): Promise<KickResult | null> {
-  const i18n = await getI18nFor();
-  return showDialog<KickResult | null>(dialogArea, i18n, (open, close) => {
-    const dialog = <KickDialog {...d} onSelect={close} />;
     open(dialog);
   });
 }

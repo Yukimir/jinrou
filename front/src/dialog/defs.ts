@@ -88,45 +88,6 @@ export interface IIconSelectDialog {
 }
 
 /**
- * Select from options dialog.
- */
-export interface ISelectDialog extends IDialogBase {
-  /**
-   * Options.
-   */
-  options: Array<{
-    label: string;
-    value: string;
-  }>;
-  /**
-   * ok button.
-   */
-  ok: string;
-  /**
-   * cancel button.
-   */
-  cancel: string;
-}
-
-/**
- * Kick user from room dialog.
- */
-export interface IKickDialog {
-  modal?: boolean;
-  /**
-   * Room ID for kicklist API.
-   */
-  roomid: number;
-  /**
-   * Current list of players.
-   */
-  players: Array<{
-    id: string;
-    name: string;
-  }>;
-}
-
-/**
  * checklist dialog.
  */
 export interface IChecklistDialog extends IDialogBase {

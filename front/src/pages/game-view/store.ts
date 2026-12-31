@@ -1,5 +1,6 @@
-import { action, computed, observable } from 'mobx';
+import { makeObservable, action, computed, observable } from 'mobx';
 
+import { Directory } from './players/directory';
 import { Rule } from '../../defs';
 import {
   GameInfo,
@@ -19,7 +20,16 @@ import { sortBy } from '../../util/sort-by';
 /**
  * Query of updating the store.
  */
+interface RoomDetails {
+  locked?: boolean;
+  blind?: string;
+  theme?: string | null;
+  comment?: string;
+  capacity?: number;
+}
 export interface UpdateQuery {
+  roomDetails?: RoomDetails;
+  selfId?: string | null;
   roomName?: string;
   gameInfo?: GameInfo;
   roleInfo?: RoleInfo | null;
@@ -31,17 +41,26 @@ export interface UpdateQuery {
   timer?: TimerInfo;
   roomControls?: RoomControlInfo | null;
   logPickup?: string | null;
-  speakFocus?: boolean;
 }
 /**
  * Store of current game state.
  */
 export class GameStore {
+  constructor() {
+    makeObservable(this);
+  }
+
   /**
    * Name of room.
    */
   @observable
   roomName: string = '';
+  @observable.ref roomDetails: RoomDetails = {};
+  @observable selfId: string | null = null;
+
+  @computed get directory() {
+    return new Directory(this.players, this.roleInfo, this.selfId);
+  }
 
   /**
    * current info of game.
@@ -83,9 +102,7 @@ export class GameStore {
     kind: '',
     multiline: false,
     willOpen: false,
-    widePage: JSON.parse(
-      localStorage.widepage == undefined ? true : localStorage.widepage,
-    ),
+    widePage: localStorage.getItem('widepage') !== 'false',
   };
   /**
    * Which day is shown to user?
@@ -110,11 +127,6 @@ export class GameStore {
   @observable
   ruleOpen: boolean = false;
   /**
-   * Whether the speak input has focus.
-   */
-  @observable
-  speakFocus: boolean = false;
-  /**
    * State of timer.
    */
   @observable
@@ -135,6 +147,8 @@ export class GameStore {
   @action
   public update({
     roomName,
+    roomDetails,
+    selfId,
     gameInfo,
     roleInfo,
     speakState,
@@ -145,8 +159,9 @@ export class GameStore {
     timer,
     roomControls,
     logPickup,
-    speakFocus,
   }: UpdateQuery): void {
+    if (roomDetails) this.roomDetails = roomDetails;
+    if (selfId !== undefined) this.selfId = selfId;
     if (roomName != null) {
       this.roomName = roomName;
     }
@@ -161,6 +176,10 @@ export class GameStore {
         roleInfo.speak = sortBy(roleInfo.speak, getSpeakKindPriority);
       }
       this.roleInfo = roleInfo;
+      if (!roleInfo && prevRoleInfo) {
+        this.speakState.kind = '';
+        this.speakState.willOpen = false;
+      }
     }
     if (speakState != null) {
       Object.assign(this.speakState, speakState);
@@ -185,9 +204,6 @@ export class GameStore {
     }
     if (logPickup !== undefined) {
       this.logPickup = logPickup;
-    }
-    if (speakFocus != null) {
-      this.speakFocus = speakFocus;
     }
     // Check consistency.
     if (roleInfo != null) {
@@ -247,13 +263,16 @@ export class GameStore {
    */
   @action
   public removePlayer(id: string): void {
-    this.players = this.players.filter(p => p.id !== id);
+    if (this.logPickup === id) this.logPickup = null;
+    this.players = this.players.filter((p) => p.id !== id);
   }
   /**
    * Reset players with given list of players.
    */
   @action
   public resetPlayers(players: PlayerInfo[]): void {
+    if (!players.some((player) => player.id === this.logPickup))
+      this.logPickup = null;
     this.players = players;
   }
 }
