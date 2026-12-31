@@ -1,533 +1,384 @@
-import * as React from 'react';
-import { I18n, TranslationFunction } from '../../../i18n';
-import { bind } from '../../../util/bind';
-
+import React, { useId, useRef, useState, useLayoutEffect } from 'react';
+import { observer } from 'mobx-react-lite';
 import {
-  GameInfo,
-  RoleInfo,
-  SpeakState,
-  LogVisibility,
-  SpeakQuery,
-  PlayerInfo,
-} from '../defs';
+  AtSign,
+  Send,
+  ScrollText,
+  WholeWord,
+  ChevronDown,
+  Check,
+  MessageSquareOff,
+} from 'lucide-react';
+import { useI18n } from '../../../i18n/react';
+import { GameStore } from '../store';
+import { SpeakQuery, SpeakState } from '../defs';
+import { PlayerRef, TeammateTag, usePlayers } from '../players/focus';
+import { Member } from '../players/directory';
+import { SpeakKindSelect } from './speak-kind-select';
+import { findMention, matchingMembers, SearchRange } from './mention';
 
-import { LogVisibilityControl } from './log-visibility';
-import { WillForm } from './will-form';
-import { makeMapByKey } from '../../../util/map-by-key';
-import { SpeakKindSelect, speakKindLabel } from './speak-kind-select';
-import {
-  MainForm,
-  SpeakTextArea,
-  SpeakInput,
-  SpeakInputArea,
-  SpeakButtonArea,
-  SpeakControlsArea,
-  OthersArea,
-  ButtonArea,
-  LabeledControl,
-  SpeakControlsSlim,
-} from './layout';
-import { IsPhone } from '../../../common/media';
-import { FontAwesomeIcon } from '../../../util/icon';
-import { SensitiveButton } from '../../../util/sensitive-button';
-import { withTheme } from '../../../util/styled';
-import { Theme } from '../../../theme';
-
-export interface IPropSpeakForm extends SpeakState {
-  /**
-   * Info of game.
-   */
-  gameInfo: GameInfo;
-  /**
-   * Info of roles.
-   */
-  roleInfo: RoleInfo | null;
-  /**
-   * List of players currently in the room.
-   */
-  players: PlayerInfo[];
-  /**
-   * Info of log visibility.
-   */
-  logVisibility: LogVisibility;
-  /**
-   * Whether rule is available now.
-   */
-  rule: boolean;
-  /**
-   * update to a speak form state.
-   */
-  onUpdate: (obj: Partial<SpeakState>) => void;
-  /**
-   * update to log visibility.
-   */
-  onUpdateLogVisibility: (obj: LogVisibility) => void;
-  /**
-   * Speak a comment.
-   */
-  onSpeak: (query: SpeakQuery) => void;
-  /**
-   * Push a refuse revival button.
-   */
-  onRefuseRevival: () => void;
-  /**
-   * Push the rule button.
-   */
-  onRuleOpen: (scroll: boolean) => void;
-  /**
-   * Change the will.
-   */
-  onWillChange: (will: string) => void;
-  /**
-   * Focus/unfocus the speak input.
-   */
-  onFocus: (focus: boolean) => void;
-  /**
-   * Whether use wide page.
-   */
-  widePage: boolean;
+interface Props {
+  store: GameStore;
+  onSpeak(query: SpeakQuery): void;
+  onWillChange(value: string): void;
+  onRefuseRevival(): void;
+  fixed: boolean;
 }
-/**
- * Speaking controls.
- */
-export class SpeakForm extends React.PureComponent<
-  IPropSpeakForm,
-  {
-    /**
-     * Whether additional controls are shown,
-     * only effective on phones UI.
-     */
-    additionalControlsShown: boolean;
-  }
-> {
-  state = {
-    additionalControlsShown: false,
-  };
-  protected comment: HTMLInputElement | HTMLTextAreaElement | null = null;
-  /**
-   * Temporally saved comment.
-   */
-  protected commentString: string = '';
-  /**
-   * Temporal flag to focus on the comment input.
-   */
-  protected focus: boolean = false;
-  public render() {
-    const {
-      gameInfo,
-      roleInfo,
-      players,
-      size,
-      kind,
-      multiline,
-      willOpen,
-      logVisibility,
-      rule,
-      widePage,
-    } = this.props;
-    const { additionalControlsShown } = this.state;
 
-    // whether speech is allowed.
-    const speakAllowed = !(roleInfo == null && !gameInfo.watchspeak);
-    // list of speech kind.
-    const speaks = roleInfo != null ? roleInfo.speak : ['day'];
-    const playersMap = makeMapByKey(players, 'id');
-    return (
-      <I18n>
-        {t => (
-          <IsPhone>
-            {isPhone => {
-              // whether additional controls are actually hidden.
-              const othersHidden = isPhone && !additionalControlsShown;
-              return (
-                <>
-                  <MainForm onSubmit={this.handleSubmit}>
-                    {/* Comment input form. */}
-                    <SpeakInputArea>
-                      {!speakAllowed ? (
-                        <SpeakInput
-                          key="nonallowed-speakinput"
-                          ref={e => (this.comment = e)}
-                          type="text"
-                          size={50}
-                          disabled
-                          value={t('game_client:speak.noWatchSpeak')}
-                        />
-                      ) : multiline ? (
-                        <SpeakTextArea
-                          key="allowed-speakinput-multiline"
-                          ref={e => (this.comment = e)}
-                          cols={50}
-                          rows={4}
-                          required
-                          autoComplete="off"
-                          defaultValue={this.commentString}
-                          onChange={this.handleCommentChange}
-                          onFocus={this.handleFocus}
-                          onBlur={this.handleBlur}
-                        />
-                      ) : (
-                        <SpeakInput
-                          key="allowed-speakinput"
-                          ref={e => (this.comment = e)}
-                          type="text"
-                          size={50}
-                          required
-                          autoComplete="off"
-                          defaultValue={this.commentString}
-                          onChange={this.handleCommentChange}
-                          onKeyDown={this.handleKeyDownComment}
-                          onFocus={this.handleFocus}
-                          onBlur={this.handleBlur}
-                        />
-                      )}
-                    </SpeakInputArea>
-                    {/* Speak button. */}
-                    <SpeakButtonArea>
-                      <input
-                        type="submit"
-                        value={t('game_client:speak.say')}
-                        disabled={!speakAllowed}
-                      />
-                    </SpeakButtonArea>
-                    {/* Speech-related controls. */}
-                    <SpeakControlsArea hidden={othersHidden}>
-                      {othersHidden ? (
-                        <SpeakControlsSlim>
-                          {t('game_client:speak.size.description')}:
-                          {t(`game_client:speak.size.${size}`)}
-                          {'　'}
-                          {speakKindLabel(t, playersMap, kind || speaks[0])}
-                        </SpeakControlsSlim>
-                      ) : (
-                        <>
-                          {/* Speak size select control. */}
-                          <LabeledControl
-                            label={t('game_client:speak.size.description')}
-                          >
-                            <select
-                              value={size}
-                              onChange={this.handleSizeChange}
-                            >
-                              <option value="small">
-                                {t('game_client:speak.size.small')}
-                              </option>
-                              <option value="normal">
-                                {t('game_client:speak.size.normal')}
-                              </option>
-                              <option value="big">
-                                {t('game_client:speak.size.big')}
-                              </option>
-                            </select>
-                          </LabeledControl>
-                          {/* Speech kind selection. */}
-                          <LabeledControl
-                            label={t('game_client:speak.kind.description')}
-                          >
-                            <SpeakKindSelect
-                              kinds={speaks}
-                              current={kind}
-                              t={t}
-                              playersMap={playersMap}
-                              onChange={this.handleKindChange}
-                            />
-                          </LabeledControl>
-                          {/* Multiline checkbox. */}
-                          <label>
-                            <input
-                              type="checkbox"
-                              name="multilinecheck"
-                              checked={multiline}
-                              onChange={this.handleMultilineChange}
-                            />
-                            {t('game_client:speak.multiline')}
-                          </label>
-                        </>
-                      )}
-                    </SpeakControlsArea>
-                    {/* Other controls. */}
-                    <OthersArea hidden={othersHidden}>
-                      {/* Will open button. */}
-                      <button type="button" onClick={this.handleWillClick}>
-                        {willOpen
-                          ? t('game_client:speak.will.close')
-                          : t('game_client:speak.will.open')}
-                      </button>
-                      {/* Show rule button. */}
-                      <RuleButton
-                        t={t}
-                        handleRuleClick={this.props.onRuleOpen}
-                        disabled={!rule}
-                        isPhone={isPhone}
-                      />
-                      {/* Log visibility control. */}
-                      <LabeledControl
-                        label={t('game_client:speak.logVisibility.description')}
-                      >
-                        <LogVisibilityControl
-                          visibility={logVisibility}
-                          day={gameInfo.day}
-                          onUpdate={this.handleVisibilityUpdate}
-                        />
-                      </LabeledControl>
-                      {/* Refuse revival button. */}
-                      <button
-                        type="button"
-                        onClick={this.handleRefuseRevival}
-                        disabled={gameInfo.status !== 'playing'}
-                      >
-                        {t('game_client:speak.refuseRevival')}
-                      </button>
-                      {/* Wide page checkbox. */}
-                      {isPhone ? (
-                        ''
-                      ) : (
-                        <label>
-                          <input
-                            type="checkbox"
-                            id="widepagecheck"
-                            checked={widePage}
-                            onChange={this.handleWidepageChange}
-                          />
-                          {t('game_client:speak.widepage')}
-                        </label>
-                      )}
-                    </OthersArea>
-                    <ButtonArea>
-                      <ExpandButton
-                        isPhone={isPhone}
-                        additionalControlsShown={additionalControlsShown}
-                        onClick={this.handleAdditionalControls}
-                      />
-                    </ButtonArea>
-                  </MainForm>
-                  <WillForm
-                    hidden={othersHidden}
-                    t={t}
-                    open={willOpen}
-                    will={(roleInfo && roleInfo.will) || undefined}
-                    onWillChange={this.handleWillChange}
-                  />
-                </>
-              );
-            }}
-          </IsPhone>
-        )}
-      </I18n>
-    );
-  }
-  public componentDidUpdate() {
-    // process the temporal flag to focus.
-    if (this.focus && this.comment != null) {
-      this.focus = false;
-      this.comment.focus();
-    }
-  }
-  /**
-   * Forse a focus on speak input.
-   */
-  public setFocus() {
-    if (this.comment != null) {
-      this.comment.focus();
-    }
-  }
-  /**
-   * Handle submission of the speak form.
-   */
-  @bind
-  protected handleSubmit(e: React.SyntheticEvent<HTMLFormElement>): void {
-    const { kind, size, onSpeak } = this.props;
-    e.preventDefault();
+type Field = HTMLInputElement | HTMLTextAreaElement;
+export const SpeakForm = observer(function SpeakForm({
+  store,
+  onSpeak,
+  onWillChange,
+  onRefuseRevival,
+  fixed,
+}: Props) {
+  const t = useI18n('game_client');
+  const { speakState, roleInfo, gameInfo, players } = store;
+  const { size, kind, multiline, willOpen } = speakState;
+  const { directory } = usePlayers();
+  const field = useRef<Field | null>(null);
+  const composing = useRef(false);
+  const pendingCursor = useRef<number | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const [value, setValue] = useState('');
+  const [search, setSearch] = useState<SearchRange | null>(null);
+  const [selected, setSelected] = useState(0);
+  const [will, setWill] = useState('');
+  const candidates = search
+    ? matchingMembers(directory.members, search.query)
+    : [];
+  const current = Math.min(selected, candidates.length - 1);
+  const allowed = roleInfo != null || gameInfo.watchspeak;
+  const open = allowed && candidates.length > 0;
+  const speaks = roleInfo ? roleInfo.speak : ['day'];
+  const update = (patch: Partial<SpeakState>) =>
+    store.update({ speakState: patch });
 
-    const query: SpeakQuery = {
-      comment: this.commentString,
-      mode: kind,
-      // XXX compatibility!
-      size: size === 'normal' ? '' : size,
+  // Keep the list in the visible viewport, including above a phone keyboard.
+  useLayoutEffect(() => {
+    const choices = list.current;
+    const popup = choices?.parentElement;
+    const anchor = popup?.parentElement;
+    if (!open || !choices || !popup || !anchor) return;
+    const viewport = window.visualViewport;
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      const top = viewport?.offsetTop || 0;
+      const bottom = top + (viewport?.height || window.innerHeight);
+      const above = rect.top - top - 14;
+      const below =
+        bottom - rect.bottom - 14 - (window.innerWidth <= 650 ? 44 : 0);
+      const flip =
+        below < Math.min(315, choices.scrollHeight + 42) && above > below;
+      popup.dataset.above = String(flip);
+      choices.style.setProperty(
+        '--list-space',
+        Math.max(44, (flip ? above : below) - 42) + 'px',
+      );
     };
-    this.props.onSpeak(query);
-    // reset the comment form.
-    this.commentString = '';
-    if (this.comment != null) {
-      this.comment.value = '';
-    }
-  }
-  /**
-   * Handle a change of comment input.
-   */
-  @bind
-  protected handleCommentChange(
-    e: React.SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ): void {
-    this.commentString = e.currentTarget.value;
-  }
-  /**
-   * Handle a keydown event of comment input.
-   */
-  @bind
-  protected handleKeyDownComment(
-    e: React.KeyboardEvent<HTMLInputElement>,
-  ): void {
-    if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
-      // this keyboard input switches to the multiline mode.
-      e.preventDefault();
-      this.commentString += '\n';
-      this.focus = true;
-      this.props.onUpdate({
-        multiline: true,
-      });
-    }
-  }
-  /**
-   * Handle a change of comment size.
-   */
-  @bind
-  protected handleSizeChange(e: React.SyntheticEvent<HTMLSelectElement>): void {
-    this.props.onUpdate({
-      size: e.currentTarget.value as 'small' | 'normal' | 'big',
-    });
-  }
-  /**
-   * Handle a change of speech kind.
-   */
-  @bind
-  protected handleKindChange(kind: string): void {
-    this.props.onUpdate({
-      kind,
-    });
-  }
-  /**
-   * Handle a change of multiline checkbox.
-   */
-  @bind
-  protected handleMultilineChange(
-    e: React.SyntheticEvent<HTMLInputElement>,
-  ): void {
-    this.props.onUpdate({
-      multiline: e.currentTarget.checked,
-    });
-  }
-  /**
-   * Handle a change of wide page checkbox.
-   */
-  @bind
-  protected handleWidepageChange(
-    e: React.SyntheticEvent<HTMLInputElement>,
-  ): void {
-    this.props.onUpdate({
-      widePage: e.currentTarget.checked,
-    });
-    localStorage.setItem('widepage', String(e.currentTarget.checked));
-  }
-  /**
-   * Handle a click of will button.
-   */
-  @bind
-  protected handleWillClick(): void {
-    this.props.onUpdate({
-      willOpen: !this.props.willOpen,
-    });
-  }
-  /**
-   * Handle a change to the will.
-   */
-  @bind
-  protected handleWillChange(will: string): void {
-    const { onUpdate, onWillChange } = this.props;
-    // close will form.
-    onUpdate({
-      willOpen: false,
-    });
-    onWillChange(will);
-  }
-  /**
-   * Handle an update of log visibility.
-   */
-  @bind
-  protected handleVisibilityUpdate(v: LogVisibility): void {
-    this.props.onUpdateLogVisibility(v);
-  }
-  /**
-   * Handle a click of refuse revival button.
-   */
-  @bind
-  protected handleRefuseRevival(): void {
-    this.props.onRefuseRevival();
-  }
-  /**
-   * Handle a click of additional controls button.
-   */
-  @bind
-  protected handleAdditionalControls(): void {
-    this.setState(s => ({
-      additionalControlsShown: !s.additionalControlsShown,
-    }));
-  }
-  /**
-   * Handle a focus of speak input.
-   */
-  @bind
-  protected handleFocus(): void {
-    this.props.onFocus(true);
-  }
-  /**
-   * Handle a blur of speak input.
-   */
-  @bind
-  protected handleBlur(): void {
-    this.props.onFocus(false);
-  }
-}
+    position();
+    window.addEventListener('scroll', position, { passive: true });
+    window.addEventListener('resize', position);
+    viewport?.addEventListener('resize', position);
+    viewport?.addEventListener('scroll', position);
+    return () => {
+      window.removeEventListener('scroll', position);
+      window.removeEventListener('resize', position);
+      viewport?.removeEventListener('resize', position);
+      viewport?.removeEventListener('scroll', position);
+    };
+  }, [open, candidates.length, multiline]);
 
-const ExpandButton = withTheme(
-  ({
-    theme,
-    isPhone,
-    additionalControlsShown,
-    onClick,
-  }: {
-    theme: Theme;
-    isPhone: boolean;
-    additionalControlsShown: boolean;
-    onClick: () => void;
-  }) => {
-    return (
-      <SensitiveButton type="button" hidden={!isPhone} onClick={onClick}>
-        <FontAwesomeIcon
-          icon={
-            additionalControlsShown !==
-            (theme.user.speakFormPosition === 'normal')
-              ? 'caret-square-down'
-              : 'caret-square-up'
-          }
-        />
-      </SensitiveButton>
-    );
-  },
-);
-
-const RuleButton = withTheme(
-  ({
-    theme,
-    isPhone,
-    t,
-    handleRuleClick,
-    disabled,
-  }: {
-    theme: Theme;
-    t: TranslationFunction;
-    handleRuleClick: (scroll: boolean) => void;
-    isPhone: boolean;
-    disabled: boolean;
-  }) => (
-    <button
-      type="button"
-      onClick={() =>
-        handleRuleClick(isPhone && theme.user.speakFormPosition === 'fixed')
+  useLayoutEffect(() => {
+    if (pendingCursor.current != null && field.current) {
+      const cursor = pendingCursor.current;
+      pendingCursor.current = null;
+      field.current.focus();
+      field.current.setSelectionRange(cursor, cursor);
+    }
+    const choices = list.current;
+    const item = choices?.children[current] as HTMLElement | undefined;
+    if (open && choices && item) {
+      if (item.offsetTop < choices.scrollTop)
+        choices.scrollTop = item.offsetTop;
+      else if (
+        item.offsetTop + item.offsetHeight >
+        choices.scrollTop + choices.clientHeight
+      ) {
+        choices.scrollTop =
+          item.offsetTop + item.offsetHeight - choices.clientHeight;
       }
-      disabled={disabled}
-    >
-      {t('game_client:speak.rule')}
-    </button>
-  ),
-);
+    }
+  }, [value, open, current, multiline, search]);
+
+  function refresh(input: Field) {
+    const range = findMention(
+      input.value,
+      input.selectionStart ?? input.value.length,
+    );
+    setSearch(range);
+    setSelected(0);
+  }
+  function insert(text: string, start: number, end: number) {
+    setValue(value.slice(0, start) + text + value.slice(end));
+    pendingCursor.current = start + text.length;
+  }
+  function begin() {
+    const input = field.current;
+    if (!input) return;
+    const start = input.selectionStart ?? value.length;
+    const prefix = /[\w.+-]/.test(value[start - 1] || '') ? ' @' : '@';
+    insert(prefix, start, input.selectionEnd ?? start);
+    setSelected(0);
+    setSearch({
+      start: start + prefix.length - 1,
+      end: start + prefix.length,
+      query: '',
+    });
+  }
+  function choose(member: Member) {
+    if (!search) return;
+    insert(directory.mention(member) + ' ', search.start, search.end);
+    setSearch(null);
+  }
+  function keydown(e: React.KeyboardEvent<Field>) {
+    if (e.nativeEvent.isComposing || composing.current || e.keyCode === 229)
+      return;
+    const input = e.currentTarget;
+    if (open) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSearch(null);
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelected(
+          (current + (e.key === 'ArrowDown' ? 1 : -1) + candidates.length) %
+            candidates.length,
+        );
+        return;
+      }
+      if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
+        e.preventDefault();
+        choose(candidates[current]);
+        return;
+      }
+    }
+    if (
+      e.key === 'Enter' &&
+      !multiline &&
+      (e.shiftKey || e.ctrlKey || e.metaKey)
+    ) {
+      e.preventDefault();
+      insert(
+        '\n',
+        input.selectionStart ?? value.length,
+        input.selectionEnd ?? value.length,
+      );
+      update({ multiline: true });
+    }
+  }
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!allowed || composing.current || !value.trim()) return;
+    onSpeak({
+      comment: value,
+      mode: kind,
+      size: size === 'normal' ? '' : size,
+    });
+    setSearch(null);
+    setValue('');
+    update({ multiline: false });
+  }
+  const props = {
+    ref: (el: Field | null) => {
+      field.current = el;
+    },
+    value,
+    required: true,
+    autoComplete: 'off',
+    className: 'chat-field',
+    'aria-label': '发言内容',
+    'aria-expanded': open,
+    'aria-controls': open ? id : undefined,
+    'aria-autocomplete': 'list' as const,
+    'aria-activedescendant': open ? id + '-' + current : undefined,
+    placeholder: allowed
+      ? '输入发言，使用 @ 提及玩家'
+      : t('speak.noWatchSpeak'),
+    disabled: !allowed,
+    onChange: (e: React.ChangeEvent<Field>) => {
+      setValue(e.currentTarget.value);
+      if (!composing.current) refresh(e.currentTarget);
+    },
+    onCompositionStart: () => {
+      composing.current = true;
+      setSearch(null);
+    },
+    onCompositionEnd: (e: React.CompositionEvent<Field>) => {
+      composing.current = false;
+      refresh(e.currentTarget);
+    },
+    onBlur: () => setSearch(null),
+    onClick: (e: React.MouseEvent<Field>) => refresh(e.currentTarget),
+    onKeyDown: keydown,
+    onKeyUp: (e: React.KeyboardEvent<Field>) => {
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key))
+        refresh(e.currentTarget);
+    },
+  };
+  return (
+    <div className="composer panel" data-fixed={fixed}>
+      <form onSubmit={submit}>
+        <div className="compose-line">
+          <div className="write-area">
+            <button
+              className="at-button"
+              type="button"
+              aria-label="提及玩家"
+              title="提及玩家"
+              disabled={!allowed || !players.length}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={begin}
+            >
+              <AtSign size={18} />
+            </button>
+            {multiline ? (
+              <textarea {...props} rows={4} />
+            ) : (
+              <input {...props} type="text" role="combobox" />
+            )}
+            {open && (
+              <div className="mention-popup">
+                <header>
+                  提及玩家 <small>↑ ↓ 选择　Enter 确认</small>
+                </header>
+                <div
+                  role="listbox"
+                  ref={list}
+                  id={id}
+                  aria-label="选择提及的玩家"
+                >
+                  {candidates.map((member, i) => (
+                    <div
+                      className="mention-row"
+                      key={member.player.id}
+                      onMouseDown={(e) => e.preventDefault()}
+                    >
+                      <PlayerRef
+                        member={member}
+                        size={26}
+                        className="mention-face"
+                        avatarOnly
+                      />
+                      <button
+                        id={id + '-' + i}
+                        type="button"
+                        tabIndex={-1}
+                        role="option"
+                        aria-selected={i === current}
+                        onClick={() => choose(member)}
+                      >
+                        <small>#{member.number}</small>
+                        <bdi>{member.name}</bdi>
+                        <TeammateTag member={member} />
+                        {member.player.dead && <span>死亡</span>}
+                        {i === current && <Check size={16} />}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <button
+            className="primary-button send"
+            type="submit"
+            disabled={!allowed}
+          >
+            <Send size={16} />
+            {t('speak.say')}
+          </button>
+        </div>
+        <div className="compose-options">
+          <SpeakKindSelect
+            kind={kind}
+            speaks={speaks}
+            change={(kind) => {
+              update({ kind });
+              field.current?.focus();
+            }}
+          />
+          <label>
+            <WholeWord size={16} />
+            <select
+              value={size}
+              aria-label={t('speak.size.description')}
+              onChange={(e) =>
+                update({ size: e.target.value as SpeakState['size'] })
+              }
+            >
+              {['small', 'normal', 'big'].map((s) => (
+                <option key={s} value={s}>
+                  {t('speak.size.' + s)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={14} />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={multiline}
+              onChange={(e) => {
+                pendingCursor.current =
+                  field.current?.selectionStart ?? value.length;
+                update({ multiline: e.target.checked });
+              }}
+            />
+            {t('speak.multiline')}
+          </label>
+          <button
+            type="button"
+            aria-expanded={willOpen}
+            onClick={() => {
+              if (!willOpen) setWill(roleInfo?.will || '');
+              update({ willOpen: !willOpen });
+            }}
+          >
+            <ScrollText size={15} />
+            {t(willOpen ? 'speak.will.close' : 'speak.will.open')}
+          </button>
+          {gameInfo.status === 'playing' && roleInfo && (
+            <button type="button" className="refuse" onClick={onRefuseRevival}>
+              <MessageSquareOff size={14} />
+              {t('speak.refuseRevival')}
+            </button>
+          )}
+        </div>
+      </form>
+      {willOpen && (
+        <form
+          className="will-edit"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onWillChange(will);
+            update({ willOpen: false });
+          }}
+        >
+          <textarea
+            rows={3}
+            aria-label={t('speak.will.message')}
+            value={will}
+            placeholder={t('speak.will.message')}
+            onChange={(e) => setWill(e.target.value)}
+          />
+          <button type="submit">{t('speak.will.save')}</button>
+        </form>
+      )}
+    </div>
+  );
+});

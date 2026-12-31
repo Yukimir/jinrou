@@ -1,5 +1,3 @@
-import { assertNever } from '../../../util/assert-never';
-
 /**
  * priority of normal speak kinds. Lower priority for earlier occurence in speak kind list.
  */
