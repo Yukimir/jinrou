@@ -532,6 +532,33 @@ button.player-job:hover .role-base {
 .game-room .room-sidebar .job-info {
   background: linear-gradient(110deg, var(--surface) 56%, var(--tint));
 }
+/* Keep the reading area and outline neutral. Only the far end of the
+   existing gradient and the team badge use the visible faction. */
+@supports (color: color-mix(in srgb, red, white)) {
+  .game-room .job-info[data-faction] {
+    --identity-tint: color-mix(
+      in srgb,
+      var(--faction, var(--primary)) 17%,
+      var(--surface)
+    );
+    background: linear-gradient(
+      110deg,
+      var(--surface) 56%,
+      var(--identity-tint)
+    );
+  }
+  body[data-phase='night'] .job-info[data-faction] {
+    --identity-tint: color-mix(
+      in srgb,
+      var(--faction, var(--primary)) 28%,
+      var(--surface)
+    );
+  }
+  .game-room .job-info .identity-team {
+    color: color-mix(in srgb, var(--faction, var(--primary)) 45%, var(--ink));
+    background: var(--identity-tint);
+  }
+}
 .game-room .job-info h2 small {
   font-size: 12px;
   font-weight: 500;

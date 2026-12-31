@@ -61,7 +61,11 @@ export function JobInfo({ roleInfo }: { roleInfo: RoleInfo | null }) {
       </section>
     );
   return (
-    <section className="job-info panel" aria-label="我的身份">
+    <section
+      className="job-info panel"
+      aria-label="我的身份"
+      data-faction={roleInfo.myteam || undefined}
+    >
       <h2 className="identity-row">
         <b className="identity-label">我是</b>
         <span className="identity-values">

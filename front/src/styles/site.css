@@ -534,7 +534,8 @@ body :where(.lucide) {
 [data-faction='Human'] {
   --faction: #169964;
 }
-[data-faction='Werewolf'] {
+[data-faction='Werewolf'],
+[data-faction='LoneWolf'] {
   --faction: #df415a;
 }
 [data-faction='Fox'] {
@@ -564,18 +565,20 @@ body :where(.lucide) {
 [data-faction='Lorelei'] {
   --faction: #127eaa;
 }
-[data-faction='Others'],
 [data-faction='Neet'] {
+  --faction: #71854b;
+}
+[data-faction='Others'] {
   --faction: #8390a6;
 }
-#content [data-faction] {
+#content [data-faction]:where(:not(.job-info)) {
   background: var(--soft);
   background: color-mix(in srgb, var(--faction) 13%, var(--surface));
   color: var(--ink);
   border-color: color-mix(in srgb, var(--faction) 32%, var(--line));
   box-shadow: inset 3px 0 var(--faction);
 }
-body[data-phase='night'] #content [data-faction] {
+body[data-phase='night'] #content [data-faction]:where(:not(.job-info)) {
   background: color-mix(in srgb, var(--faction) 25%, var(--surface));
 }
 #content button[data-faction]:is(:hover, [aria-pressed='true']),
