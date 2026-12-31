@@ -85,17 +85,17 @@ export const FormErrorMessage = styled.div`
  * Input for form in dialog.
  */
 export const FormInput = styled.input`
-  background-color: white;
+  background-color: var(--surface);
   width: 240px;
   padding: 0.4em;
-  border: 1px solid #cccccc;
+  border: 1px solid var(--line);
 
   &:focus {
-    border-color: #83f183;
-    outline-color: #83f183;
+    border-color: var(--focus);
+    outline-color: var(--focus);
   }
   &:disabled {
-    background-color: #eeeeee;
-    color: #888888;
+    background-color: var(--soft);
+    color: var(--muted);
   }
 `;

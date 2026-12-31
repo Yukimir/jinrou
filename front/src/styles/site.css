@@ -1,22 +1,23 @@
 :root {
-  --paper: #f4f5fa;
+  --paper: #f3f7fb;
   --surface: #fff;
-  --ink: #202338;
-  --secondary: #636a80;
-  --muted: #767e94;
-  --line: #e1e3ee;
-  --soft: #f6f7fb;
-  --primary: #6150c8;
-  --primary-hover: #4e3cb1;
-  --accent: #5946bc;
-  --tint: #eeebff;
+  --ink: #193145;
+  --secondary: #496177;
+  --muted: #556d80;
+  --line: #dbe6ef;
+  --soft: #f4f8fb;
+  --primary: #0779b8;
+  --primary-hover: #06679e;
+  --accent: #03669d;
+  --tint: #e1f3ff;
+  --focus: var(--primary);
   --green: #147961;
   --green-bg: #e4f6ef;
   --rose: #ad435c;
   --rose-bg: #fff0f2;
   --amber: #9a5b10;
   --amber-bg: #fff3d9;
-  --shadow: 0 2px 5px #29234e05, 0 1px 2px #29234e05;
+  --shadow: 0 2px 5px #11365408, 0 1px 2px #11365408;
   --gutter: clamp(12px, 2.1vw, 40px);
   --max-width: 1800px;
 }
@@ -37,7 +38,7 @@ html body {
 body :where(button, input, select, textarea) {
   font: inherit;
   color: inherit;
-  accent-color: var(--primary);
+  accent-color: var(--focus);
   box-sizing: border-box;
   max-width: 100%;
 }
@@ -74,7 +75,7 @@ body
   border-color: var(--accent);
 }
 body :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 body :where(a) {
@@ -118,7 +119,7 @@ body :where(.lucide) {
   width: min(calc(100% - var(--gutter) * 2), var(--max-width));
 }
 #site-header {
-  background: #1d1e33;
+  background: #10354f;
   color: #fff;
 }
 .site-bar,
@@ -144,7 +145,7 @@ body :where(.lucide) {
   height: 52px;
   white-space: nowrap;
   gap: 7px;
-  color: #bec3da;
+  color: #c3ddec;
   position: relative;
   font-size: 13px;
   font-weight: 500;
@@ -162,7 +163,7 @@ body :where(.lucide) {
   bottom: 0;
   left: 0;
   right: 0;
-  background: #ac9bff;
+  background: #65ceff;
 }
 .site-bar a.site-logo {
   font-size: 20px;
@@ -181,7 +182,7 @@ body :where(.lucide) {
   text-overflow: ellipsis;
 }
 .site-actions a:first-child {
-  color: #efeffc;
+  color: #edf8ff;
 }
 .site-actions a:last-child::before {
   content: '';
@@ -583,9 +584,9 @@ body[data-phase='night'] #content [data-faction]:where(:not(.job-info)) {
 }
 #content button[data-faction]:is(:hover, [aria-pressed='true']),
 #gamestart-app [data-faction][status='active'] {
-  outline: 1px solid var(--primary);
+  outline: 1px solid var(--focus);
   outline-offset: -1px;
-  border-color: var(--primary);
+  border-color: var(--focus);
 }
 #content button[data-faction][aria-pressed='true'] {
   outline-width: 2px;

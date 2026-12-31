@@ -5,7 +5,7 @@
 /**
  * Color for affirmative button.
  */
-export const yesColor = '#6150c8';
+export const yesColor = 'var(--primary)';
 
 /**
  * Text color for yesColor background.
@@ -15,43 +15,43 @@ export const yesColorText = '#ffffff';
 /**
  * Color for negative button.
  */
-export const noColor = '#e0e2ed';
+export const noColor = 'var(--soft)';
 
 /**
  * Text color for noColor background.
  */
-export const noColorText = '#000000';
+export const noColorText = 'var(--ink)';
 
 /**
  * Light border color.
  */
-export const lightBorderColor = '#dddddd';
+export const lightBorderColor = 'var(--line)';
 
 /**
- * mediam border color.
+ * Medium border color.
  */
-export const mediumBorderColor = '#d6d9e7';
+export const mediumBorderColor = 'var(--line)';
 
 /**
- * Color of non-main texxt.
+ * Color of non-main text.
  */
-export const helperTextColor = '#61677e';
+export const helperTextColor = 'var(--secondary)';
 
 /**
  * Color for link in form.
  */
-export const formLinkColor = '#5244ac';
+export const formLinkColor = 'var(--accent)';
 
 /**
  * Color of active button.
  */
-export const activeButtonColor = '#6150c8';
+export const activeButtonColor = 'var(--primary)';
 
 export const activeButtonTextColor = '#ffffff';
 
 /**
  * Color of another UI button.
  */
-export const subActiveButtonColor = '#14607A';
+export const subActiveButtonColor = 'var(--primary-hover)';
 
 export const subActiveButtonTextColor = '#ffffff';

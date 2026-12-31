@@ -8,7 +8,7 @@ import { lightBorderColor } from '../color';
 export const Select = styled.select`
   display: inline-block;
   margin: ${contentMargin}px;
-  background-color: white;
+  background-color: var(--surface);
   border: 1px solid ${lightBorderColor};
   border-radius: 7px;
   padding: 6px 10px;

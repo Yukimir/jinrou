@@ -34,8 +34,8 @@ export interface IPropButton {
 export const Button = styled.button<IPropButton>`
   display: inline-block;
   margin: ${contentMargin}px;
-  color: #343950;
-  background-color: #fff;
+  color: var(--ink);
+  background-color: var(--surface);
   border: 1px solid ${borderColor};
   border-radius: 7px;
   padding: ${(props) => (props.slim ? '4px 5px' : '8px 10px')};

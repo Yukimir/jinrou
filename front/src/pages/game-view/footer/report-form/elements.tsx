@@ -12,7 +12,7 @@ export const Form = styled.form`
   border-radius: 3px;
   padding: 8px;
   border: 1px solid ${lightBorderColor};
-  background-color: #ffffff;
+  background-color: var(--surface);
 `;
 
 export const Description = styled.p`

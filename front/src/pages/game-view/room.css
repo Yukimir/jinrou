@@ -1,17 +1,18 @@
-/* The playing area follows the day/night cycle without repainting the site navigation. */
+/* Keep the sky blue accent readable on the darker night surfaces. */
 body[data-phase='night'] {
   color-scheme: dark;
-  --paper: #121421;
-  --surface: #1e2133;
-  --soft: #272b40;
-  --line: #353950;
-  --ink: #f2f2fb;
-  --secondary: #b9bed4;
-  --muted: #a5abc7;
-  --accent: #bfb0ff;
-  --primary: #7260d9;
-  --primary-hover: #6150c8;
-  --tint: #37315b;
+  --paper: #0e1925;
+  --surface: #172735;
+  --soft: #1e3143;
+  --line: #304658;
+  --ink: #eef6fc;
+  --secondary: #b6cbdc;
+  --muted: #99b1c7;
+  --accent: #7bcfff;
+  --primary: #057cb9;
+  --primary-hover: #066da3;
+  --tint: #163e59;
+  --focus: #4cb6ef;
   --green: #74dabd;
   --green-bg: #1c3d3b;
   --rose: #ff9db2;
@@ -26,7 +27,7 @@ body[data-phase='heaven'] {
   --line: #d7e4ea;
 }
 body[data-phase='night'] #site-header {
-  background: #191b2b;
+  background: #0d2233;
   border-bottom: 1px solid var(--line);
 }
 .game-room {
@@ -262,8 +263,8 @@ body[data-phase='night'] #site-header {
   margin-left: 4px;
 }
 .game-room .player-box[data-active='true'] {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
   background: var(--tint);
   color: var(--accent);
 }
@@ -295,7 +296,7 @@ body[data-phase='night'] #site-header {
   display: grid;
   place-items: center;
   color: white;
-  background: #64697f;
+  background: #50697a;
   border-radius: 50%;
   width: 18px;
   height: 18px;
@@ -709,7 +710,7 @@ button.player-job:hover .role-base {
 }
 .game-room .target:has(input:checked) {
   background: var(--tint);
-  border-color: var(--primary);
+  border-color: var(--focus);
   color: var(--accent);
 }
 .game-room .target-face {
@@ -732,7 +733,7 @@ button.player-job:hover .role-base {
 }
 .game-room .target-face:hover .avatar,
 .target[data-focused='true'] .avatar {
-  box-shadow: 0 0 0 2px var(--primary);
+  box-shadow: 0 0 0 2px var(--focus);
 }
 .game-room .target label {
   display: flex;
@@ -821,7 +822,7 @@ button.player-job:hover .role-base {
 }
 .game-room .write-area:focus-within {
   background: var(--surface);
-  border-color: var(--primary);
+  border-color: var(--focus);
   box-shadow: 0 0 0 3px var(--tint);
 }
 .game-room .write-area .chat-field {
@@ -925,7 +926,7 @@ button.player-job:hover .role-base {
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: 10px;
-  box-shadow: 0 7px 32px #12143a24;
+  box-shadow: 0 7px 32px #0b324e24;
   overflow: hidden;
 }
 .mention-popup header {
@@ -1026,7 +1027,7 @@ button.player-job:hover .role-base {
 }
 .game-room .day-filter [aria-pressed='true'],
 .game-room .day-filter select[data-current='true'] {
-  box-shadow: 0 1px 3px #1f213419;
+  box-shadow: 0 1px 3px #13344b19;
   background: var(--surface);
   color: var(--accent);
   font-weight: 650;
@@ -1408,7 +1409,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   color: var(--muted);
 }
 .game-room .profile-link:hover {
-  color: var(--primary);
+  color: var(--accent);
 }
 .game-room .job-info h2 {
   flex-wrap: wrap;
@@ -1464,7 +1465,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   :is(.log-row, .death-row, .table-log tr):has(
     .player-ref[aria-pressed='true']
   ) {
-  box-shadow: inset 3px 0 var(--primary);
+  box-shadow: inset 3px 0 var(--focus);
 }
 .game-room
   .log-stream[data-filtered='true']
@@ -1822,7 +1823,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     bottom: calc(43px + env(safe-area-inset-bottom));
     z-index: 5;
     order: 3;
-    box-shadow: 0 -3px 16px #12143a10;
+    box-shadow: 0 -3px 16px #0b324e10;
   }
   .game-room .timeline-bar {
     gap: 6px;
@@ -2020,7 +2021,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   padding: 3px 1px 3px 5px;
 }
 .game-room .shared-actions .target-face[aria-pressed='true'] .avatar {
-  box-shadow: 0 0 0 2px var(--primary);
+  box-shadow: 0 0 0 2px var(--focus);
 }
 .game-room .shared-actions tbody tr:is(:hover, [data-focused='true']) {
   background: var(--soft);
@@ -2192,7 +2193,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   color: var(--accent);
 }
 .votes tr[data-leading='true'] .vote-count i {
-  background: var(--primary);
+  background: var(--focus);
 }
 @media (max-width: 650px) {
   .votes colgroup {
@@ -2298,8 +2299,8 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   height: min(486px, calc(100dvh - 20px));
   padding: 16px;
   box-shadow:
-    0 10px 55px #12172935,
-    0 1px 4px #12172912;
+    0 10px 55px #102d4335,
+    0 1px 4px #102d4312;
   border-color: var(--line);
   font-size: 13px;
 }
@@ -2345,7 +2346,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   color: var(--secondary);
 }
 .guess-editor .guess-search:focus-within {
-  border-color: var(--primary);
+  border-color: var(--focus);
 }
 .guess-editor .guess-search input {
   color: var(--ink);
@@ -2397,7 +2398,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   overflow-wrap: anywhere;
 }
 .game-room .guess-list button[aria-pressed='true'] {
-  border-color: var(--primary);
+  border-color: var(--focus);
   background: var(--tint);
   color: var(--accent);
   font-weight: 600;
@@ -2540,7 +2541,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   left: 0;
   width: min(298px, calc(100vw - 48px));
   padding: 7px;
-  box-shadow: 0 6px 18px #14153324;
+  box-shadow: 0 6px 18px #112e4624;
   max-height: 45vh;
   overflow-y: auto;
 }
@@ -2589,7 +2590,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   padding: 13px 15px;
   color: var(--ink);
   font-size: 13px;
-  box-shadow: 0 8px 34px #12172928;
+  box-shadow: 0 8px 34px #102d4328;
   outline: none;
 }
 .role-history :is(header, header .player-ref, li > div) {

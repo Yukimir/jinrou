@@ -75,7 +75,7 @@ interface IPropDialogBase {
 }
 
 const Title = styled.div`
-  border-bottom: 1px solid #e1e3ee;
+  border-bottom: 1px solid var(--line);
   padding: 12px 16px;
   cursor: move;
   margin-bottom: 4px;
@@ -86,10 +86,10 @@ const Title = styled.div`
 const CloseButton = styled.span`
   float: right;
   line-height: 1;
-  color: #999999;
+  color: var(--muted);
   cursor: pointer;
   &:hover {
-    color: black;
+    color: var(--accent);
   }
 `;
 const DialogMain = styled.div`
@@ -174,10 +174,10 @@ const DialogBase = styled(DialogBaseInner)`
   max-width: 90vw;
   min-width: min(340px, 88vw);
   border-radius: 13px;
-  box-shadow: 0 16px 64px #11133138;
+  box-shadow: 0 16px 64px #0c273c38;
   padding: 4px;
-  background-color: white;
-  color: #202338;
+  background-color: var(--surface);
+  color: var(--ink);
   pointer-events: auto;
 
   a {
