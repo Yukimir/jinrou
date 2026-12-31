@@ -13107,11 +13107,13 @@ class VampireBlooded extends Complex
 class ShadowBlacked extends Complex
     cmplType:"ShadowBlacked"
     getFortuneResult:(game)->
+        # A later wrapper may inherit this method but owns a different cmplFlag.
+        return @main.getFortuneResult(game) unless @cmplType == "ShadowBlacked"
         shadow=game.getPlayer @cmplFlag
-        unless shadow.dead
+        if shadow? && !shadow.dead
             FortuneResult.werewolf
         else
-            super
+            @main.getFortuneResult game
     beforebury:(game,type,deads)->
         shadow=game.getPlayer @cmplFlag
         if shadow? && shadow.dead
@@ -13120,11 +13122,13 @@ class ShadowBlacked extends Complex
 class ShadowWhited extends Complex
     cmplType:"ShadowWhited"
     getFortuneResult:(game)->
+        # A later wrapper may inherit this method but owns a different cmplFlag.
+        return @main.getFortuneResult(game) unless @cmplType == "ShadowWhited"
         shadow=game.getPlayer @cmplFlag
-        unless shadow.dead
+        if shadow? && !shadow.dead
             FortuneResult.human
         else
-            super
+            @main.getFortuneResult game
     beforebury:(game,type,deads)->
         shadow=game.getPlayer @cmplFlag
         if shadow? && shadow.dead
