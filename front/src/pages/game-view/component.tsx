@@ -225,7 +225,7 @@ export const Game = observer(function Game({
         event.defaultPrevented ||
         !(target instanceof Element) ||
         target.closest(
-          'button,a,input,label,select,option,textarea,summary,[role=dialog],[role=option],[role=button],[contenteditable]',
+          'button,a,input,label,select,option,textarea,summary,.target-face,[role=dialog],[role=option],[role=button],[contenteditable]',
         ) ||
         window.getSelection()?.toString()
       )
@@ -294,36 +294,16 @@ export const Game = observer(function Game({
                     </span>
                   )}
                 </div>
-                <div className="room-stats">
-                  {status === 'waiting' ? (
+                {status === 'waiting' && (
+                  <div className="room-stats">
                     <span>
                       <Users size={16} />
                       已加入 {players.length}
                       {roomDetails.capacity ? ' / ' + roomDetails.capacity : ''}
                     </span>
-                  ) : (
-                    <>
-                      <span className="alive">
-                        <Users size={16} />
-                        存活 <b>{players.length - dead}</b>
-                      </span>
-                      <span>
-                        <Skull size={15} />
-                        死亡 <b>{dead}</b>
-                      </span>
-                    </>
-                  )}
-                  <span className="phase" data-night={playing && night}>
-                    {playing &&
-                      (night ? <Moon size={16} /> : <Sun size={16} />)}
-                    {playing
-                      ? '第 ' + day + ' 天 · ' + (night ? '夜晚' : '白天')
-                      : status === 'waiting'
-                        ? '募集中'
-                        : '已结束'}
-                  </span>
-                  {playing && <Timer timer={timer} />}
-                </div>
+                    <span className="phase">募集中</span>
+                  </div>
+                )}
               </header>
               <Players
                 key={JSON.stringify([roomid, store.selfId])}
@@ -351,13 +331,34 @@ export const Game = observer(function Game({
               data-multiple={forms.length > 1}
             >
               <section className="conversation" ref={chat}>
-                <SpeakForm
-                  store={store}
-                  onSpeak={onSpeak}
-                  onWillChange={onWillChange}
-                  onRefuseRevival={onRefuseRevival}
-                  fixed={fixed}
-                />
+                <div className="composer panel" data-fixed={fixed}>
+                  {status !== 'waiting' && (
+                    <div className="room-stats">
+                      <span className="alive">
+                        <Users size={16} />
+                        存活 <b>{players.length - dead}</b>
+                      </span>
+                      <span>
+                        <Skull size={15} />
+                        死亡 <b>{dead}</b>
+                      </span>
+                      <span className="phase" data-night={playing && night}>
+                        {playing &&
+                          (night ? <Moon size={16} /> : <Sun size={16} />)}
+                        {playing
+                          ? '第 ' + day + ' 天 · ' + (night ? '夜晚' : '白天')
+                          : '已结束'}
+                      </span>
+                      {playing && <Timer timer={timer} />}
+                    </div>
+                  )}
+                  <SpeakForm
+                    store={store}
+                    onSpeak={onSpeak}
+                    onWillChange={onWillChange}
+                    onRefuseRevival={onRefuseRevival}
+                  />
+                </div>
                 <section className="panel timeline">
                   <header className="timeline-bar">
                     <h2>

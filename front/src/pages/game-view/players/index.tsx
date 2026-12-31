@@ -74,7 +74,7 @@ export const Players = observer(function Players(options: GuessOptions) {
                 aria-pressed={picked}
                 onClick={() => toggle(member)}
               >
-                <Avatar member={member} size={36} markDead={dead} />
+                <Avatar member={member} size={48} markDead={dead} />
               </button>
               <div className="player-copy">
                 <strong title={name}>

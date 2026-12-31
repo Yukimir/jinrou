@@ -1,4 +1,4 @@
-import { Names } from '../logs/comment';
+import { TargetPlayer } from './target-player';
 import { FormContentProps } from './defs';
 import { getFormData } from '../defs';
 import * as React from 'react';
@@ -42,7 +42,7 @@ export function makePoet2Form({ form, t }: FormContentProps<'Poet2'>) {
           {{
             name: (
               <b>
-                <Names text={data.target} />
+                <TargetPlayer name={data.target} size={18} />
               </b>
             ),
           }}

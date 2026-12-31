@@ -1,12 +1,12 @@
 import * as React from 'react';
 import { FormDesc, getFormData } from '../defs';
-import { Member } from '../players/directory';
 
 import { specialNamedTypes, specialContentTypes } from './types';
 import { makeGameMasterForm } from './gm';
 import { makeMerchantForm } from './merchant';
 import { makeWitchForm } from './witch';
-import { PlayerRef, TeammateTag, usePlayers } from '../players/focus';
+import { usePlayers } from '../players/focus';
+import { TargetPlayer } from './target-player';
 import { Crosshair, Vote } from 'lucide-react';
 import { FormContentProps } from './defs';
 import { makeWerewolfForm } from './werewolf';
@@ -39,29 +39,6 @@ function useFormLabel() {
     specialNamedTypes.includes(type)
       ? t('specialName.' + type)
       : t('normalName', { job: t('roles:jobname.' + type) });
-}
-
-function TargetPlayer({
-  member,
-  name,
-  shared = false,
-}: {
-  member: Member;
-  name: string;
-  shared?: boolean;
-}) {
-  return (
-    <PlayerRef
-      member={member}
-      className={'target-face' + (shared ? ' shared-player' : '')}
-      size={24}
-      numbered
-    >
-      <span>
-        <bdi>{name}</bdi> <TeammateTag member={member} />
-      </span>
-    </PlayerRef>
-  );
 }
 
 export function JobForms({ forms, onSubmit }: IPropJobForms) {
@@ -130,7 +107,7 @@ function SharedTargets({
   items: (Action & { key: string })[];
   onSubmit: IPropJobForms['onSubmit'];
 }) {
-  const { directory, active } = usePlayers();
+  const { directory } = usePlayers();
   const t = useI18n('game_client_form');
   const label = useFormLabel();
   const groupId = React.useId();
@@ -162,9 +139,9 @@ function SharedTargets({
           {items[0].form.options.map(({ value, name }) => {
             const member = directory.byId.get(value)!;
             return (
-              <tr key={value} data-focused={active === member}>
+              <tr key={value}>
                 <th scope="row">
-                  <TargetPlayer member={member} name={name} shared />
+                  <TargetPlayer value={value} name={name} />
                 </th>
                 {items.map(({ key, form, selection, choose }, i) => (
                   <td key={key} data-selected={selection === value}>
@@ -240,8 +217,7 @@ function Form({
   const { type, options = [], formType, objid } = form;
   const selected = options.find((option) => option.value === selection);
   const t = useI18n('game_client_form');
-  const { directory, active } = usePlayers();
-  const selectedPlayer = selected && directory.byId.get(selected.value);
+  const { directory } = usePlayers();
   const headingId = React.useId();
   const name = useFormLabel()(type);
   const makeOptions = () =>
@@ -254,26 +230,19 @@ function Form({
         {options.map(({ name, value }) => {
           const member = directory.byId.get(value);
           return (
-            <span
-              key={value}
-              className="target"
-              data-focused={!!member && active === member}
-            >
-              {member && <TargetPlayer member={member} name={name} />}
-              <label title={'选择 ' + name}>
-                {!member && <bdi>{name}</bdi>}
-                <input
-                  type="radio"
-                  aria-label={
-                    '选择 ' + name + (member?.teammate ? '（队友）' : '')
-                  }
-                  name="target"
-                  value={value}
-                  checked={selected?.value === value}
-                  onChange={() => choose(value)}
-                />
-              </label>
-            </span>
+            <label key={value} className="target" title={'选择 ' + name}>
+              <TargetPlayer value={value} name={name} />
+              <input
+                type="radio"
+                aria-label={
+                  '选择 ' + name + (member?.teammate ? '（队友）' : '')
+                }
+                name="target"
+                value={value}
+                checked={selected?.value === value}
+                onChange={() => choose(value)}
+              />
+            </label>
           );
         })}
       </span>
@@ -316,12 +285,11 @@ function Form({
         {!!options.length && (
           <output aria-live="polite">
             {selected ? (
-              <PlayerRef member={selectedPlayer} size={20} numbered>
-                <span>
-                  <bdi>{selected.name}</bdi>
-                  <TeammateTag member={selectedPlayer} />
-                </span>
-              </PlayerRef>
+              <TargetPlayer
+                name={selected.name}
+                value={selected.value}
+                size={20}
+              />
             ) : (
               <>可选 {options.length} 项</>
             )}

@@ -9,6 +9,7 @@ import {
 import { Check, LockKeyhole, Search, X } from 'lucide-react';
 import { RoleCategoryDefinition, Rule } from '../../../defs';
 import { useI18n } from '../../../i18n/react';
+import { loadRoleManual } from '../../../manual';
 import { Member } from './directory';
 import { useRoomPanel } from './use-room-panel';
 import { PlayerRef } from './focus';
@@ -28,6 +29,38 @@ interface Choice {
   id: string;
   name: string;
   group: string;
+}
+
+// The bundled manual is loaded once when the first editor opens.
+const roleDescriptions = new Map<string, string>();
+
+async function describeRole(id: string) {
+  const cached = roleDescriptions.get(id);
+  if (cached) return cached;
+  try {
+    const render = await loadRoleManual(id);
+    const template = document.createElement('template');
+    template.innerHTML = render();
+    const blocks = Array.from(template.content.children);
+    // Skip introductory trivia, but keep the introduction for passive roles
+    // without an ability section (e.g. Human and Disguised).
+    const ability = blocks.findIndex(
+      (el) => el.tagName === 'H2' && el.textContent === '特殊能力',
+    );
+    const text = blocks
+      .slice(Math.max(0, ability))
+      .map((el) => {
+        const line = el.textContent?.trim();
+        return el.tagName === 'P' ? line : '【' + line + '】';
+      })
+      .filter(Boolean)
+      .join('\n');
+    roleDescriptions.set(id, text);
+    return text;
+  } catch {
+    // A failed download should not prevent taking notes or retrying later.
+    return '职业说明暂时无法加载';
+  }
 }
 
 function readNotes(key: string): Notes {
@@ -149,6 +182,24 @@ export function GuessEditor({
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const [descriptions, setDescriptions] = useState<Map<string, string>>();
+  useEffect(() => {
+    let closed = false;
+    Promise.all(
+      choices.map(async ({ id }) => [id, await describeRole(id)] as const),
+    ).then((entries) => {
+      if (!closed) setDescriptions(new Map(entries));
+    });
+    return () => {
+      closed = true;
+    };
+  }, [choices]);
+  function roleTitle(id: string) {
+    const team = t('teamName.' + roleTeam(id));
+    return [labels.get(id) + ' · ' + team, descriptions?.get(id)]
+      .filter(Boolean)
+      .join('\n');
+  }
   const term = query.trim().toLowerCase();
   const visible = choices.filter(
     (c) =>
@@ -235,7 +286,7 @@ export function GuessEditor({
             type="button"
             key={c.id}
             data-faction={roleTeam(c.id)}
-            title={t('teamName.' + roleTeam(c.id))}
+            title={roleTitle(c.id)}
             aria-pressed={selected.includes(c.id)}
             onClick={() => toggle(c.id)}
           >
@@ -251,7 +302,7 @@ export function GuessEditor({
             key={id}
             data-faction={roleTeam(id)}
             type="button"
-            title={'移除 ' + labels.get(id)}
+            title={roleTitle(id) + '\n\n点击移除'}
             onClick={() => toggle(id)}
           >
             {labels.get(id)}

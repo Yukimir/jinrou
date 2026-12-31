@@ -22,7 +22,6 @@ interface Props {
   onSpeak(query: SpeakQuery): void;
   onWillChange(value: string): void;
   onRefuseRevival(): void;
-  fixed: boolean;
 }
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -31,7 +30,6 @@ export const SpeakForm = observer(function SpeakForm({
   onSpeak,
   onWillChange,
   onRefuseRevival,
-  fixed,
 }: Props) {
   const t = useI18n('game_client');
   const { speakState, roleInfo, gameInfo, players } = store;
@@ -231,7 +229,7 @@ export const SpeakForm = observer(function SpeakForm({
     },
   };
   return (
-    <div className="composer panel" data-fixed={fixed}>
+    <>
       <form onSubmit={submit}>
         <div className="compose-line">
           <div className="write-area">
@@ -379,6 +377,6 @@ export const SpeakForm = observer(function SpeakForm({
           <button type="submit">{t('speak.will.save')}</button>
         </form>
       )}
-    </div>
+    </>
   );
 });

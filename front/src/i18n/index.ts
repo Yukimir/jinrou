@@ -133,12 +133,13 @@ function loadLanguageBundle(
 }
 
 /**
- * Dynamically load system language bundle.
+ * i18next already requests the initial namespaces. Nested webpack prefetch
+ * also creates an uncaught rejection for each import of a failed chunk,
+ * even when the caller handles the error (e.g. offline role descriptions).
  */
 function loadSystemLanguageBundle(ns: string): Promise<{ default: unknown }> {
   return import(
     /*
-    webpackPrefetch: true,
     webpackChunkName: "language-data-[request]"
   */ `../../../language/${EXTERNAL_SYSTEM_LANGUAGE}/${ns}.yaml`
   );

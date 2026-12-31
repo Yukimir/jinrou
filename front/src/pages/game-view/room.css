@@ -149,6 +149,9 @@ body[data-phase='night'] #site-header {
 .game-room .room-stats {
   gap: 18px;
 }
+.game-room .composer .room-stats {
+  margin-bottom: 8px;
+}
 .game-room .room-stats .alive {
   color: var(--green);
 }
@@ -169,6 +172,7 @@ body[data-phase='night'] #site-header {
   color: var(--accent);
 }
 .game-room .phase-timer {
+  margin-left: auto;
   gap: 6px;
   color: var(--secondary);
   font-size: 13px;
@@ -228,9 +232,9 @@ body[data-phase='night'] #site-header {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   position: relative;
-  padding: 6px 32px 6px 7px;
+  padding: 4px 32px 4px 5px;
   min-height: 56px;
   background: var(--surface);
   border-radius: 9px;
@@ -313,7 +317,6 @@ body[data-phase='night'] #site-header {
   border: 1px solid var(--surface);
 }
 .game-room .player-box button,
-.game-room .target-face,
 .game-room .player-ref {
   border: 0;
   background: transparent;
@@ -541,21 +544,24 @@ button.player-job:hover .role-base {
   background: var(--rose-bg);
 }
 .game-room .room-sidebar .job-info {
-  background: linear-gradient(110deg, var(--surface) 56%, var(--tint));
+  background: linear-gradient(
+    110deg,
+    var(--surface) 30%,
+    var(--identity-tint, var(--tint))
+  );
 }
-/* Keep the reading area and outline neutral. Only the far end of the
-   existing gradient and the team badge use the visible faction. */
+/* Follow the rounded corners without changing the card's height. */
+.game-room .job-info[data-faction] {
+  box-shadow:
+    inset 0 3px var(--faction, transparent),
+    var(--shadow);
+}
 @supports (color: color-mix(in srgb, red, white)) {
   .game-room .job-info[data-faction] {
     --identity-tint: color-mix(
       in srgb,
       var(--faction, var(--primary)) 17%,
       var(--surface)
-    );
-    background: linear-gradient(
-      110deg,
-      var(--surface) 56%,
-      var(--identity-tint)
     );
   }
   body[data-phase='night'] .job-info[data-faction] {
@@ -710,8 +716,14 @@ button.player-job:hover .role-base {
   border: 1px solid var(--line);
   border-radius: 7px;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   min-width: 0;
+  gap: 7px;
+  padding: 6px 7px 6px 6px;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   color: var(--ink);
   background: var(--soft);
 }
@@ -724,41 +736,18 @@ button.player-job:hover .role-base {
   color: var(--accent);
 }
 .game-room .target-face {
-  padding: 6px 4px 6px 6px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  vertical-align: middle;
   min-width: 0;
+  max-width: 100%;
   gap: 4px;
-  font-size: 12px;
   line-height: 1.35;
   font-weight: 550;
   overflow-wrap: anywhere;
 }
 .game-room .target-face > span:not(.avatar) {
   min-width: 0;
-}
-.game-room .target .target-face + label {
-  min-width: 28px;
-  padding-right: 7px;
-}
-.game-room .target-face:hover .avatar,
-.target[data-focused='true'] .avatar {
-  box-shadow: 0 0 0 2px var(--focus);
-}
-.game-room .target label {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-  padding: 5px 6px 5px 2px;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 550;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.game-room .target label:first-child {
-  padding-left: 9px;
 }
 .target-face small,
 .byline small,
@@ -1635,10 +1624,8 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     margin-top: 6px;
     padding: 2px;
   }
-  .game-room [data-multiple='true'] .target-face {
+  .game-room [data-multiple='true'] .target {
     padding-block: 4px;
-  }
-  .game-room [data-multiple='true'] .target :is(label, .target-face) {
     font-size: 12.5px;
   }
 }
@@ -1730,15 +1717,6 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     gap: 5px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .game-room .player-box {
-    padding: 5px 32px 5px 5px;
-    gap: 6px;
-    min-height: 47px;
-  }
-  .game-room .roster-face .avatar {
-    width: 33px !important;
-    height: 33px !important;
-  }
   .game-room .player-copy strong {
     font-size: 12px;
   }
@@ -1790,15 +1768,13 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     gap: 5px;
     margin-top: 7px;
   }
-  .game-room .target label {
+  .game-room .target {
     font-size: 12px;
+    padding: 8px 5px;
   }
   .game-room .target input {
     width: 15px;
     height: 15px;
-  }
-  .game-room .target-face {
-    padding: 8px 5px;
   }
   .game-room .composer {
     padding: 9px;
@@ -1923,7 +1899,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     background: var(--surface);
     border-top: 1px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom);
-    z-index: 4;
+    z-index: 7;
   }
   .game-room .room-jumps .clear-focus {
     flex: 1.35;
@@ -1943,7 +1919,19 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     color: var(--accent);
   }
 }
+@media (max-width: 390px) {
+  .game-room .composer .room-stats {
+    column-gap: 5px;
+  }
+  .game-room .composer .room-stats > span:not(.phase) svg {
+    display: none;
+  }
+  .game-room .composer .room-stats .phase {
+    margin-left: auto;
+  }
+}
 @media (max-width: 360px) {
+  .game-room .composer .room-stats svg,
   .game-room .timeline-bar h2 svg {
     display: none;
   }
@@ -2020,20 +2008,11 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
 .game-room .shared-actions thead small[data-required='true'] {
   color: var(--rose);
 }
-.game-room .shared-actions tbody th .shared-player {
-  display: flex;
-  overflow-wrap: anywhere;
-  align-items: center;
-  gap: 5px;
-  font-weight: 550;
-}
 .game-room .shared-actions .target-face {
+  gap: 5px;
   padding: 3px 1px 3px 5px;
 }
-.game-room .shared-actions .target-face[aria-pressed='true'] .avatar {
-  box-shadow: 0 0 0 2px var(--focus);
-}
-.game-room .shared-actions tbody tr:is(:hover, [data-focused='true']) {
+.game-room .shared-actions tbody tr:hover {
   background: var(--soft);
 }
 .game-room .shared-actions td[data-selected='true'] {
@@ -2075,10 +2054,8 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     font-size: 10px;
     white-space: normal;
   }
-  .game-room .shared-actions tbody th .shared-player {
-    gap: 3px;
-  }
   .game-room .shared-actions .target-face {
+    gap: 3px;
     padding-left: 0;
   }
 }
@@ -2300,15 +2277,13 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
 }
 /* The grid adds columns as the window grows. Size the optional caption
    against the space left after the portrait and the seat number. */
-@media (min-width: 1151px) {
-  .game-room .roster[data-revealed='false'] .player-copy {
-    flex: 1;
-    container: player-text / inline-size;
-  }
-  .game-room .guess-toggle:has(.guess-label) {
-    padding-inline: 1px;
-    gap: 2px;
-  }
+.game-room .roster[data-revealed='false'] .player-copy {
+  flex: 1;
+  container: player-text / inline-size;
+}
+.game-room .guess-toggle:has(.guess-label) {
+  padding-inline: 0;
+  gap: 2px;
 }
 @container player-text (max-width: 122px) {
   .game-room .player-details:has(.profile-link) .guess-label {
@@ -2316,7 +2291,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   }
 }
 @container player-text (max-width: 110px) {
-  .game-room .player-details:has(.profile-link):has(.me-tag, .teammate-tag) {
+  .game-room .player-details {
     column-gap: 2px;
   }
   .game-room .player-details .teammate-tag {
@@ -2326,8 +2301,14 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
     gap: 3px;
   }
 }
-@container player-text (max-width: 105px) {
+@container player-text (max-width: 98px) {
   .game-room .player-box .guess-label {
+    display: none;
+  }
+  .game-room
+    .player-details:has(.profile-link):has(.me-tag, .teammate-tag)
+    .life
+    i {
     display: none;
   }
 }
