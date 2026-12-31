@@ -1,5 +1,11 @@
-import { useRef, useEffect } from 'react';
-import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useRef, useEffect, useState } from 'react';
+import {
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  ArrowRight,
+} from 'lucide-react';
 import { observer } from 'mobx-react-lite';
 import { I18nProvider, i18n } from '../../i18n';
 import { RoomListStore } from './store';
@@ -17,6 +23,19 @@ export const RoomList = observer(
     const heading = useRef<HTMLHeadingElement>(null);
     const t = i18n.getFixedT(i18n.language, 'rooms_client');
     const { rooms, page, mode, state } = store;
+    const [search, setSearch] = useState('');
+    const jump = useRef<HTMLAnchorElement>(null);
+    const term = search.trim().toLowerCase();
+    const number = /^[#＃]?(\d{1,12})$/.exec(term)?.[1];
+    const filtered = !term
+      ? rooms
+      : rooms.filter((room) =>
+          number
+            ? room.id === Number(number)
+            : [room.name, room.themeFullName, room.comment].some((text) =>
+                text?.toLowerCase().includes(term),
+              ),
+        );
     useEffect(() => {
       const node = heading.current;
       if (node && node.getBoundingClientRect().top < 0) node.scrollIntoView();
@@ -65,18 +84,50 @@ export const RoomList = observer(
                 </div>
               )}
             </nav>
-            {state !== 'loaded' || !rooms.length ? (
-              <p className="directory-message" role="status">
-                {t(
-                  state === 'loading'
-                    ? 'loading'
-                    : state === 'error'
-                      ? 'loadFailed'
-                      : 'noRoom',
+            {mode === 'log' && (
+              <form
+                className="archive-find"
+                role="search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  jump.current?.click();
+                }}
+              >
+                <Search size={16} />
+                <input
+                  type="search"
+                  value={search}
+                  aria-label="本页筛选或按编号打开房间"
+                  placeholder="本页搜房间名、主题或简介，输入 #房间号直达"
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                {number ? (
+                  <a ref={jump} href={'/room/' + Number(number)}>
+                    打开 #{Number(number)} <ArrowRight size={14} />
+                  </a>
+                ) : (
+                  state === 'loaded' && (
+                    <span>
+                      {filtered.length} / {rooms.length}
+                    </span>
+                  )
                 )}
+              </form>
+            )}
+            {state !== 'loaded' || !filtered.length ? (
+              <p className="directory-message" role="status">
+                {state === 'loaded' && term
+                  ? '本页没有匹配的房间。'
+                  : t(
+                      state === 'loading'
+                        ? 'loading'
+                        : state === 'error'
+                          ? 'loadFailed'
+                          : 'noRoom',
+                    )}
               </p>
             ) : (
-              rooms.map((room) => (
+              filtered.map((room) => (
                 <Room key={room.id} room={room} listMode={mode} />
               ))
             )}

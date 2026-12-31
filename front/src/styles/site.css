@@ -352,6 +352,38 @@ body :where(.lucide) {
   padding: 4px 7px;
   font-size: 13px;
 }
+.archive-find {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 10px 18px;
+  padding: 7px 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.archive-find:focus-within {
+  border-color: var(--primary);
+}
+.archive-find input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  outline: 0;
+  border: 0;
+  padding: 2px;
+}
+.archive-find a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.archive-find span {
+  white-space: nowrap;
+}
 .directory-row {
   display: grid;
   grid-template-columns: 60px minmax(0, 1fr) minmax(190px, 20%) minmax(

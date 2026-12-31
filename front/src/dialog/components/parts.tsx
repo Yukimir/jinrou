@@ -99,22 +99,3 @@ export const FormInput = styled.input`
     color: #888888;
   }
 `;
-
-/**
- * Select for form in dialog.
- */
-export const FormSelect = styled.select`
-  background-color: white;
-  width: 240px;
-  padding: 0.4em;
-  border: 1px solid #cccccc;
-
-  &:focus {
-    border-color: #83f183;
-    outline-color: #83f183;
-  }
-  &:disabled {
-    background-color: #eeeeee;
-    color: #888888;
-  }
-`;

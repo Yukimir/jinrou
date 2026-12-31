@@ -242,8 +242,8 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
                 mode: "old"
                 page: Number query.page || 0
             }
-        when "/rooms/log"
-            # 終わった部屋
+        when "/rooms/log", "/logs"
+            # The old search endpoint is disabled. Both routes use published rooms.
             page "game-rooms", {
                 my: false
             },Index.game.rooms, {
@@ -285,9 +285,6 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
                 localStorage.removeItem "password"
                 updateNavigation? {user: null}
                 showUrl "/", {}, nohistory
-        when "/logs"
-            # ログ検索
-            sitePage "logs"
         when "/tutorial/game"
             # ゲーム画面のチュートリアル
             page "tutorial-game", null, Index.tutorial.game, null

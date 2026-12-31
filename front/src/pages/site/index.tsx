@@ -92,8 +92,7 @@ type Page =
   | ({ kind: 'manual' } & ComponentProps<typeof Manual>)
   | ({ kind: 'castlist' } & ComponentProps<typeof CastList>)
   | ({ kind: 'casting' } & ComponentProps<typeof Casting>)
-  | ({ kind: 'admin' } & ComponentProps<typeof Admin>)
-  | { kind: 'logs' };
+  | ({ kind: 'admin' } & ComponentProps<typeof Admin>);
 
 function Content(page: Page) {
   switch (page.kind) {
@@ -111,17 +110,6 @@ function Content(page: Page) {
       return <Manual {...page} />;
     case 'admin':
       return <Admin {...page} />;
-    // The original search endpoint is disabled. Keep the live archive accessible.
-    case 'logs':
-      return (
-        <section className="common-sheet">
-          <h1>历史检索</h1>
-          <p>历史检索暂未开放，可在已结束的房间中查看对局记录。</p>
-          <a className="primary-link" href="/rooms/log">
-            浏览已结束的房间
-          </a>
-        </section>
-      );
   }
 }
 
