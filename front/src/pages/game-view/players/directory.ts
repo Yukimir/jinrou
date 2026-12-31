@@ -1,3 +1,4 @@
+import { linkPattern } from '../../../common/linked-text';
 import type { PlayerInfo, RoleInfo, RolePeersInfo } from '../defs';
 
 export function cleanText(text: string) {
@@ -50,6 +51,7 @@ export class Directory {
   readonly byId = new Map<string, Member>();
   private readonly names = new Map<string, Member | null>();
   private readonly pattern: RegExp | null;
+  private readonly withLinks: RegExp | null;
 
   constructor(
     players: PlayerInfo[],
@@ -76,6 +78,12 @@ export class Directory {
     this.pattern = names.length
       ? new RegExp('([@＠]?)(' + names.map(escapePattern).join('|') + ')', 'g')
       : null;
+    // Scan the entire token first. A player can be named "兔#1" or "#7".
+    // Full @mentions win at the @ position. URLs and room links mask names
+    // inside them, so the links are still rendered by LinkedText.
+    this.withLinks = this.pattern
+      ? new RegExp(linkPattern.source + '|' + this.pattern.source, 'g')
+      : null;
   }
   named(name?: string) {
     return name ? this.names.get(cleanText(name)) || undefined : undefined;
@@ -93,15 +101,16 @@ export class Directory {
       (this.named(member.name) ? '' : '〔' + member.number + '〕')
     );
   }
-  split(text: string): TextPart[] {
+  split(text: string, links = false): TextPart[] {
     const parts: TextPart[] = [];
-    const pattern = this.pattern;
+    const pattern = links ? this.withLinks : this.pattern;
     if (!pattern) return [text];
     pattern.lastIndex = 0;
     let cursor = 0,
       match: RegExpExecArray | null;
     while ((match = pattern.exec(text))) {
       const [whole, at, name] = match;
+      if (!name) continue;
       let member = this.named(name);
       if (at) {
         const seat = /^〔(\d+)〕/.exec(text.slice(pattern.lastIndex));

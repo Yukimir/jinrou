@@ -104,7 +104,7 @@ export interface VoteResultLog extends LogBase {
   voteresult: Array<{
     id: string;
     name: string;
-    voteto: string;
+    voteto?: string;
   }>;
   /**
    * Dictionary of all voting.
@@ -168,16 +168,6 @@ export type Log =
   | ProbabilityTableLog
   | VoteResultLog
   | PoemLog;
-
-/**
- * Maximum number of rows in one `display: grid` container.
- * Currently, Google Chrome limits the number of rows to 1000.
- * cf. https://github.com/rachelandrew/gridbugs/issues/28
- *
- * As one log occupies two rows in phone UI, the limit is set to the half of the Chrome limit.
- * @package
- */
-export const maxLogsInGrid = 500;
 
 /**
  * type of logs in which autolink is enabled.

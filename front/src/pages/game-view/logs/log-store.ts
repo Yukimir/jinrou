@@ -1,5 +1,9 @@
-import { observable, action, computed } from 'mobx';
+import { makeObservable, observable, action, computed } from 'mobx';
 import { Log, LogVisibility } from '../defs';
+import game from '../../../../../language/ja/game.yaml';
+
+const [excludedPrefix, excludedSuffix] =
+  game.system.gamestart.excluded.split('{{jobnames}}');
 
 /**
  * Log with additional information
@@ -27,6 +31,10 @@ export interface LogChunk {
  * Store of logs.
  */
 export class LogStore {
+  constructor() {
+    makeObservable(this);
+  }
+
   @observable
   public chunks: LogChunk[] = [
     {
@@ -39,6 +47,8 @@ export class LogStore {
    */
   @observable
   public loaded: boolean = false;
+  // Older replays may only have the public start-of-game announcement.
+  @observable.ref public excludedRoleNames: string[] = [];
   /**
    * Current day of log.
    */
@@ -61,13 +71,30 @@ export class LogStore {
    */
   @action
   public addLog(log: Log): void {
+    if (
+      log.mode === 'system' &&
+      !log.name &&
+      log.comment?.startsWith(excludedPrefix) &&
+      log.comment.endsWith(excludedSuffix)
+    ) {
+      this.excludedRoleNames = log.comment
+        .slice(
+          excludedPrefix.length,
+          log.comment.length - excludedSuffix.length,
+        )
+        .split(/[,，、]/)
+        .map((name) => name.trim())
+        .filter(Boolean);
+    }
     // If log is a nextturn log, update current day.
     if (log.mode === 'nextturn' && !log.finished && !log.night) {
-      this.currentDay = log.day;
-      this.chunks.push({
-        day: this.currentDay,
-        logs: [],
-      });
+      if (this.currentDay !== log.day) {
+        this.currentDay = log.day;
+        this.chunks.push({
+          day: this.currentDay,
+          logs: [],
+        });
+      }
     }
     // current chunk of logs.
     const chunk: LogChunk = this.chunks[this.chunks.length - 1];
@@ -86,6 +113,8 @@ export class LogStore {
    */
   @action
   public reset(): void {
+    this.currentDay = 1;
+    this.excludedRoleNames = [];
     this.chunks = [
       {
         day: 1,
