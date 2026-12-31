@@ -17,6 +17,8 @@ export interface GameInfo {
    * Whether it is night.
    */
   night: boolean;
+  /** Hunters are temporarily alive while choosing a target. */
+  phase?: string;
   /**
    * Whether game is finished.
    */
@@ -98,6 +100,8 @@ export interface PlayerInfo {
    * Null indicates that game is not finished yet.
    */
   winner: boolean | null;
+  /** Server-resolved team of a winner after the game ends. */
+  winnerTeam?: string;
   /**
    * Displayed jobname.
    */

@@ -23,6 +23,9 @@ export interface IPropJobForms {
   forms: FormDesc[];
   onSubmit: (query: Record<string, string>) => void;
 }
+export function isShot(form: FormDesc) {
+  return form.type === 'Hunter' || form.type === 'MadHunter';
+}
 
 // A form can move as other actions are submitted. Never use its list index
 // as the identity of a selection or draft. A new attack needs a new target.
@@ -215,6 +218,7 @@ function Form({
   choose,
 }: Action & { onSubmit: IPropJobForms['onSubmit'] }) {
   const { type, options = [], formType, objid } = form;
+  const shooting = isShot(form);
   const selected = options.find((option) => option.value === selection);
   const t = useI18n('game_client_form');
   const { directory } = usePlayers();
@@ -251,6 +255,7 @@ function Form({
   const lastCommand = React.useRef('');
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (shooting && !selected) return;
     const query: Record<string, string> = {};
     new FormData(event.currentTarget).forEach((value, key) => {
       if (typeof value === 'string') query[key] = value;
@@ -295,7 +300,11 @@ function Form({
             )}
           </output>
         )}
-        {buttons}
+        {shooting ? (
+          <input type="submit" disabled={!selected} value="确认开枪" />
+        ) : (
+          buttons
+        )}
       </div>
     </form>
   );

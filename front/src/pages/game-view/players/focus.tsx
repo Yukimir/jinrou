@@ -61,6 +61,7 @@ export function PlayerRef({
   size = 18,
   numbered = false,
   avatarOnly = false,
+  markDead = false,
   className = '',
 }: {
   member?: Member;
@@ -69,6 +70,7 @@ export function PlayerRef({
   size?: number;
   numbered?: boolean;
   avatarOnly?: boolean;
+  markDead?: boolean;
   className?: string;
 }) {
   const { active, toggle } = usePlayers();
@@ -90,7 +92,7 @@ export function PlayerRef({
         toggle(member);
       }}
     >
-      <Avatar member={member} size={size} />
+      <Avatar member={member} size={size} markDead={markDead} />
       {numbered && <small>#{member.number}</small>}
       {mention && '@'}
       {!avatarOnly &&

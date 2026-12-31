@@ -678,6 +678,9 @@ class Game
                     r.option=""
                     r.originalJobname=x.originalJobname
                     r.winner=x.winner
+                    # 仅终局胜者显示最终阵营，包含复合职业和换阵营的情况。
+                    if @finished && x.winner
+                        r.winnerTeam = x.getTeam() || "Others"
                 if obj?.gm || not (@rule?.blind=="complete" || (@rule?.blind=="yes" && !@finished))
                     # 公開してもよい
                     r.realid=x.realid
@@ -1547,7 +1550,7 @@ class Game
                     player.deadsunrise this
 
             # sunrise後の死体処理
-            @bury "other"
+            @bury "other", {kind:"dawn"}
             return if @judge()
 
             for player in @players
@@ -1885,7 +1888,7 @@ class Game
     #   "punish": 処刑後（ターンが変わる前）
     #   "night": 夜になったタイミング
     #   "other":その他(ターン変わり時の能力で死んだやつなど）
-    bury:(type)->
+    bury:(type, scene)->
         # 瞳狼が生存しているフラグ
         eyes_flag = @players.some (x)-> !x.dead && x.isJobType("EyesWolf")
 
@@ -1935,6 +1938,10 @@ class Game
             else
                 @heavenview=false
         deads=shuffle deads # 順番バラバラ
+        if deads.length && !@settlement?
+            @beginSettlement scene?.kind ? (if type == "day" then "dawn" else "death")
+            if scene?.shooters? && deads.some((d)-> d.found == "hunter")
+                @settlement.shooters = scene.shooters
         deads.forEach (obj)=>
             x = obj.pl
             situation=switch obj.found
@@ -2084,7 +2091,23 @@ class Game
                 splashlog @id,this,log
         # 蘇生のログも表示
         @showReviveLogs()
+        @finishSettlement()
         return deads.length
+
+    # 结算编号只在实时消息中使用。房间广播只含公开的阶段信息，
+    # 死因、遗言和票表都由原有的日志可见性判断分发。
+    beginSettlement:(kind)->
+        @settlementNumber = (@settlementNumber ? 0) + 1
+        @settlement =
+            id: "#{Date.now()}-#{@settlementNumber}"
+            roomid: @id
+            day: @day
+            kind: kind
+    finishSettlement:->
+        return unless @settlement?
+        result = @settlement
+        @settlement = null
+        @ss.publish.channel "room#{@id}", "settlement", result
     # 蘇生ログを表示
     showReviveLogs:->
         for n in @revive_log
@@ -2109,8 +2132,12 @@ class Game
     execute:->
         return "failure" unless @votingbox.isVoteAllFinished()
         [mode,players,tos,table]=@votingbox.check()
+        @votingbox.round++
+        result = @beginSettlement mode
+        result.round = @votingbox.round
         if mode=="novote"
             # 誰も投票していない・・・
+            @finishSettlement()
             @revote_num=Infinity
             if @judge()
                 return "continue"
@@ -2126,10 +2153,13 @@ class Game
 
         if mode=="runoff"
             # 再投票になった
+            @finishSettlement()
             @dorevote "runoff"
             return "continue"
         else if mode=="revote"
             # 再投票になった
+            result.kind = "limit" if @revote_num >= 3
+            @finishSettlement()
             @dorevote "revote"
             return "continue"
         else if mode=="none"
@@ -2164,6 +2194,7 @@ class Game
             @votingbox.remains--
             if @votingbox.remains>0
                 # もっと殺したい!!!!!!!!!
+                result.more = @votingbox.remains
                 @bury "other"
                 return "continue" if @rule.hunter_lastattack == "no" && @judge()
 
@@ -2285,8 +2316,11 @@ class Game
         for pl in @players
             hunters.push (pl.accessByJobTypeAll "Hunter")..., (pl.accessByJobTypeAll "MadHunter")...
         diers = []
+        # 与 hunterPrepare 一致，只发举枪名单。多人齐射时不能公开各自的目标。
+        shooters = new Map()
         for pl in hunters
             if pl.flag == "hunting"
+                shooters.set pl.id, pl.name
                 pl.setFlag null
                 plpl = @getPlayer pl.id
                 plpl?.setDead true, ""
@@ -2313,7 +2347,7 @@ class Game
                 t.pl.die this, "hunter", t.from
 
 
-        @bury "other"
+        @bury "other", {shooters:Array.from(shooters.values())}
         return if @rule.hunter_lastattack == "no" && @judge()
         if @hunterCheck @nextScene
             return
@@ -2948,6 +2982,7 @@ class VotingBox
         @init()
     init:->
         # 投票箱を空にする
+        @round=0
         @remains=1  # 残り処刑人数
         @runoffmode=false   # 再投票中か
         @candidates=[]
@@ -5099,7 +5134,7 @@ class Prince extends Player
             log=
                 mode:"system"
                 comment: game.i18n.t "roles:Prince.cancel", {name: @name, jobname: @jobname}
-            splashlog game.id,game,log
+            splashlog game.id,game,log, {kind:"prince", name:@name}
             @addGamelog game,"princeCO"
             return true
         else
@@ -5909,6 +5944,9 @@ class Dictator extends Player
             return game.i18n.t "error.common.nonexistentPlayer"
         # pl.touched game,@id
         @setTarget playerid    # 処刑する人
+        result = game.beginSettlement "dictator"
+        result.actor = @name
+        result.target = pl.name
         log=
             mode:"system"
             comment: game.i18n.t "roles:Dictator.select", {name: @name, target: pl.name}
@@ -9916,7 +9954,7 @@ class AbsoluteWolf extends Werewolf
             mode:"hidden"
             to:-1
             comment: game.i18n.t "roles:AbsoluteWolf.protected", {name: @name, found: game.i18n.t "foundDetail.#{found}"}
-        splashlog game.id,game,log
+        splashlog game.id,game,log, (if found == "punish" then {kind:"resist", name:@name})
         return true
 
 class Oracle extends Player
@@ -10489,7 +10527,7 @@ class RemoteWorker extends Player
             log=
                 mode:"system"
                 comment: game.i18n.t "roles:RemoteWorker.cancel", {name: @name, jobname: @jobname}
-            splashlog game.id,game,log
+            splashlog game.id,game,log, {kind:"absent", name:@name}
             @addGamelog game,"remoteWorkerCO"
             return true
         else
@@ -12453,14 +12491,14 @@ class HolyProtected extends Complex
             mode:"skill"
             to:@id
             comment: game.i18n.t "roles:HolyProtected.guarded", {name: @name}
-        splashlog game.id,game,log
+        splashlog game.id,game,log, (if found == "punish" then {kind:"holy", name:@name})
         game.getPlayer(@cmplFlag).addGamelog game,"holyGJ",found,@id
         # show invisible detail
         log=
             mode:"hidden"
             to:-1
             comment: game.i18n.t "roles:Priest.protected", {name: @name, found: game.i18n.t "foundDetail.#{found}"}
-        splashlog game.id,game,log
+        splashlog game.id,game,log, (if found == "punish" then {kind:"holy", name:@name})
         if Found.isNormalWerewolfAttack found
             game.addGuardLog @id, AttackKind.werewolf, GuardReason.holy
 
@@ -12775,7 +12813,7 @@ class MikoProtected extends Complex
             mode:"hidden"
             to:-1
             comment: game.i18n.t "roles:Miko.protected", {name: @name, found: game.i18n.t "foundDetail.#{found}"}
-        splashlog game.id,game,log
+        splashlog game.id,game,log, (if found == "punish" then {kind:"holy", name:@name})
         # 襲撃失敗理由を保存
         if Found.isNormalWerewolfAttack found
             game.addGuardLog @id, AttackKind.werewolf, GuardReason.holy
@@ -13352,7 +13390,7 @@ class SacrificeProtected extends Complex
             mode:"hidden"
             to:-1
             comment: game.i18n.t "roles:Sacrifice.protected", {name: @name, found: game.i18n.t "foundDetail.#{found}"}
-        splashlog game.id,game,log
+        splashlog game.id,game,log, (if found == "punish" then {kind:"sacrifice", name:@name})
         # 襲撃失敗理由を保存（cover or holy...）
         if Found.isNormalWerewolfAttack found
             game.addGuardLog @id, AttackKind.werewolf, GuardReason.cover
@@ -15969,10 +16007,14 @@ module.exports.actions=(req,res,ss)->
 
 
 
-splashlog=(roomid,game,log)->
+splashlog=(roomid,game,log,spared)->
     log.time=Date.now() # 時間を付加
     #DBに追加
     game.logsaver.saveLog log
+    if game.settlement?
+        # 仅复制给实时分发，隐藏票表的替代消息不会继承任何结算数据。
+        log = Object.assign {}, log, {settlementId:game.settlement.id}
+        log.spared = spared if spared?
     #みんなに送信
     flash=(log)->
         # まず観戦者

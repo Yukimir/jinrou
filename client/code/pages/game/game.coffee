@@ -90,14 +90,16 @@ exports.start=(roomid)->
                                 resolve()
                 onJobQuery:(query)->
                     # Job query
-                    ss.rpc "game.game.job", roomid, query, (result)->
-                        if result?.error?
-                            dialog.showErrorDialog {
-                                modal: true
-                                message: String result.error
-                            }
-                        else
-                            getjobinfo result
+                    new Promise (resolve)->
+                        ss.rpc "game.game.job", roomid, query, (result)->
+                            if result?.error?
+                                dialog.showErrorDialog {
+                                    modal: true
+                                    message: String result.error
+                                }
+                            else
+                                getjobinfo result
+                            resolve()
                 onWillChange:(will)->
                     # User's will is updated
                     ss.rpc "game.game.will", roomid, will, (result)->
@@ -333,6 +335,7 @@ exports.start=(roomid)->
                         {
                             day: obj.game.day
                             night: obj.game.night
+                            phase: obj.game.phase
                             finished: obj.game.finished
                             status: if room.mode == "waiting"
                                 "waiting"
@@ -528,6 +531,9 @@ exports.start=(roomid)->
             if msg.roomid==roomid
                 # この部屋へのログ
                 getlog msg
+        socket_ids.push Index.socket.on "settlement","room#{roomid}",(msg)->
+            if current() && msg.roomid==roomid
+                game_view?.store.reports.finish msg
         # 職情報を教えてもらった!!!
         socket_ids.push Index.socket.on "getjob",null,(msg,channel)->
             if channel=="room#{roomid}" || channel.indexOf("room#{roomid}_")==0 || channel==Index.app.userid()
@@ -751,6 +757,7 @@ convertGamePlayerToPlayerInfo = (pl) ->
         dead: pl.dead
         icon: pl.icon || null
         winner: pl.winner
+        winnerTeam: pl.winnerTeam
         jobname: pl.jobname ? pl.originalJobname ? null
         jobHistory: pl.originalJobname ? null
         flags: if pl.norevive then ['norevive'] else []

@@ -16,7 +16,7 @@ declare module '*/view.yaml' {
 declare module '*/game.yaml' {
   const data: {
     found: Record<string, string>;
-    foundDetail: { situation: string };
+    foundDetail: { situation: string; poison: string; witch: string };
     system: {
       gamestart: { excluded: string };
       werewolf: { wolfcub: string; diseased: string };

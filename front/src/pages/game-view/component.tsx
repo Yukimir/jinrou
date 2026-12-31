@@ -49,13 +49,14 @@ import { GameStore } from './store';
 import { JobInfo } from './job-info';
 import { SpeakForm } from './speak-form';
 import { LogVisibilityControl } from './speak-form/log-visibility';
-import { JobForms } from './job-forms';
+import { JobForms, isShot } from './job-forms';
 import { Logs } from './logs';
 import { ShowRule } from './rule';
 
 import { Players } from './players';
 import { RoomControls } from './room-controls';
 import { GameFooter } from './footer';
+import { SettlementDialog } from './settlement';
 
 type TeamColors = Record<string, string | undefined>;
 
@@ -104,7 +105,7 @@ interface IPropGame {
   /**
    * Handle a job query event.
    */
-  onJobQuery: (query: Record<string, string>) => void;
+  onJobQuery: (query: Record<string, string>) => void | Promise<void>;
   /**
    * Handle a will update event.
    */
@@ -176,6 +177,9 @@ export const Game = observer(function Game({
   const dead = players.filter((p) => p.dead).length;
   const sideOpen = playing || !!roleInfo || (rule && ruleOpen);
   const forms = playing ? (roleInfo?.forms ?? []) : [];
+  const hunting = gameInfo.phase === 'hunter';
+  const actions = hunting ? forms.filter(isShot) : [];
+  const sidebarForms = hunting ? forms.filter((form) => !isShot(form)) : forms;
   const chemical = rule?.rules.get('chemical') === 'on';
   const fixed = user.speakFormPosition === 'fixed';
   const phoneSize = {
@@ -308,6 +312,7 @@ export const Game = observer(function Game({
               </header>
               <Players
                 key={JSON.stringify([roomid, store.selfId])}
+                status={status}
                 roomid={roomid}
                 selfId={store.selfId || undefined}
                 categories={categories}
@@ -329,7 +334,7 @@ export const Game = observer(function Game({
             <div
               className="room-workspace"
               data-side={!!sideOpen}
-              data-multiple={forms.length > 1}
+              data-multiple={sidebarForms.length > 1}
             >
               <section className="conversation" ref={chat}>
                 <div className="composer panel" data-fixed={fixed}>
@@ -345,9 +350,18 @@ export const Game = observer(function Game({
                       </span>
                       <span className="phase" data-night={playing && night}>
                         {playing &&
-                          (night ? <Moon size={16} /> : <Sun size={16} />)}
+                          (hunting ? (
+                            <Crosshair size={16} />
+                          ) : night ? (
+                            <Moon size={16} />
+                          ) : (
+                            <Sun size={16} />
+                          ))}
                         {playing
-                          ? '第 ' + day + ' 天 · ' + (night ? '夜晚' : '白天')
+                          ? '第 ' +
+                            day +
+                            ' 天 · ' +
+                            (hunting ? '猎枪行动' : night ? '夜晚' : '白天')
                           : '已结束'}
                       </span>
                       {playing && (
@@ -447,10 +461,10 @@ export const Game = observer(function Game({
                     </section>
                   )}
                   {(roleInfo || playing) && <JobInfo roleInfo={roleInfo} />}
-                  {forms.length > 0 && (
+                  {sidebarForms.length > 0 && (
                     <JobForms
                       key={day + String(night)}
-                      forms={forms}
+                      forms={sidebarForms}
                       onSubmit={onJobQuery}
                     />
                   )}
@@ -487,6 +501,13 @@ export const Game = observer(function Game({
                 </button>
               )}
             </nav>
+            <SettlementDialog
+              reports={store.reports}
+              game={gameInfo}
+              timer={timer}
+              actions={actions}
+              onSubmit={onJobQuery}
+            />
           </main>
         </PlayerContext.Provider>
       </I18nProvider>

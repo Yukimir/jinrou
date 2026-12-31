@@ -5,8 +5,12 @@ import { useI18n } from '../../../i18n/react';
 import { Avatar, TeammateTag, usePlayers } from './focus';
 import { observer } from 'mobx-react-lite';
 import { GuessEditor, GuessOptions, useGuesses } from './guesses';
+import type { GameInfo } from '../defs';
 
-export const Players = observer(function Players(options: GuessOptions) {
+export const Players = observer(function Players({
+  status,
+  ...options
+}: GuessOptions & { status: GameInfo['status'] }) {
   const { selfId } = options;
   const { directory, active, toggle } = usePlayers();
   const t = useI18n('game_client');
@@ -29,6 +33,8 @@ export const Players = observer(function Players(options: GuessOptions) {
           const picked = active === member;
           const { dead, winner, jobname, flags, anonymous, id, realid } =
             player;
+          const result = status === 'finished' ? winner : null;
+          const faction = result ? player.winnerTeam || 'Others' : undefined;
           const title =
             (picked ? '取消聚焦 ' : '聚焦 ') + '#' + number + ' ' + name;
           const notes = guesses
@@ -66,6 +72,9 @@ export const Players = observer(function Players(options: GuessOptions) {
               data-active={picked}
               data-dead={dead}
               data-teammate={member.teammate}
+              data-ready={status === 'waiting' && flags.includes('ready')}
+              data-result={result == null ? undefined : result ? 'won' : 'lost'}
+              data-faction={faction}
             >
               <button
                 className="roster-face"
@@ -78,10 +87,12 @@ export const Players = observer(function Players(options: GuessOptions) {
               </button>
               <div className="player-copy">
                 <strong title={name}>
-                  <PlayerName name={name} onClick={() => toggle(member)} />
+                  <button type="button" onClick={() => toggle(member)}>
+                    {id === selfId && <span className="me-tag">我</span>}
+                    <bdi>{name}</bdi>
+                  </button>
                 </strong>
                 <div className="player-details">
-                  {id === selfId && <span className="me-tag">我</span>}
                   <TeammateTag member={member} />
                   {!anonymous && (
                     <a
@@ -106,19 +117,30 @@ export const Players = observer(function Players(options: GuessOptions) {
                   )}
 
                   {flags.map((flag) => (
-                    <span key={flag}>{t('playerbox.flags.' + flag)}</span>
+                    <span
+                      key={flag}
+                      className={flag === 'ready' ? 'ready-tag' : undefined}
+                    >
+                      {t('playerbox.flags.' + flag)}
+                    </span>
                   ))}
-                  {winner != null && (
-                    <span className={winner ? 'won' : 'lost'}>
-                      {t(winner ? 'playerbox.win' : 'playerbox.lose')}
+                  {result != null && (
+                    <span
+                      className={result ? 'won' : 'lost'}
+                      title={faction && t('roles:teamName.' + faction)}
+                    >
+                      {t(result ? 'playerbox.win' : 'playerbox.lose')}
                     </span>
                   )}
-                  {!jobname && !flags.length && winner == null && (
-                    <span className="life">
-                      <i />
-                      {dead ? '死亡' : '存活'}
-                    </span>
-                  )}
+                  {status !== 'waiting' &&
+                    !jobname &&
+                    !flags.length &&
+                    winner == null && (
+                      <span className="life">
+                        <i />
+                        {dead ? '死亡' : '存活'}
+                      </span>
+                    )}
                   {guess}
                 </div>
               </div>
@@ -155,10 +177,3 @@ export const Players = observer(function Players(options: GuessOptions) {
     </>
   );
 });
-function PlayerName({ name, onClick }: { name: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick}>
-      <bdi>{name}</bdi>
-    </button>
-  );
-}

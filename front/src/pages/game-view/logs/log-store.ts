@@ -70,7 +70,7 @@ export class LogStore {
    * Add a log to the store.
    */
   @action
-  public addLog(log: Log): void {
+  public addLog(log: Log): StoredLog {
     if (
       log.mode === 'system' &&
       !log.name &&
@@ -107,6 +107,7 @@ export class LogStore {
       day: this.currentDay,
     };
     chunk.logs.push(stored);
+    return stored;
   }
   /**
    * Reset logs.

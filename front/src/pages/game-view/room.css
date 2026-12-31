@@ -308,7 +308,7 @@ body[data-phase='night'] .game-room .action-status {
   color: var(--secondary);
   box-shadow: none;
 }
-.game-room .player-box[data-dead='true'] .player-copy strong {
+.game-room .player-box[data-dead='true'] .player-copy strong bdi {
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
@@ -320,6 +320,21 @@ body[data-phase='night'] .game-room .action-status {
   background: var(--green-bg);
   border-color: var(--green);
   box-shadow: inset 3px 0 var(--green);
+}
+.game-room .player-box[data-ready='true'] {
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.game-room .player-box[data-result='won'] {
+  --faction-tint: 24%;
+}
+.game-room .player-box[data-result='lost'] {
+  background: #e6e9ed;
+  border-color: #cdd3da;
+}
+.game-room .player-box[data-result] {
+  color: var(--ink);
+  box-shadow: var(--shadow);
 }
 .game-room .teammate-tag {
   display: inline-block;
@@ -339,8 +354,10 @@ body[data-phase='night'] .game-room .action-status {
   margin-left: 4px;
 }
 .game-room .player-box[data-active='true'] {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 1px var(--focus);
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.game-room .player-box[data-active='true']:not([data-result]) {
   background: var(--tint);
   color: var(--accent);
 }
@@ -402,6 +419,7 @@ body[data-phase='night'] .game-room .action-status {
   color: inherit;
 }
 .game-room .player-copy strong :is(a, button) {
+  min-width: 0;
   text-wrap: balance;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -511,17 +529,28 @@ button.player-job:hover .role-base {
   font-size: 12px;
   white-space: nowrap;
 }
-.player-details .me-tag {
-  color: var(--accent);
-  background: var(--tint);
+.player-copy .me-tag {
+  display: inline-block;
+  vertical-align: 1px;
+  margin-right: 4px;
+  color: var(--primary-ink);
+  background: var(--primary);
   border-radius: 4px;
-  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 1px 4px;
+}
+.player-details .ready-tag {
+  color: var(--green);
+  font-weight: 650;
 }
 .player-details .won {
-  color: var(--green);
+  color: color-mix(in srgb, var(--faction) 56%, var(--ink));
+  font-weight: 700;
 }
 .player-details .lost {
-  color: var(--rose);
+  color: var(--muted);
+  font-weight: 650;
 }
 .game-room .life {
   display: inline-flex;
@@ -2329,7 +2358,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.game-room .player-details:has(.me-tag, .teammate-tag) .guess-label {
+.game-room .player-details:has(.teammate-tag) .guess-label {
   display: none;
 }
 /* The grid adds columns as the window grows. Size the optional caption
@@ -2362,10 +2391,7 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   .game-room .player-box .guess-label {
     display: none;
   }
-  .game-room
-    .player-details:has(.profile-link):has(.me-tag, .teammate-tag)
-    .life
-    i {
+  .game-room .player-details:has(.profile-link):has(.teammate-tag) .life i {
     display: none;
   }
 }

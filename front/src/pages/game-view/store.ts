@@ -14,6 +14,7 @@ import {
   getSpeakKindPriority,
 } from './defs';
 import { LogStore } from './logs/log-store';
+import { Reports } from './settlement/reports';
 import { arrayShallowEqual } from '../../util/array-shallow-equal';
 import { sortBy } from '../../util/sort-by';
 
@@ -140,6 +141,7 @@ export class GameStore {
    * All logs.
    */
   public logs: LogStore = new LogStore();
+  public reports = new Reports();
 
   /**
    * Update current role information.
@@ -229,7 +231,8 @@ export class GameStore {
    */
   @action
   public addLog(log: Log): void {
-    this.logs.addLog(log);
+    const stored = this.logs.addLog(log);
+    if (stored.settlementId) this.reports.collect(stored.settlementId, stored);
   }
   /**
    * Reset current logs.
@@ -237,6 +240,7 @@ export class GameStore {
   @action
   public resetLogs(): void {
     this.logs.reset();
+    this.reports.clear();
   }
   /**
    * Add a player.

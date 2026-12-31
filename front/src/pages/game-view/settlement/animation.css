@@ -1,0 +1,456 @@
+.rising-sun {
+  animation: sunrise 1.45s cubic-bezier(0.2, 0.67, 0.2, 1) both;
+}
+.dawn-cloud {
+  animation: drift 4.6s ease-out;
+}
+.dawn-birds {
+  animation: flight 2.6s ease-out both;
+}
+.scale-arm {
+  transform-origin: 72px 35px;
+  animation: weigh 1.1s ease-out both;
+}
+.scale-sign {
+  transform-origin: 72px 88px;
+  animation: stamp 0.32s 0.54s both;
+}
+[data-effect='revote'] .scale-sign {
+  animation: turn-vote 0.7s 0.33s both;
+}
+[data-effect='runoff'] .scale-arm {
+  animation: weigh 0.74s 0.1s reverse;
+}
+.crosshairs,
+.impact,
+.shock-wave,
+.ward,
+.crown,
+.vial,
+.poison-eyes,
+.shutters,
+.memorial {
+  transform-origin: 72px 72px;
+}
+.crosshairs {
+  animation: sight 0.58s cubic-bezier(0.15, 0.9, 0.4, 1);
+}
+.impact {
+  animation: stamp 0.22s 0.58s both;
+}
+.shock-wave {
+  animation: wave 0.52s 0.55s both;
+}
+.vial {
+  animation: tip 0.9s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.toxin {
+  animation: bubble 1.2s 0.27s 3 both;
+}
+.poison-eyes {
+  animation: eyes 1.4s ease-in-out;
+}
+.crown {
+  animation: crown-in 1s cubic-bezier(0.23, 0.7, 0.2, 1) both;
+}
+.shutters {
+  animation: shut 0.45s 0.21s both;
+}
+.ward {
+  animation: ward 0.9s ease-out both;
+}
+[data-effect='resist'] .ward {
+  animation: stamp 0.35s 0.18s both;
+}
+[data-effect='sacrifice'] .ward {
+  animation: heart 1.1s ease-out;
+}
+.memorial {
+  animation: candle 2.7s ease-out;
+}
+.blade-trail {
+  opacity: 0;
+  animation: blade-light 0.32s 0.56s ease-out;
+}
+.game-room .settlement[data-duel='true'] {
+  animation:
+    unseal 0.24s ease-out,
+    hit-stop 0.36s 0.61s forwards;
+}
+@keyframes report-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes unseal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.965);
+  }
+}
+@keyframes person-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes count-up {
+  from {
+    transform: scaleX(0.04);
+  }
+}
+@keyframes auto-dismiss {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes seal-orbit {
+  from {
+    transform: rotate(-52deg);
+  }
+}
+@keyframes mote {
+  0% {
+    opacity: 0;
+    transform: translateY(38px) rotate(45deg);
+  }
+  37% {
+    opacity: 1;
+    transform: translateY(12px) rotate(135deg) scale(1.45);
+  }
+  100% {
+    opacity: 0.6;
+    transform: rotate(225deg);
+  }
+}
+@keyframes sunrise {
+  from {
+    transform: translateY(80px);
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateX(28px);
+  }
+}
+@keyframes flight {
+  from {
+    transform: translate(-65px, 35px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes weigh {
+  0% {
+    transform: rotate(-21deg);
+  }
+  40% {
+    transform: rotate(11deg);
+  }
+  70% {
+    transform: rotate(-5deg);
+  }
+  86% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes turn-vote {
+  from {
+    transform: rotate(-190deg) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes sight {
+  from {
+    transform: translate(-28px, 12px) scale(1.6) rotate(-37deg);
+    opacity: 0;
+  }
+  85% {
+    transform: scale(0.93);
+  }
+}
+@keyframes tip {
+  0% {
+    transform: translateY(-22px) rotate(-29deg);
+    opacity: 0;
+  }
+  48% {
+    transform: rotate(16deg);
+  }
+  68% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-11px);
+  }
+}
+@keyframes eyes {
+  0%,
+  40% {
+    transform: translateY(-24px) scaleY(0.02);
+    opacity: 0.1;
+  }
+  63% {
+    transform: scaleY(1.06);
+  }
+}
+@keyframes crown-in {
+  0% {
+    transform: translateY(-78px) rotate(-16deg);
+    opacity: 0;
+  }
+  46% {
+    transform: translateY(8px) rotate(4deg);
+  }
+  72% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes shut {
+  from {
+    transform: scaleX(0.05);
+  }
+  67% {
+    transform: scaleX(1.14);
+  }
+}
+@keyframes ward {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.04);
+  }
+  68% {
+    transform: scale(0.91) rotate(-6deg);
+  }
+}
+@keyframes heart {
+  0%,
+  43%,
+  77% {
+    transform: scale(1);
+  }
+  30%,
+  63% {
+    transform: scale(1.18);
+    filter: brightness(1.5);
+  }
+}
+@keyframes candle {
+  0%,
+  36%,
+  64% {
+    opacity: 0.2;
+    transform: scale(0.88);
+  }
+  25%,
+  56% {
+    opacity: 1;
+  }
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes wave {
+  from {
+    opacity: 1;
+    transform: scale(0.08);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.7);
+  }
+}
+@keyframes cleave {
+  0% {
+    opacity: 0;
+    transform: translateY(-58px) rotate(-45deg) scale(0.45);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-12px) rotate(-45deg) scale(1);
+  }
+  47% {
+    transform: translateY(-32px) rotate(-45deg) scale(1.35);
+  }
+  58% {
+    transform: translateY(82px) rotate(-45deg) scale(1.35);
+    filter: brightness(2);
+  }
+  64% {
+    transform: translateY(82px) rotate(-45deg) scale(1.2);
+  }
+  83% {
+    transform: translateY(-4px) rotate(-45deg) scale(0.94);
+  }
+}
+@keyframes blade-light {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sword-path {
+  0% {
+    opacity: 0;
+    transform: translateY(-260px) scaleX(0.2);
+  }
+  33% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(34px) scaleX(0.1);
+  }
+}
+@keyframes bullet-path {
+  0% {
+    opacity: 0;
+    transform: translateX(-52%) scaleX(0.3);
+  }
+  46% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(46%) scaleX(0.18);
+  }
+}
+@keyframes aim-lock {
+  0% {
+    opacity: 0;
+    transform: translate(-100px, -15px) scale(1.8);
+  }
+  45%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes recoil {
+  22% {
+    transform: translateX(-8px) rotate(-2deg);
+  }
+}
+@keyframes knockback {
+  26% {
+    transform: translateX(11px) rotate(3deg);
+  }
+}
+@keyframes spark {
+  from {
+    transform: translateX(8px);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(145px) scaleX(0.04);
+    opacity: 0;
+  }
+}
+@keyframes parry {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  34% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  48% {
+    opacity: 1;
+    transform: scale(0.93);
+  }
+}
+@keyframes flare {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes split-floor {
+  from {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+}
+@keyframes hit-stop {
+  0%,
+  9% {
+    transform: translate(0, 5px) scale(1.015);
+  }
+  20% {
+    transform: translate(-5px, -3px) scale(1.01);
+  }
+  35% {
+    transform: translate(4px, 3px);
+  }
+  55% {
+    transform: translate(-3px, -2px);
+  }
+  72% {
+    transform: translate(2px, 1px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes reveal-hit {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+}
+@keyframes fade-hit {
+  to {
+    filter: grayscale(0.84) contrast(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-room .settlement-layer,
+  .game-room .settlement-layer *,
+  .game-room .settlement-layer ::before,
+  .game-room .settlement-layer ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .settlement-footer i,
+  .settlement-emblem .shock-wave {
+    display: none;
+  }
+}

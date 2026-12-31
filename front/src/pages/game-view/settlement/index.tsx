@@ -1,0 +1,185 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { observer } from 'mobx-react-lite';
+import { Check, Clock3, PauseCircle } from 'lucide-react';
+import type { FormDesc, GameInfo, TimerInfo } from '../defs';
+import { JobForms } from '../job-forms';
+import { Timer } from '../job-info/timer';
+import { Reports, reportEffect } from './reports';
+import { ReportBody, headline } from './summary';
+import { Scene } from './scene';
+import { Duel, duelFor } from './duel';
+import './settlement.css';
+import './animation.css';
+
+interface Props {
+  reports: Reports;
+  game: GameInfo;
+  timer: TimerInfo;
+  actions: FormDesc[];
+  onSubmit(query: Record<string, string>): void | Promise<void>;
+}
+
+const timeout = 5000;
+
+export const SettlementDialog = observer(function SettlementDialog({
+  reports,
+  game,
+  actions,
+  timer,
+  onSubmit,
+}: Props) {
+  const aiming = actions.length > 0;
+  const report = reports.queue[0];
+  const showing = aiming || !!report;
+  const id = aiming ? 'aim' : report?.id;
+  const [pinned, pin] = useState<string>();
+  const [sending, setSending] = useState(false);
+  const layer = useRef<HTMLDivElement>(null);
+  const title = useId();
+
+  // Keep server errors (in #dialogs-overlay) usable above this dialog.
+  useLayoutEffect(() => {
+    if (!showing) return;
+    const root = layer.current!;
+    const previous = document.activeElement;
+    const background = [
+      ...root.parentElement!.children,
+      document.getElementById('site-header'),
+    ].filter(
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement && el !== root && !el.inert,
+    );
+    for (const el of background) el.inert = true;
+    const overflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = overflow;
+      for (const el of background) el.inert = false;
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true });
+    };
+  }, [showing]);
+
+  useLayoutEffect(() => {
+    layer.current
+      ?.querySelector<HTMLElement>('[role="dialog"]')
+      ?.focus({ preventScroll: true });
+  }, [id]);
+
+  const automatic = !aiming && !!report && pinned !== id;
+  useEffect(() => {
+    if (!automatic) return;
+    const handle = window.setTimeout(() => reports.dismiss(id), timeout);
+    return () => window.clearTimeout(handle);
+  }, [reports, automatic, id, report]);
+
+  if (!showing) return null;
+  const engage = () => {
+    if (automatic) pin(id);
+  };
+  const effect = aiming ? 'aim' : reportEffect(report);
+  const duel = !aiming ? duelFor(report, effect) : undefined;
+  const { heading, label, subtitle } =
+    effect === 'aim'
+      ? {
+          heading: '最后一枪',
+          label: '第 ' + game.day + ' 天 · 限时行动',
+          subtitle: '请选择射击目标，超时将由系统随机选择',
+        }
+      : headline(report, effect);
+  const submit = async (query: Record<string, string>) => {
+    if (sending) return;
+    setSending(true);
+    try {
+      await onSubmit(query);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div
+      ref={layer}
+      className="settlement-layer"
+      onPointerDownCapture={engage}
+      onWheelCapture={engage}
+      onKeyDownCapture={engage}
+    >
+      <section
+        key={id}
+        className="settlement"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title}
+        tabIndex={-1}
+        data-effect={effect}
+        data-duel={!!duel}
+        data-wide={aiming || !!report?.vote}
+        onPointerMove={(event) => {
+          if (event.movementX || event.movementY) engage();
+        }}
+      >
+        {!duel && (
+          <header className="settlement-banner">
+            <Scene effect={effect} />
+            <div>
+              <div className="settlement-label">{label}</div>
+              <h2 id={title}>{heading}</h2>
+              <div className="settlement-subtitle">{subtitle}</div>
+            </div>
+          </header>
+        )}
+        {aiming ? (
+          <>
+            <div className="shot-time">
+              <strong>待开枪 · {actions.length} 项</strong>
+              <Timer timer={timer} />
+            </div>
+            <div className="settlement-content">
+              <fieldset disabled={sending} aria-busy={sending}>
+                <JobForms forms={actions} onSubmit={submit} />
+              </fieldset>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="settlement-content" onScroll={engage} tabIndex={0}>
+              {duel && <Duel id={title} day={report.day} duel={duel} />}
+              <ReportBody
+                report={report}
+                effect={effect}
+                duel={!!duel}
+                finished={game.finished}
+              />
+            </div>
+            <footer className="settlement-footer">
+              {automatic ? (
+                <span>
+                  <Clock3 size={15} />5 秒后自动关闭
+                </span>
+              ) : (
+                <span>
+                  <PauseCircle size={15} />
+                  已暂停自动关闭
+                </span>
+              )}
+              {reports.queue.length > 1 && (
+                <small>还有 {reports.queue.length - 1} 份</small>
+              )}
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => reports.dismiss(id)}
+              >
+                <Check size={16} /> 确认
+              </button>
+              {automatic && (
+                <i aria-hidden style={{ animationDuration: timeout + 'ms' }} />
+              )}
+            </footer>
+          </>
+        )}
+      </section>
+    </div>
+  );
+});

@@ -3,6 +3,12 @@
  */
 export interface LogBase {
   time: number;
+  /** Live only. Never added to historical logs or masked replacements. */
+  settlementId?: string;
+  spared?: {
+    name: string;
+    kind: 'prince' | 'absent' | 'holy' | 'resist' | 'sacrifice';
+  };
 }
 
 /**

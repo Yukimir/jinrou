@@ -22,10 +22,10 @@ export function Votes({ log }: { log: VoteResultLog }) {
   // Vote power varies by ability. The server's totals are authoritative.
   const rows = [...groups]
     .map(([id, voters]) => ({ id, voters, count: log.tos[id] ?? 0 }))
+    .filter(({ voters, count }) => voters.length || count > 0)
     .sort((a, b) => b.count - a.count);
   const highest = rows[0]?.count ?? 0;
   const total = rows.reduce((sum, row) => sum + row.count, 0);
-  const zero = log.voteresult.filter((row) => !groups.has(row.id));
   function player(id: string) {
     const name = names.get(id);
     const member = directory.resolve(id, name);
@@ -87,16 +87,6 @@ export function Votes({ log }: { log: VoteResultLog }) {
             </td>
           </tr>
         ))}
-        {zero.length > 0 && (
-          <tr className="vote-extra">
-            <td colSpan={3}>
-              <div className="voters">
-                <b>得 0 票</b>
-                {zero.map((v) => player(v.id))}
-              </div>
-            </td>
-          </tr>
-        )}
         {skipped.length > 0 && (
           <tr className="vote-extra">
             <td colSpan={3}>

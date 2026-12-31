@@ -69,7 +69,7 @@ export interface IPlaceOptions {
   /**
    * Handle a job query.
    */
-  onJobQuery: (query: Record<string, string>) => void;
+  onJobQuery: (query: Record<string, string>) => void | Promise<void>;
   /**
    * Handle an update to the will.
    */

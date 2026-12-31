@@ -1,0 +1,619 @@
+.game-room > [inert] {
+  isolation: isolate;
+  z-index: 0;
+}
+.settlement-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: #06102199;
+  backdrop-filter: blur(3px);
+  animation: report-in 0.18s ease-out;
+}
+.game-room .settlement {
+  --paper-edge: 20px;
+  --shade: #1a203b;
+  --sky: #525783;
+  --metal: #ffcd88;
+  --glint: #fff0c2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 620px);
+  max-height: calc(100vh - 36px);
+  max-height: min(90dvh, 940px);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow:
+    0 18px 64px #030b20a6,
+    0 0 0 1px #ffffff4d;
+  outline: none;
+  animation: unseal 0.3s cubic-bezier(0.2, 0.75, 0.2, 1);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.game-room .settlement[data-wide='true'] {
+  width: min(100%, 788px);
+}
+.game-room .settlement[data-effect='dawn'] {
+  --shade: #212b51;
+  --sky: #9d6778;
+  --glint: #ffeba8;
+}
+.game-room .settlement[data-effect='dictator'] {
+  --shade: #341327;
+  --sky: #ac2641;
+  --metal: #fa7f67;
+  --glint: #ffdd99;
+}
+.game-room .settlement:is([data-effect='aim'], [data-effect='shot']) {
+  --shade: #1d2131;
+  --sky: #91422c;
+  --glint: #ffdd97;
+}
+.game-room .settlement[data-effect='poison'],
+.poison-result {
+  --shade: #112439;
+  --sky: #026959;
+  --metal: #6bcbd0;
+  --glint: #bbff7d;
+}
+.game-room .settlement:is([data-effect='prince'], [data-effect='sacrifice']) {
+  --shade: #321d4b;
+  --sky: #8a4979;
+  --metal: #ffc268;
+  --glint: #ffefa7;
+}
+.game-room
+  .settlement:is(
+    [data-effect='blocked'],
+    [data-effect='holy'],
+    [data-effect='absent'],
+    [data-effect='resist']
+  ) {
+  --shade: #0e2d4f;
+  --sky: #206f89;
+  --metal: #87d9eb;
+  --glint: #dbfff4;
+}
+.game-room
+  .settlement:is(
+    [data-effect='none'],
+    [data-effect='limit'],
+    [data-effect='novote'],
+    [data-effect='death']
+  ) {
+  --shade: #192738;
+  --sky: #435571;
+  --glint: #d6e8ff;
+  --metal: #a8c5da;
+}
+.settlement-banner {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 144px;
+  padding: 18px 32% 18px calc(var(--paper-edge) + 6px);
+  background: var(--shade);
+  color: white;
+}
+.settlement-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--glint);
+  letter-spacing: 0.055em;
+}
+.settlement-label::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--glint);
+  box-shadow: 0 0 12px var(--metal);
+}
+.game-room .settlement-banner h2 {
+  font-size: 29px;
+  letter-spacing: 0.045em;
+  font-weight: 740;
+  line-height: 1.4;
+  color: white;
+  margin: 5px 0;
+  text-shadow: 0 2px 6px #00122a55;
+}
+.settlement-subtitle {
+  font-size: 14px;
+  color: #f4f6ff;
+  text-shadow: 0 1px 4px var(--shade);
+}
+.settlement-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 59% 150% at 81% 95%, var(--sky), transparent),
+    linear-gradient(120deg, var(--shade), var(--sky) 140%);
+}
+.settlement[data-effect='dawn'] .settlement-scene {
+  background: linear-gradient(
+    180deg,
+    #755e94,
+    #ff9d74 52%,
+    #ffd48b 77%,
+    #ffd48b
+  );
+}
+.settlement-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--shade), transparent 75%);
+}
+.settlement[data-effect='dawn'] .settlement-scene::after {
+  background: linear-gradient(
+    90deg,
+    var(--shade) 0%,
+    #212b51ec 30%,
+    #212b5180 55%,
+    transparent 73%
+  );
+}
+.settlement-village {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+}
+.settlement-seal {
+  position: absolute;
+  top: 50%;
+  right: 10%;
+  width: 130px;
+  height: 130px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+}
+.seal-rings,
+.seal-rings::after,
+.seal-rings::before {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  position: absolute;
+}
+.seal-rings {
+  inset: -13%;
+  opacity: 0.34;
+  color: var(--glint);
+  animation: seal-orbit 5s ease-out;
+}
+.seal-rings::before,
+.seal-rings::after {
+  content: '';
+  inset: -9%;
+  opacity: 0.55;
+}
+.seal-rings::after {
+  inset: -3%;
+  border-style: dashed;
+}
+.settlement-emblem {
+  color: var(--glint);
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 5px #03081940);
+}
+.settlement-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.settlement-sparks i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: var(--glint);
+  opacity: 0.6;
+  transform: rotate(45deg);
+  animation: mote 3.1s ease-out;
+}
+.settlement-sparks i:nth-child(3n) {
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 10px var(--glint);
+}
+
+.settlement-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--paper-edge);
+  min-height: 0;
+  scrollbar-width: thin;
+  outline-offset: -3px;
+}
+.settlement-content:empty {
+  display: none;
+}
+.settlement-content > :last-child {
+  margin-bottom: 15px;
+}
+.settlement-content > :first-child {
+  margin-top: 15px;
+}
+.settlement-person {
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+  animation: person-enter 0.4s ease-out both;
+}
+.settlement-person:first-child {
+  padding-top: 0;
+}
+.settlement-person:last-child {
+  padding-bottom: 0;
+}
+.settlement-person + .settlement-person {
+  border-top: 1px solid var(--line);
+}
+.settlement-person:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.settlement-person:nth-child(n + 3) {
+  animation-delay: 0.16s;
+}
+.result-line,
+.game-room .settlement .result-player,
+.settlement-footer,
+.settlement-footer span,
+.shot-time,
+.sealed-votes,
+.more-votes,
+.poison-result h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.result-line {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.game-room .settlement .result-player {
+  font-size: 15px;
+  font-weight: 680;
+  color: inherit;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.result-player bdi {
+  min-width: 0;
+}
+.result-player small {
+  font: 600 12px/1.3 var(--font-mono);
+  color: var(--secondary);
+}
+.outcome-tag {
+  color: var(--rose);
+  background: var(--rose-bg);
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 600;
+  padding: 2px 7px;
+}
+[data-outcome='spared'] .outcome-tag,
+[data-outcome='poison'] .outcome-tag {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.result-cause,
+.sealed-votes,
+.more-votes {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.result-line .settlement-emblem,
+.poison-result .settlement-emblem {
+  width: 42px;
+}
+.result-line .settlement-emblem {
+  background: var(--shade);
+  padding: 4px;
+  border-radius: 10px;
+  margin-left: auto;
+}
+.settlement .last-words,
+.settlement .death-skill {
+  margin: 8px 0 0 44px;
+  padding: 8px 12px;
+  background: var(--soft);
+  border-radius: 7px;
+}
+.settlement .last-words blockquote {
+  font-size: 13px;
+}
+.settlement .settlement-content > .last-words {
+  margin-left: 0;
+}
+.game-room .settlement .table-log.votes {
+  padding: 0;
+  margin: 10px 0 15px;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.settlement .votes caption {
+  padding-top: 6px;
+}
+.settlement .votes .vote-count i {
+  transform-origin: left;
+  animation: count-up 0.6s ease-out;
+}
+.settlement .votes .recipient-column {
+  width: 175px;
+}
+.settlement .votes .count-column {
+  width: 76px;
+}
+.settlement .votes .voters {
+  gap: 6px 12px;
+}
+.more-votes,
+.sealed-votes {
+  border-radius: 7px;
+  background: var(--soft);
+  padding: 10px 12px;
+}
+.more-votes {
+  color: var(--accent);
+  background: var(--tint);
+}
+.poison-result {
+  margin: 8px 0 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--sky);
+}
+.poison-result h3 {
+  margin: 0;
+  padding: 4px 16px;
+  font-size: 15px;
+  background: linear-gradient(110deg, var(--shade), var(--sky));
+  color: var(--glint);
+}
+.poison-result .settlement-person {
+  margin: 0 12px;
+  padding: 10px 0;
+}
+.settlement-footer {
+  position: relative;
+  flex: none;
+  color: var(--secondary);
+  padding: 12px var(--paper-edge) 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.settlement-footer i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--focus);
+  transform-origin: left;
+  animation: auto-dismiss linear forwards;
+}
+.settlement-footer .primary-button {
+  margin-left: auto;
+  min-width: 106px;
+  font-size: 14px;
+}
+.shot-time {
+  padding: 10px var(--paper-edge);
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.shot-time strong {
+  color: var(--rose);
+  font-weight: 650;
+}
+.settlement fieldset {
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.game-room .settlement .panel {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.settlement .panel + .panel {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.game-room .settlement .job-form h2 span {
+  color: var(--rose);
+  font-size: 12px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--rose-bg);
+}
+.settlement .job-content p {
+  display: none;
+}
+.game-room .settlement .target-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.game-room .settlement .target {
+  padding: 8px;
+  font-size: 13px;
+}
+.game-room .settlement .job-buttons,
+.game-room .settlement .shared-actions tfoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 0;
+  background: var(--surface);
+  padding: 12px 0;
+}
+.game-room .settlement .job-buttons input {
+  flex: 0 1 155px;
+  padding: 9px 14px;
+}
+.game-room .settlement .job-buttons output {
+  font-size: 14px;
+}
+.game-room .settlement .shared-actions thead {
+  top: 0;
+}
+.game-room .settlement .shared-actions .target-face {
+  font-size: 13px;
+}
+.settlement .job-buttons:has(input:not(:disabled)) {
+  border-top: 1px solid var(--line);
+}
+.settlement .settlement-content > fieldset:last-child {
+  margin-bottom: 0;
+}
+.settlement .shared-actions tfoot :is(th, td) {
+  padding-bottom: 12px;
+}
+
+@media (max-width: 720px) {
+  .game-room .settlement {
+    --paper-edge: 14px;
+  }
+  .game-room .settlement .target-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .game-room .settlement .target {
+    font-size: 12px;
+    padding: 6px;
+    gap: 4px;
+  }
+  .settlement-banner {
+    padding: 15px 30% 15px 16px;
+    min-height: 120px;
+  }
+  .game-room .settlement-banner h2 {
+    font-size: 24px;
+  }
+  .settlement-label,
+  .settlement-subtitle {
+    font-size: 12px;
+  }
+  .settlement-seal {
+    right: 5%;
+    width: 98px;
+    height: 98px;
+  }
+  .settlement-village {
+    right: -46px;
+  }
+  .settlement .last-words,
+  .settlement .death-skill {
+    margin-left: 0;
+  }
+  .settlement-footer {
+    font-size: 12px;
+  }
+  .game-room .settlement .job-buttons input {
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 480px) {
+  .settlement-layer {
+    padding: 8px;
+  }
+  .game-room .settlement {
+    --paper-edge: 12px;
+    max-height: calc(100dvh - 24px);
+  }
+  .settlement-village {
+    right: -71px;
+    height: 100%;
+    max-width: none;
+  }
+  .settlement-seal {
+    right: 4%;
+    width: 25%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .settlement[data-effect='dawn'] .settlement-scene::after {
+    background: linear-gradient(
+      90deg,
+      var(--shade),
+      #212b51dc 40%,
+      transparent 79%
+    );
+  }
+  .settlement-footer {
+    gap: 5px;
+  }
+  .settlement-footer .primary-button {
+    min-width: 80px;
+  }
+  .settlement-footer span {
+    gap: 4px;
+  }
+  .settlement .result-line .result-player {
+    font-size: 14px;
+  }
+  .game-room .settlement .last-words {
+    display: block;
+  }
+  .settlement .last-words > span {
+    display: flex;
+    margin-bottom: 3px;
+  }
+  .settlement .settlement-person .result-cause {
+    flex-basis: 100%;
+  }
+  .settlement .settlement-person .settlement-emblem {
+    display: none;
+  }
+}
+@media (max-height: 530px) {
+  .game-room .settlement {
+    max-height: calc(100dvh - 16px);
+  }
+  .settlement-banner {
+    min-height: 78px;
+    padding: 9px var(--paper-edge);
+  }
+  .settlement-seal {
+    width: 72px;
+    height: 72px;
+    right: 6%;
+  }
+  .settlement-village {
+    right: -29px;
+  }
+  .game-room .settlement-banner h2 {
+    font-size: 21px;
+    margin: 1px 0;
+  }
+  .settlement-label,
+  .settlement-subtitle {
+    font-size: 11px;
+  }
+  .settlement-footer,
+  .shot-time {
+    padding-block: 6px;
+  }
+}
