@@ -16,7 +16,11 @@ interface ReportBase {
   target?: string;
   shooters?: string[];
 }
-interface Settlement extends ReportBase {
+interface Revival extends ReportBase {
+  kind: 'revival';
+  revived: { id: string; name: string }[];
+}
+interface Verdict extends ReportBase {
   kind:
     | 'dawn'
     | 'death'
@@ -28,6 +32,7 @@ interface Settlement extends ReportBase {
     | 'none'
     | 'novote';
 }
+type Settlement = Verdict | Revival;
 export type Spared = NonNullable<LogBase['spared']>;
 export type Report = (Settlement | (ReportBase & Announcement)) & {
   deaths: Death[];
@@ -87,6 +92,22 @@ export class Reports {
     this.seen.add(event.id);
     const logs = this.pending.get(event.id) ?? [];
     this.pending.delete(event.id);
+    if (event.kind === 'revival') {
+      // Night actions and sunrise can produce consecutive batches.
+      const last = this.queue[this.queue.length - 1];
+      if (last?.kind === 'revival' && last.day === event.day) {
+        const revived = new Map(
+          [...last.revived, ...event.revived].map((p) => [p.id, p]),
+        );
+        this.queue[this.queue.length - 1] = {
+          ...last,
+          revived: Array.from(revived.values()),
+        };
+      } else {
+        this.queue.push({ ...event, deaths: [], spared: [] });
+      }
+      return;
+    }
     const deaths: Death[] = [];
     for (const entry of groupLogs(logs).reverse()) {
       if (entry.type === 'deaths') deaths.push(...entry.deaths);

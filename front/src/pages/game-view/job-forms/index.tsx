@@ -88,10 +88,12 @@ function RevivalVote({
         ))}
       </div>
       <p>
-        {living} 人存活，至少 <strong>{required} 票</strong> 赞成
-        {form.options.length > 1 ? '即可全部复活' : '即可复活'}。
+        {living} 人存活，至少 <strong>{required} 票</strong> 赞成才能通过。
       </p>
-      <p>第 4 天黎明复活，未投视为不赞成。</p>
+      <p>
+        未投视为不赞成。通过后第 4 天黎明
+        {form.options.length > 1 ? '一同复活' : '复活'}。
+      </p>
       <div className="job-buttons">
         <button type="button" onClick={() => vote('no')}>
           反对复活

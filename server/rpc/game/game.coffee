@@ -1538,11 +1538,8 @@ class Game
                         # 蘇生
                         newpl.setDead false
                         pl.transform @,newpl,true
-                        log=
-                            mode:"system"
-                            comment:@i18n.t "system.rooms.rebirth", {name: pl.name}
-                        splashlog @id,@,log
-                        @ss.publish.user newpl.id,"refresh",{id:@id}
+                        @recordRevival newpl, true
+                @showReviveLogs()
 
 
             # 投票リセット処理
@@ -2115,9 +2112,8 @@ class Game
                     name:x.name
                     comment:x.will
                 splashlog @id,this,log
-        # 蘇生のログも表示
-        @showReviveLogs()
         @finishSettlement()
+        @showReviveLogs()
         return deads.length
 
     # 结算编号只在实时消息中使用。房间广播只含公开的阶段信息，
@@ -2134,14 +2130,26 @@ class Game
         result = @settlement
         @settlement = null
         @ss.publish.channel "room#{@id}", "settlement", result
-    # 蘇生ログを表示
+    recordRevival:(player, rebirth=false)->
+        # 曾复活后再次死亡不再属于首轮处刑。
+        if @revivalVote?
+            @revivalVote.targets = @revivalVote.targets.filter (id)-> id != player.id
+        @revive_log.push {id:player.id, name:player.name, rebirth}
+        @ss.publish.user player.realid, "refresh", {id:@id}
+
     showReviveLogs:->
-        for n in @revive_log
+        return unless @revive_log.length
+        # 只广播房间内公开的身份，不带来源、职业或真实账号。
+        result = @beginSettlement "revival"
+        result.revived = @revive_log.map (pl)-> {id:pl.id, name:pl.name}
+        for pl in @revive_log
+            key = if pl.rebirth then "system.rooms.rebirth" else "system.revive"
             log=
                 mode: "system"
-                comment: @i18n.t "system.revive", {name: n}
+                comment: @i18n.t key, {name: pl.name}
             splashlog @id, this, log
         @revive_log = []
+        @finishSettlement()
     # 遅延されているログを表示
     showNextturnDeferredLogs:->
         for log in @nextturn_deferred_log
@@ -3662,13 +3670,8 @@ class Player
         @setDead false,null
         p=@getParent game
         unless p?.sub==this
-            # 曾复活后再次死亡不再属于首轮处刑。
-            if game.revivalVote?
-                game.revivalVote.targets = game.revivalVote.targets.filter (id)=> id != @id
-            # サブのときはいいや・・・
-            game.revive_log.push @name
+            game.recordRevival this
             @addGamelog game,"revive",null,null
-            game.ss.publish.user @id,"refresh",{id:game.id}
     # 埋葬するまえに全員呼ばれる（foundが見られる状況で）
     # もう1回buryチェックをすべき場合はtrueを返す（誰かが死亡した時はfalseでよい）
     beforebury: (game,type,deads)-> false

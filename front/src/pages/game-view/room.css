@@ -1511,7 +1511,13 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   flex-wrap: wrap;
 }
 .game-room
-  :is(.job-info, .job-buttons, .focus-strip, .guess-editor header)
+  :is(
+    .job-info,
+    .job-buttons,
+    .revival-targets,
+    .focus-strip,
+    .guess-editor header
+  )
   .player-ref {
   display: inline-flex;
   gap: 4px;
@@ -1525,7 +1531,13 @@ body[data-phase='night'] .game-room [data-mode$='skill'] {
   font-size: 13px;
 }
 .game-room
-  :is(.job-info, .job-buttons, .focus-strip, .guess-editor header)
+  :is(
+    .job-info,
+    .job-buttons,
+    .revival-targets,
+    .focus-strip,
+    .guess-editor header
+  )
   .player-ref
   > small {
   font: 500 11.5px/1.4 var(--font-mono);

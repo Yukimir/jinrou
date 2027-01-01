@@ -568,7 +568,96 @@ function Fireworks() {
   );
 }
 
+function Revival() {
+  return (
+    <>
+      <defs>
+        <radialGradient id="revive-light">
+          <stop stopColor="#bcffcd" stopOpacity=".78" />
+          <stop offset="1" stopColor="#36e3be" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="revive-heart" x2=".3" y2="1">
+          <stop stopColor="#91fff2" />
+          <stop offset=".45" stopColor="#21cdab" />
+          <stop offset="1" stopColor="#087b81" />
+        </linearGradient>
+        <linearGradient id="revive-feathers" x2="0" y2="1">
+          <stop stopColor="#fffbd8" />
+          <stop offset=".65" stopColor="#e7fff9" />
+          <stop offset="1" stopColor="#8edbcf" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="210" cy="88" rx="132" ry="116" fill="url(#revive-light)" />
+      <g fill="none" stroke="#afffe1">
+        {[0, 1, 2].map((i) => (
+          <ellipse
+            key={i}
+            className="revival-ripple"
+            style={{ animationDelay: i * 0.5 + 's' }}
+            cx="210"
+            cy="149"
+            rx="82"
+            ry="12"
+          />
+        ))}
+        <ellipse cx="210" cy="149" rx="49" ry="6" opacity=".55" />
+      </g>
+      <g className="revival-rise">
+        <g transform="translate(210 83)">
+          <ellipse
+            cy="-52"
+            rx="30"
+            ry="6"
+            fill="none"
+            stroke="#fff09f"
+            strokeWidth="4"
+            transform="rotate(-7)"
+          />
+          {[-1, 1].map((side) => (
+            <g key={side} transform={'scale(' + side + ' 1)'}>
+              <g className="revival-wing">
+                <path
+                  fill="url(#revive-feathers)"
+                  stroke="#fffadd"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  d="M16 9C34-31 65-6 102-48Q103-16 77-5L90-9Q82 13 57 14L69 16Q59 30 29 25Z"
+                />
+                <path
+                  fill="#55b6b1"
+                  opacity=".65"
+                  d="M31 5C53-13 75-7 94-28C79-6 60-6 31 5ZM33 14C52 4 61 9 79 0Q67 13 33 14Z"
+                />
+              </g>
+            </g>
+          ))}
+          <g className="revival-heart">
+            <path
+              fill="url(#revive-heart)"
+              stroke="#fff9c7"
+              strokeWidth="3"
+              d="M0 45C-11 36-48 12-48-11C-48-39-14-46 0-23C14-46 48-39 48-11C48 12 11 36 0 45Z"
+            />
+            <path
+              fill="none"
+              stroke="#fff"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="revival-pulse"
+              pathLength="1"
+              d="M-34 2h15l7-12 9 26 10-36 8 22h18"
+            />
+          </g>
+        </g>
+      </g>
+      <Glints />
+    </>
+  );
+}
+
 export const villageScenes: Partial<Record<Effect, ComponentType>> = {
+  revival: Revival,
   bread: Bakery,
   bakerDeath: ClosedBakery,
   drawGirl: Memorial,

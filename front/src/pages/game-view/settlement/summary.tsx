@@ -1,4 +1,4 @@
-import { FileText, LockKeyhole, Vote } from 'lucide-react';
+import { FileText, HeartPulse, LockKeyhole, Vote } from 'lucide-react';
 import { PlayerRef, usePlayers } from '../players/focus';
 import { cleanText } from '../players/directory';
 import { CommentContent, Names } from '../logs/comment';
@@ -20,6 +20,7 @@ const headings: Record<Exclude<Effect, 'aim'>, [string, string]> = {
   drawGirl: ['看板娘之死', '今日处刑增至'],
   trouble: ['闹事者引发混乱', '今日处刑增至'],
   fireworks: ['烟花之夜', '享受美好的夜晚吧'],
+  revival: ['重返人间', '村庄里再次响起了心跳'],
   dawn: ['死亡报告', '天亮了'],
   death: ['死亡报告', '村庄里传来了噩耗'],
   punish: ['投票处刑', '投票结束，处刑已执行'],
@@ -42,16 +43,20 @@ const headings: Record<Exclude<Effect, 'aim'>, [string, string]> = {
 export function headline(report: Report, effect: Exclude<Effect, 'aim'>) {
   const { day, kind, round, deaths } = report;
   const where =
-    kind === 'fireworks'
-      ? '夜晚'
-      : kind === 'dictator'
-        ? '独裁者的决断'
-        : round
-          ? '第 ' + round + ' 轮投票'
-          : kind === 'death'
-            ? '死亡报告'
-            : '黎明';
+    kind === 'revival'
+      ? '复活报告'
+      : kind === 'fireworks'
+        ? '夜晚'
+        : kind === 'dictator'
+          ? '独裁者的决断'
+          : round
+            ? '第 ' + round + ' 轮投票'
+            : kind === 'death'
+              ? '死亡报告'
+              : '黎明';
   let [heading, subtitle] = headings[effect];
+  if (report.kind === 'revival' && report.revived.length > 1)
+    subtitle = report.revived.length + ' 位玩家重新回到了村庄';
   if (effect === 'dawn')
     subtitle = '天亮了，昨夜有 ' + deaths.length + ' 人死亡';
   if (effect === 'punish') {
@@ -78,9 +83,17 @@ export function headline(report: Report, effect: Exclude<Effect, 'aim'>) {
   };
 }
 
-function Person({ name, dead = false }: { name: string; dead?: boolean }) {
+function Person({
+  id,
+  name,
+  dead = false,
+}: {
+  id?: string;
+  name: string;
+  dead?: boolean;
+}) {
   const { directory } = usePlayers();
-  const member = directory.named(name);
+  const member = id ? directory.resolve(id, name) : directory.named(name);
   return (
     <PlayerRef
       member={member}
@@ -160,6 +173,20 @@ export function ReportBody({
   duel: boolean;
 }) {
   const { deaths, vote, spared, round, more } = report;
+  if (report.kind === 'revival') {
+    return (
+      <>
+        {report.revived.map(({ id, name }) => (
+          <article className="settlement-person result-line" key={id}>
+            <Person id={id} name={name} />
+            <span className="outcome-tag">
+              <HeartPulse size={15} /> 已复活
+            </span>
+          </article>
+        ))}
+      </>
+    );
+  }
   if (report.kind === 'drawGirl') {
     return (
       <>
