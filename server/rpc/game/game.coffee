@@ -708,6 +708,14 @@ class Game
         @players.filter((x)->x.id==id)[0]
     getPlayerReal:(realid)->
         @participants.filter((x)->x.realid==realid)[0]
+    # 中安以上的随机转职和转生也要遵守主神配对。已死的主神仍然计入。
+    randomJobPool:(candidates)->
+        return candidates unless "KamiServant" in candidates
+        if @rule.jobrule != "特殊规则.easyYaminabe"
+            return candidates unless @rule.jobrule in ["特殊规则.黑暗火锅", "特殊规则.手调黑暗火锅", "特殊规则.Endless黑暗火锅"]
+            return candidates unless requiresKami @rule.yaminabe_safety
+        return candidates if @players.some((pl)-> pl.isJobType("Hitokotonushinokami"))
+        candidates.filter (job)-> job != "KamiServant"
     # 指定したIDのプレイヤーを設定
     setPlayer:(id, pl)->
         for x, i in @players
@@ -1485,9 +1493,7 @@ class Game
                     pl.transform this, newpl, true
             # エンドレス闇鍋用途中参加処理
             if @rule.jobrule=="特殊规则.Endless黑暗火锅"
-                jobnames=Object.keys(jobs).filter (name)->!(name in REBIRTH_EXCLUDED_JOBS)
-                if requiresKami(@rule.yaminabe_safety) && !@players.some((pl)-> pl.isJobType("Hitokotonushinokami"))
-                    jobnames = jobnames.filter (name)-> name != "KamiServant"
+                jobnames = @randomJobPool Object.keys(jobs).filter (name)-> !(name in REBIRTH_EXCLUDED_JOBS)
                 pcs=@participants.concat []
                 join_count=0
                 for player in pcs
@@ -2171,7 +2177,8 @@ class Game
     hasRevivalBallot:(player)->
         @revivalVote.ballots.some((b)-> b.id == player.id)
     revivalPoll:->
-        return null unless @rule.revivalvote && @revivalVote? && !@revivalVote.result? && @day == 3 && @phase == Phase.night && !@finished
+        return null unless @day == 3 && @phase == Phase.night && !@finished
+        return null unless @rule?.revivalvote && @revivalVote? && !@revivalVote.result?
         targets = @players.filter (pl)=> pl.id in @revivalVote.targets && pl.dead && !pl.norevive
         return null unless targets.length
         living = @players.filter (pl)-> !pl.dead
@@ -4484,7 +4491,7 @@ class WolfDiviner extends Werewolf
         p=game.getPlayer target
         # 狂人変化（死亡時は変化しない）
         if p?.getTeam() == "Werewolf" && p.isHuman() && !p.dead
-            jobnames=Object.keys jobs
+            jobnames = game.randomJobPool Object.keys(jobs)
             # inspect all target roles.
             for targetpl in p.accessMainLevel()
                 [_, mainpl] = constructMainChain targetpl
@@ -10185,7 +10192,7 @@ class GachaAddicted extends Player
                     gachaRarity = lv
                     break
             # 役職を判定
-            candidates = Shared.game.gachaData[gachaRarity]
+            candidates = game.randomJobPool Shared.game.gachaData[gachaRarity]
             r = Math.floor Math.random() * candidates.length
             job = candidates[r]
 
@@ -10337,7 +10344,7 @@ class Fate extends Player
         # 死亡していたら変化しない
         if @flag == "divined" && !@dead
             # 変化後を作成
-            jobnames=Object.keys(jobs).filter (name)->(name in Shared.game.teams.Human)
+            jobnames = game.randomJobPool Object.keys(jobs).filter (name)-> name in Shared.game.teams.Human
             newjob=jobnames[Math.floor Math.random()*jobnames.length]
             newpl = Player.factory newjob, game
             @transProfile newpl
