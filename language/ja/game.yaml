@@ -89,6 +89,7 @@ error:
     noTarget: '请选择投票对象。'
     # Voting is not available yet.
     notNow: '尚未进入投票阶段，现在不能投票。'
+    revivalClosed: '当前无法进行复活投票。'
   # Error during speaking
   speak:
     # no comment
@@ -180,9 +181,14 @@ system:
     revote: '现在重新进行投票。如果在接下来的{{count}}轮投票中无法达成一致，本场游戏将以平局处理。'
     # We have more chances of punishment
     more: '今天还有{{count}}人将被处刑。请继续投票。'
+    revivalPassed: '复活投票通过。{{result}}'
+    revivalFailed: '复活投票未通过。{{result}}'
+    revivalResult: '{{living}} 人存活，{{yes}} 票赞成，需要 {{required}} 票。'
   # Logs related to voting box
   votingbox:
     voted: '{{name}} 向 {{target}} 投票了。'
+    revivalYes: '你已投票赞成复活。'
+    revivalNo: '你已投票反对复活。'
   # Quantum werewolf logs
   quantum:
     breakdown: '世界崩坏，概率无法定义。'

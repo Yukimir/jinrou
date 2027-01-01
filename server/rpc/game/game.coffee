@@ -501,6 +501,8 @@ class Game
 
         # 投票箱を用意しておく
         @votingbox=new VotingBox this
+        # 第 2 天首次集体处刑和第 4 天的独立表决，跨轮次、跨昼夜保留。
+        @revivalVote=null
 
         # 特殊ログイベント
         @timeBasedEvent = null
@@ -579,6 +581,7 @@ class Game
             winner:@winner
             jobscount:@jobscount
             gamelogs:@gamelogs
+            revivalVote:@revivalVote
             gm:@gm
             watchspeak:@watchspeak
             iconcollection:@iconcollection
@@ -610,6 +613,7 @@ class Game
         game.winner=obj.winner
         game.jobscount=obj.jobscount
         game.gamelogs=obj.gamelogs ? {}
+        game.revivalVote=obj.revivalVote ? null
         game.gm=obj.gm
         game.iconcollection=obj.iconcollection ? {}
         game.werewolf_flag=if Array.isArray obj.werewolf_flag
@@ -1193,6 +1197,8 @@ class Game
             @phase = Phase.night
 
         night = Phase.isNight @phase
+        # 独裁等直接入夜的情况也要关掉当日未结算的表决。
+        @revivalVote = null if night && @day == 4
 
         if @phase == Phase.day && @timeBasedEvent.isOver()
             # 夜時間中に時刻が過ぎていた
@@ -1934,7 +1940,7 @@ class Game
             when "view"
                 @heavenview=true
             when "norevive"
-                @heavenview = @rule.jobrule != "特殊规则.Endless黑暗火锅" && !@players.some((x)->x.isReviver())
+                @heavenview = @rule.jobrule != "特殊规则.Endless黑暗火锅" && !@players.some((x)->x.isReviver()) && !@canReviveByVote()
             else
                 @heavenview=false
         deads=shuffle deads # 順番バラバラ
@@ -2125,6 +2131,55 @@ class Game
     deferLogToNextturn:(log)->
         @nextturn_deferred_log.push log
 
+    canReviveByVote:->
+        return false unless @rule.revivalvote
+        # 首次处刑之前先保留复活可能，避免提前泄露身份。
+        if !@revivalVote?
+            return @day < 2 || (@day == 2 && !Phase.isNight(@phase))
+        @day <= 4 && @revivalVote.targets.length > 0
+    revivalPoll:->
+        return null unless @rule.revivalvote && @revivalVote? && @day == 4 && Phase.isDay(@phase) && !@finished
+        return null if @phase == Phase.day && @rule.voting > 0
+        targets = @players.filter (pl)=> pl.id in @revivalVote.targets && pl.dead && !pl.norevive
+        return null unless targets.length
+        living = @players.filter (pl)-> !pl.dead
+        {targets, living, required: Math.floor(2 * living.length / 3) + 1}
+    castRevivalVote:(player, choice)->
+        poll = @revivalPoll()
+        unless poll? && player in poll.living && choice in ["yes", "no"]
+            return @i18n.t "error.voting.revivalClosed"
+        if @revivalVote.ballots.some((b)-> b.id == player.id)
+            return @i18n.t "error.voting.voted"
+        @revivalVote.ballots.push {id:player.id, approve:choice == "yes"}
+        splashlog @id, this, {
+            mode:"voteto"
+            to:player.id
+            comment:@i18n.t if choice == "yes" then "system.votingbox.revivalYes" else "system.votingbox.revivalNo"
+        }
+        null
+    settleRevivalVote:->
+        return unless @day == 4 && @revivalVote?
+        poll = @revivalPoll()
+        vote = @revivalVote
+        @revivalVote = null
+        return unless poll?
+        # 用计票时的存活名单，不受处刑票权、免投、痛恨或稍后的死亡影响。
+        approvals = new Set(vote.ballots.filter((b)-> b.approve).map((b)-> b.id))
+        votes = poll.living.filter((pl)-> approvals.has pl.id).length
+        passed = votes >= poll.required
+        result = if @rule.voteresult == "hide" then "" else @i18n.t "system.voting.revivalResult", {
+            living:poll.living.length, yes:votes, required:poll.required
+        }
+        key = if passed then "revivalPassed" else "revivalFailed"
+        splashlog @id, this, {
+            mode:"system"
+            comment:@i18n.t "system.voting.#{key}", {result}
+        }
+        if passed
+            for pl in poll.targets
+                pl.revive this
+            @showReviveLogs()
+
     # 投票終わりチェック
     # 返り値:
     #   "continue" if this method kept handling the game
@@ -2132,6 +2187,7 @@ class Game
     execute:->
         return "failure" unless @votingbox.isVoteAllFinished()
         [mode,players,tos,table]=@votingbox.check()
+        @settleRevivalVote()
         @votingbox.round++
         result = @beginSettlement mode
         result.round = @votingbox.round
@@ -2177,12 +2233,18 @@ class Game
                 @nextturn()
             return "continue"
         else if mode=="punish"
+            # 决胜或平票重投仍属同一次处刑。记录首轮结果，即使全员免刑也锁定这一轮。
+            if @rule.revivalvote && @day == 2 && !@revivalVote?
+                @revivalVote = {targets:[], ballots:[]}
+                firstExecution = @revivalVote.targets
             # 投票
             # 結果が出た 死んだ!
             # だれが投票したか調べる
             for player in players
                 follower=table.filter((obj)-> obj.voteto==player.id).map (obj)->obj.id
                 player.die this, "punish", follower
+                if firstExecution? && player.dead && player.found == "punish"
+                    firstExecution.push player.id
 
                 if player.dead && @rule.GMpsychic=="on"
                     # GM霊能
@@ -2253,6 +2315,7 @@ class Game
                 player.votestart this
         @ss.publish.channel "room#{@id}","voteform",true
         @splashjobinfo()
+        @save() if @rule.revivalvote && @day in [2, 4]
         if @phase in [Phase.day_voting, Phase.day_remain]
             # 投票猶予の場合初期化
             clearTimeout @timerid
@@ -3575,6 +3638,9 @@ class Player
         @setDead false,null
         p=@getParent game
         unless p?.sub==this
+            # 曾复活后再次死亡不再属于首轮处刑。
+            if game.revivalVote?
+                game.revivalVote.targets = game.revivalVote.targets.filter (id)=> id != @id
             # サブのときはいいや・・・
             game.revive_log.push @name
             @addGamelog game,"revive",null,null
@@ -14404,6 +14470,8 @@ module.exports.actions=(req,res,ss)->
             if room.gm!=true && query.yaminabe_hidejobs!="" && !(query.jobrule in ["特殊规则.黑暗火锅","特殊规则.手调黑暗火锅","特殊规则.Endless黑暗火锅","特殊规则.easyYaminabe"])
                 res game.i18n.t "error.gamestart.noHiddenRole"
                 return
+            # 旧版客户端或旧房间配置没有此选项，沿用关闭状态。
+            query.revivalvote ?= ""
             ruleValidationError = libgame.validateGameStartQuery game, query
             if ruleValidationError?
                 res ruleValidationError
@@ -15616,6 +15684,7 @@ module.exports.actions=(req,res,ss)->
             ]
 
                 ruleobj[x]=query[x] ? null
+            ruleobj.revivalvote = if query.revivalvote == "1" && query.jobrule != "特殊规则.量子人狼" then "1" else null
             # add query job info to rule obj
             ruleobj._jobquery = {}
             for job in Shared.game.jobs
@@ -15890,9 +15959,19 @@ module.exports.actions=(req,res,ss)->
 
         try
             plobj = player.accessByObjid query.objid
-            console.log "plobj", plobj
             unless plobj?
                 res {error: game.i18n.t "common:error.invalidInput"}
+                return
+            if query.jobtype == "_revival"
+                unless plobj == player
+                    res {error: game.i18n.t "error.voting.revivalClosed"}
+                    return
+                err = game.castRevivalVote player, query.commandname
+                if err?
+                    res {error:err}
+                    return
+                M.games.update {id:game.id}, {$set:{revivalVote:game.revivalVote}}
+                res makejobinfo game, player
                 return
             # check whether this query is valid.
             if game.phase == Phase.rolerequesting || Phase.isNight(game.phase) || game.phase == Phase.hunter || query.jobtype!="_day"  # 昼の投票
@@ -16223,6 +16302,15 @@ makejobinfo = (game,player,result={})->
             if Phase.isDay(game.phase) && !delayedVote && !game.finished && !player.dead
                 # 只在本人可以投票的阶段下发本轮实际投票状态。允许跳过投票的职业也可以主动投票。
                 result.hasVoted = game.votingbox.isVoteFinished player
+                poll = game.revivalPoll()
+                if poll? && !game.revivalVote.ballots.some((b)-> b.id == player.id)
+                    result.forms.push {
+                        type:"_revival"
+                        formType:FormType.optional
+                        objid:player.objid
+                        options:poll.targets.map (target)-> {value:target.id, name:target.name}
+                        data:{living:poll.living.length, required:poll.required}
+                    }
                 unless result.hasVoted
                     # 投票ボックスオープン!!!
                     result.voteopen=true

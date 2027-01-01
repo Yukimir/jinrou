@@ -39,6 +39,10 @@ export interface FormOption {
  * Specially-defined form data.
  */
 interface SpecialFormData {
+  _revival: {
+    living: number;
+    required: number;
+  };
   // 人狼の襲撃
   _Werewolf: {
     /**

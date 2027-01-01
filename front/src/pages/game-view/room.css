@@ -774,6 +774,26 @@ button.player-job:hover .role-base {
 .room-rules td:last-child {
   text-align: right;
 }
+.game-room .revival-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 9px 0 6px;
+}
+.game-room .revival-vote p {
+  margin: 3px 0 0;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.game-room .revival-vote strong {
+  font-size: 16px;
+  color: var(--accent);
+}
+.game-room .revival-vote .job-buttons button {
+  flex: 1;
+  padding: 6px 8px;
+  font-weight: 600;
+}
 .job-content {
   margin-top: 9px;
   font-size: 13px;

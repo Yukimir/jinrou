@@ -5,9 +5,9 @@ import { specialNamedTypes, specialContentTypes } from './types';
 import { makeGameMasterForm } from './gm';
 import { makeMerchantForm } from './merchant';
 import { makeWitchForm } from './witch';
-import { usePlayers } from '../players/focus';
+import { PlayerRef, usePlayers } from '../players/focus';
 import { TargetPlayer } from './target-player';
-import { Crosshair, Vote } from 'lucide-react';
+import { Crosshair, HeartPulse, Vote } from 'lucide-react';
 import { FormContentProps } from './defs';
 import { makeWerewolfForm } from './werewolf';
 import { useI18n } from '../../../i18n/react';
@@ -45,6 +45,70 @@ function useFormLabel() {
 }
 
 export function JobForms({ forms, onSubmit }: IPropJobForms) {
+  const revival = forms.find((form) => form.type === '_revival');
+  return (
+    <>
+      {revival && <RevivalVote form={revival} onSubmit={onSubmit} />}
+      <ActionForms
+        forms={revival ? forms.filter((form) => form !== revival) : forms}
+        onSubmit={onSubmit}
+      />
+    </>
+  );
+}
+
+function RevivalVote({
+  form,
+  onSubmit,
+}: {
+  form: FormDesc;
+  onSubmit: IPropJobForms['onSubmit'];
+}) {
+  const { directory } = usePlayers();
+  const { living, required } = getFormData(
+    form as FormDesc & { type: '_revival' },
+  );
+  const vote = (commandname: 'yes' | 'no') =>
+    onSubmit({ jobtype: form.type, objid: form.objid, commandname });
+  return (
+    <section className="panel revival-vote">
+      <h2>
+        <HeartPulse size={18} /> 复活投票 <span>可不投</span>
+      </h2>
+      <div className="revival-targets">
+        {form.options.map(({ value, name }) => (
+          <PlayerRef
+            key={value}
+            member={directory.byId.get(value)}
+            numbered
+            size={24}
+          >
+            {name}
+          </PlayerRef>
+        ))}
+      </div>
+      <p>
+        {living} 人存活，至少 <strong>{required} 票</strong> 赞成
+        {form.options.length > 1 ? '即可全部复活' : '即可复活'}。
+      </p>
+      <p>随本轮处刑票结算，未投视为不赞成。</p>
+      <div className="job-buttons">
+        <button type="button" onClick={() => vote('no')}>
+          反对复活
+        </button>
+        <button
+          type="button"
+          className="primary-button"
+          onClick={() => vote('yes')}
+        >
+          赞成复活
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function ActionForms({ forms, onSubmit }: IPropJobForms) {
   const { directory } = usePlayers();
   const [targets, setTargets] = React.useState(new Map<string, string>());
   React.useEffect(() => {
