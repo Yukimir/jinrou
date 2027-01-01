@@ -5,10 +5,18 @@ import type { StoredLog } from '../logs/log-store';
 import { cleanText } from '../players/directory';
 import game from '../../../../../language/ja/game.yaml';
 import roles from '../../../../../language/ja/roles.yaml';
+import { announcement, Announcement } from './announcements';
 
-interface Settlement {
+interface ReportBase {
   id: string;
   day: number;
+  round?: number;
+  more?: number;
+  actor?: string;
+  target?: string;
+  shooters?: string[];
+}
+interface Settlement extends ReportBase {
   kind:
     | 'dawn'
     | 'death'
@@ -19,18 +27,13 @@ interface Settlement {
     | 'limit'
     | 'none'
     | 'novote';
-  round?: number;
-  more?: number;
-  actor?: string;
-  target?: string;
-  shooters?: string[];
 }
 export type Spared = NonNullable<LogBase['spared']>;
-export interface Report extends Settlement {
+export type Report = (Settlement | (ReportBase & Announcement)) & {
   deaths: Death[];
   spared: Spared[];
   vote?: VoteResultLog;
-}
+};
 
 // Only read the log delivered at the time of this event. A refresh may load
 // a more complete history after a death, or replace the entire log at game end.
@@ -43,11 +46,40 @@ export class Reports {
     makeObservable(this);
   }
 
-  collect(id: string, log: StoredLog) {
+  @action collect(log: StoredLog) {
+    const id = log.settlementId;
+    if (!id) {
+      const event = announcement(log);
+      if (event) this.announce(log.day, event);
+      return;
+    }
     if (this.seen.has(id)) return;
     const batch = this.pending.get(id);
     if (batch) batch.push(log);
     else this.pending.set(id, [log]);
+  }
+
+  private announce(day: number, event: Announcement) {
+    const id = 'village-' + day + '-' + event.kind;
+    // Sunrise skills run in random order. Each announces the cumulative
+    // number of executions. Keep every pending banner in sync with the total.
+    if ('count' in event) {
+      for (const [i, queued] of this.queue.entries()) {
+        if (queued.day !== day || !('count' in queued)) continue;
+        const count = Math.max(queued.count, event.count);
+        event.count = count;
+        if (queued.kind === 'drawGirl' && event.kind === 'drawGirl') {
+          const names = [...new Set([...queued.names, ...event.names])];
+          if (names.length !== queued.names.length || count !== queued.count)
+            this.queue[i] = { ...queued, names, count };
+        } else if (queued.count !== count) {
+          this.queue[i] = { ...queued, count };
+        }
+      }
+    }
+    if (this.seen.has(id)) return;
+    this.seen.add(id);
+    this.queue.push({ ...event, id, day, deaths: [], spared: [] });
   }
 
   @action.bound finish(event: Settlement) {
@@ -62,18 +94,16 @@ export class Reports {
     if (!deaths.length && (event.kind === 'dawn' || event.kind === 'death'))
       return;
 
-    // Sunrise and after-sunrise abilities may be resolved in separate passes.
-    const last = this.queue[this.queue.length - 1];
-    if (
-      event.kind === 'dawn' &&
-      last?.kind === 'dawn' &&
-      last.day === event.day
-    ) {
-      this.queue[this.queue.length - 1] = {
-        ...last,
-        deaths: last.deaths.concat(deaths),
-      };
-      return;
+    // Village announcements can arrive between the two sunrise passes.
+    if (event.kind === 'dawn') {
+      const i = this.queue.findIndex(
+        (r) => r.kind === 'dawn' && r.day === event.day,
+      );
+      if (i !== -1) {
+        const dawn = this.queue[i];
+        this.queue[i] = { ...dawn, deaths: dawn.deaths.concat(deaths) };
+        return;
+      }
     }
     const spared = new Map<string, Spared>();
     for (const { spared: reason } of logs) {

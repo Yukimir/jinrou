@@ -231,8 +231,7 @@ export class GameStore {
    */
   @action
   public addLog(log: Log): void {
-    const stored = this.logs.addLog(log);
-    if (stored.settlementId) this.reports.collect(stored.settlementId, stored);
+    this.reports.collect(this.logs.addLog(log));
   }
   /**
    * Reset current logs.

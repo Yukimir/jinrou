@@ -27,7 +27,11 @@ declare module '*/game.yaml' {
 
 declare module '*/roles.yaml' {
   const data: {
+    Baker: { alive: string; dead: string };
+    DrawGirl: { reveal: string };
     Emma: { result: Record<string, string> };
+    Pyrotechnist: { affect: string };
+    TroubleMaker: { announce: string };
     jobname: Record<string, string>;
   } & Record<string, Record<string, unknown>>;
   export default data;

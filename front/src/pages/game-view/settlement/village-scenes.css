@@ -1,0 +1,299 @@
+.game-room .settlement[data-effect='bread'] {
+  --shade: #592113;
+  --sky: #d96922;
+  --metal: #ffbb61;
+  --glint: #ffe5a0;
+}
+.game-room .settlement[data-effect='bakerDeath'] {
+  --shade: #1e1729;
+  --sky: #653044;
+  --metal: #a37480;
+  --glint: #ffb39b;
+}
+.game-room .settlement[data-effect='drawGirl'] {
+  --shade: #351d3c;
+  --sky: #8e4a68;
+  --metal: #ffa2ad;
+  --glint: #ffded2;
+}
+.game-room .settlement[data-effect='fireworks'] {
+  --shade: #101337;
+  --sky: #4a378a;
+  --metal: #ba9df9;
+  --glint: #dddcff;
+}
+.game-room .settlement[data-effect='trouble'] {
+  --shade: #5a1024;
+  --sky: #bc3c21;
+  --metal: #ff8b38;
+  --glint: #ffdf98;
+}
+.settlement-banner:has(.village-scene) {
+  min-height: clamp(136px, 31vw, 176px);
+}
+.settlement-banner .execution-count {
+  display: inline-block;
+  padding: 0 0.32em;
+  margin: 0 2px;
+  background: var(--glint);
+  color: var(--shade);
+  border-radius: 5px;
+  font-size: 1.3em;
+  text-shadow: none;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.settlement-scene.village-scene::after {
+  background: linear-gradient(90deg, var(--shade) 4%, transparent 63%);
+}
+.village-scene > svg {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: auto;
+  max-width: 60%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%);
+  mask-image: linear-gradient(90deg, transparent, #000 30%);
+}
+.village-scene .event-glint {
+  animation: village-glint 1.35s ease-in-out 2;
+}
+.fresh-loaf {
+  transform-origin: 210px 135px;
+  animation: bread-rise 0.78s ease-out both;
+}
+.bread-steam {
+  animation: steam-rise 1.6s ease-in-out 3;
+  opacity: 0.72;
+}
+.baker-hat {
+  transform-origin: 216px 89px;
+  animation: baker-fall 1.1s ease-in both;
+}
+.baker-stain {
+  transform-origin: 197px 135px;
+  animation: baker-spill 1.4s 0.38s ease-out both;
+}
+.bakery-sign {
+  transform-origin: 0 0;
+  animation: bakery-swing 2.85s ease-in-out;
+}
+.memorial-flame {
+  transform-origin: 212px 68px;
+  animation: memorial-flicker 0.72s ease-in-out 6 alternate;
+}
+.memorial-petal {
+  animation: memorial-drift 2.5s linear 2 forwards;
+}
+.alarm-bell {
+  transform-origin: 210px 32px;
+  animation: alarm-ring 1.85s ease-in-out;
+}
+.alarm-clapper {
+  transform-origin: 210px 116px;
+  animation: alarm-strike 0.48s ease-in-out 3;
+}
+.alarm-waves {
+  transform-origin: 210px 78px;
+  animation: alarm-echo 0.48s ease-out 0.2s 3;
+}
+.firework-trail {
+  opacity: 0;
+  stroke-dasharray: 0.32 1;
+  animation: firework-rise 0.5s linear;
+}
+.firework-burst {
+  filter: drop-shadow(0 0 3px currentColor);
+  animation: firework-bloom 1.5s cubic-bezier(0.16, 0.8, 0.28, 1) backwards;
+}
+
+@keyframes village-glint {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.45) rotate(90deg);
+  }
+}
+@keyframes bread-rise {
+  0% {
+    transform: translateY(25px) scale(0.85, 0.45);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.98, 1.12);
+  }
+  83% {
+    transform: scale(1.04, 0.94);
+  }
+}
+@keyframes steam-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-3px, 12px);
+  }
+  45% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -17px);
+  }
+}
+@keyframes baker-fall {
+  0% {
+    transform: translate(42px, -156px) rotate(-67deg);
+  }
+  43% {
+    transform: translate(18px, 3px) rotate(-13deg);
+    animation-timing-function: ease-out;
+  }
+  59% {
+    transform: translate(8px, -15px) rotate(7deg);
+  }
+  76% {
+    transform: translateY(2px) rotate(3deg);
+    animation-timing-function: ease-out;
+  }
+  90% {
+    transform: translateY(-2px) rotate(-1deg);
+  }
+}
+@keyframes baker-spill {
+  from {
+    opacity: 0;
+    transform: scale(0.25, 0.45);
+  }
+}
+@keyframes bakery-swing {
+  0% {
+    transform: rotate(22deg);
+  }
+  19% {
+    transform: rotate(-11deg);
+  }
+  38% {
+    transform: rotate(7deg);
+  }
+  56% {
+    transform: rotate(-4deg);
+  }
+  73% {
+    transform: rotate(2deg);
+  }
+  89% {
+    transform: rotate(-1deg);
+  }
+}
+@keyframes memorial-flicker {
+  35% {
+    transform: scale(0.92, 1.1) skewX(4deg);
+  }
+  80% {
+    transform: scale(1.03, 0.91) skewX(-5deg);
+  }
+}
+@keyframes memorial-drift {
+  0% {
+    opacity: 0;
+    transform: translate(20px, -64px);
+  }
+  25%,
+  62% {
+    opacity: 0.95;
+  }
+  53% {
+    transform: translate(-6px, 20px) rotate(130deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-34px, 103px) rotate(290deg);
+  }
+}
+@keyframes alarm-ring {
+  0% {
+    transform: rotate(36deg);
+  }
+  13% {
+    transform: rotate(-13deg);
+  }
+  26% {
+    transform: rotate(34deg);
+  }
+  39% {
+    transform: rotate(-10deg);
+  }
+  52% {
+    transform: rotate(26deg);
+  }
+  65% {
+    transform: rotate(-5deg);
+  }
+  78% {
+    transform: rotate(10deg);
+  }
+  91% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes alarm-strike {
+  25% {
+    transform: rotate(-47deg);
+  }
+  75% {
+    transform: rotate(47deg);
+  }
+}
+@keyframes alarm-echo {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+@keyframes firework-rise {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 0.32;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes firework-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.02);
+  }
+  10% {
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1.04);
+  }
+}
+@media (max-width: 480px) {
+  .settlement-banner:has(.village-scene) {
+    padding-right: 40%;
+  }
+  .game-room .settlement-banner:has(.village-scene) h2 {
+    font-size: clamp(20px, 6.2vw, 24px);
+  }
+  .settlement-scene.village-scene::after {
+    background: linear-gradient(90deg, var(--shade) 15%, transparent 68%);
+  }
+}
+@media (max-height: 530px) {
+  .settlement-banner:has(.village-scene) {
+    min-height: 92px;
+  }
+}

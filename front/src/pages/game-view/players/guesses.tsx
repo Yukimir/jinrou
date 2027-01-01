@@ -183,6 +183,43 @@ export function useGuesses({
   };
 }
 
+export function GuessTags({
+  selected,
+  onChange,
+  describe,
+}: {
+  selected: Choice[];
+  onChange: (next: string[]) => void;
+  describe?: (choice: Choice) => string;
+}) {
+  return (
+    <>
+      {selected.map((choice) => (
+        <span
+          key={choice.id}
+          className="guess-tag"
+          data-faction={choice.faction}
+        >
+          <span title={describe?.(choice) ?? choice.name}>{choice.name}</span>
+          <button
+            className="guess-remove"
+            type="button"
+            title={'移除' + choice.name}
+            aria-label={'移除' + choice.name + '猜测'}
+            onClick={() =>
+              onChange(
+                selected.filter((c) => c.id !== choice.id).map((c) => c.id),
+              )
+            }
+          >
+            <X size={12} aria-hidden />
+          </button>
+        </span>
+      ))}
+    </>
+  );
+}
+
 export function GuessEditor({
   member,
   guesses,
@@ -324,18 +361,11 @@ export function GuessEditor({
       </div>
       <div className="guess-selected">
         <span>已选 {selected.length}</span>
-        {selected.map((choice) => (
-          <button
-            key={choice.id}
-            data-faction={choice.faction}
-            type="button"
-            title={choiceTitle(choice) + '\n\n点击移除'}
-            onClick={() => toggle(choice.id)}
-          >
-            {choice.name}
-            <X size={12} />
-          </button>
-        ))}
+        <GuessTags
+          selected={selected}
+          onChange={(next) => change(member.player.id, next)}
+          describe={choiceTitle}
+        />
         {!selected.length && <span>可多选阵营和职业</span>}
       </div>
       <footer>

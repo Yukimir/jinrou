@@ -230,7 +230,7 @@ export const Game = observer(function Game({
         event.defaultPrevented ||
         !(target instanceof Element) ||
         target.closest(
-          'button,a,input,label,select,option,textarea,summary,.target-face,[role=dialog],[role=option],[role=button],[contenteditable]',
+          'button,a,input,label,select,option,textarea,summary,.target-face,.guess-tag,[role=dialog],[role=option],[role=button],[contenteditable]',
         ) ||
         window.getSelection()?.toString()
       )

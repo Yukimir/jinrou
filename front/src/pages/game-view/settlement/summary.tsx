@@ -15,6 +15,11 @@ const sparedText: Record<Spared['kind'], string> = {
   sacrifice: '献上活祭品，抵抗了处刑',
 };
 const headings: Record<Exclude<Effect, 'aim'>, [string, string]> = {
+  bread: ['面包出炉了', '今天也有热腾腾的面包吃。'],
+  bakerDeath: ['面包店歇业', '从今天起，没有面包吃了。'],
+  drawGirl: ['看板娘之死', '今日处刑增至'],
+  trouble: ['闹事者引发混乱', '今日处刑增至'],
+  fireworks: ['烟花之夜', '享受美好的夜晚吧'],
   dawn: ['死亡报告', '天亮了'],
   death: ['死亡报告', '村庄里传来了噩耗'],
   punish: ['投票处刑', '投票结束，处刑已执行'],
@@ -37,13 +42,15 @@ const headings: Record<Exclude<Effect, 'aim'>, [string, string]> = {
 export function headline(report: Report, effect: Exclude<Effect, 'aim'>) {
   const { day, kind, round, deaths } = report;
   const where =
-    kind === 'dawn'
-      ? '黎明'
+    kind === 'fireworks'
+      ? '夜晚'
       : kind === 'dictator'
         ? '独裁者的决断'
         : round
           ? '第 ' + round + ' 轮投票'
-          : '死亡报告';
+          : kind === 'death'
+            ? '死亡报告'
+            : '黎明';
   let [heading, subtitle] = headings[effect];
   if (effect === 'dawn')
     subtitle = '天亮了，昨夜有 ' + deaths.length + ' 人死亡';
@@ -56,7 +63,19 @@ export function headline(report: Report, effect: Exclude<Effect, 'aim'>) {
   }
   if (effect === 'shot' && deaths.length > 1)
     subtitle = '枪声过后，' + deaths.length + ' 人死亡';
-  return { heading, label: '第 ' + day + ' 天 · ' + where, subtitle };
+  return {
+    heading,
+    label: '第 ' + day + ' 天 · ' + where,
+    subtitle:
+      'count' in report ? (
+        <>
+          {subtitle} <strong className="execution-count">{report.count}</strong>{' '}
+          轮
+        </>
+      ) : (
+        subtitle
+      ),
+  };
 }
 
 function Person({ name, dead = false }: { name: string; dead?: boolean }) {
@@ -141,6 +160,18 @@ export function ReportBody({
   duel: boolean;
 }) {
   const { deaths, vote, spared, round, more } = report;
+  if (report.kind === 'drawGirl') {
+    return (
+      <>
+        {report.names.map((name) => (
+          <article className="settlement-person result-line" key={name}>
+            <Person name={name} dead />
+            <span className="outcome-tag">看板娘</span>
+          </article>
+        ))}
+      </>
+    );
+  }
   const execution = !!round || report.kind === 'dictator';
   // An execution can also trigger other deaths, even when a target is spared.
   const primary = deaths.filter(

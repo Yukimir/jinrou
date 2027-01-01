@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Effect } from './reports';
+import { villageScenes } from './village-scenes';
 
 // Draw the skyline in layers so the sun rises behind the ridge and the
 // foreground houses remain still. All motion is decorative and finite.
@@ -334,6 +335,15 @@ export function Emblem({ effect }: { effect: Effect }) {
 }
 
 export function Scene({ effect }: { effect: Effect }) {
+  const Artwork = villageScenes[effect];
+  if (Artwork)
+    return (
+      <div className="settlement-scene village-scene" aria-hidden>
+        <svg viewBox="0 0 336 176" preserveAspectRatio="xMaxYMid meet">
+          <Artwork />
+        </svg>
+      </div>
+    );
   return (
     <div className="settlement-scene" aria-hidden>
       {effect === 'dawn' ? (

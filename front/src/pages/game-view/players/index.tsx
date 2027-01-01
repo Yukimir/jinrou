@@ -4,7 +4,7 @@ import { PencilLine, Search, X, ExternalLink } from 'lucide-react';
 import { useI18n } from '../../../i18n/react';
 import { Avatar, TeammateTag, usePlayers } from './focus';
 import { observer } from 'mobx-react-lite';
-import { GuessEditor, GuessOptions, useGuesses } from './guesses';
+import { GuessEditor, GuessOptions, GuessTags, useGuesses } from './guesses';
 import type { GameInfo } from '../defs';
 
 export const Players = observer(function Players({
@@ -37,18 +37,14 @@ export const Players = observer(function Players({
           const faction = result ? player.winnerTeam || 'Others' : undefined;
           const title =
             (picked ? '取消聚焦 ' : '聚焦 ') + '#' + number + ' ' + name;
-          const notes = guesses
-            .selected(id)
-            .map((choice) => choice.name)
-            .join('、');
+          const notes = guesses.selected(id);
           const expanded = editor?.id === id;
-          const guessTitle =
-            '猜测职业 · #' + number + ' ' + name + (notes ? ' · ' + notes : '');
+          const guessTitle = '猜测职业 · #' + number + ' ' + name;
           const guess = guesses.choices.length > 0 && (
             <button
               type="button"
               className="guess-toggle"
-              data-filled={!!notes}
+              data-filled={notes.length > 0}
               title={guessTitle}
               aria-label={guessTitle}
               aria-expanded={expanded}
@@ -58,17 +54,14 @@ export const Players = observer(function Players({
               }
             >
               <PencilLine size={13} />
-              {notes ? (
-                <span>{notes}</span>
-              ) : (
-                !jobname && <span className="guess-label">猜测职业</span>
-              )}
+              {!jobname && <span className="guess-label">猜测职业</span>}
             </button>
           );
           return (
             <li
               key={id}
               className="player-box"
+              data-notes={notes.length > 0 || undefined}
               data-active={picked}
               data-dead={dead}
               data-teammate={member.teammate}
@@ -144,6 +137,18 @@ export const Players = observer(function Players({
                   {guess}
                 </div>
               </div>
+              {notes.length > 0 && (
+                <div
+                  className="player-guesses"
+                  role="group"
+                  aria-label={'#' + number + ' 的猜测'}
+                >
+                  <GuessTags
+                    selected={notes}
+                    onChange={(next) => guesses.change(id, next)}
+                  />
+                </div>
+              )}
               <button
                 type="button"
                 className="player-lookup"
