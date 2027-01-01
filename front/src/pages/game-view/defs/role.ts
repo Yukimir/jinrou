@@ -57,6 +57,8 @@ export interface RoleInfo extends RolePeersInfo, RoleOtherPlayerInfo {
    * Info for Gambler: current number of stocked votes.
    */
   gamblerStock?: number;
+  /** Total number of deities, revealed only to their servant. */
+  kamiCount?: number;
 }
 
 /**

@@ -416,6 +416,8 @@ function makeNormalContent({
   );
 }
 function makeNormalButtons({ form, t }: FormContentProps) {
+  if (form.type === 'KamiServant')
+    return <input type="submit" value="发动痛恨并献身" />;
   return (
     <input
       type="submit"

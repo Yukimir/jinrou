@@ -30,6 +30,7 @@ LOG_PEEKING_JOBS = ["NightRabbit"]
 HUMAN_DISP_JOBS = ["Oracle","Fate","Sleepwalker","Dreamer"]
 # 狩人仲間の役職
 GUARD_JOBS = ["Guard", "Cosplayer", "WanderingGuard", "Samurai", "Trapper", "DragonKnight", "Elementaler"]
+requiresKami = (safety)-> safety in ["middle", "high", "super", "supersuper"]
 
 # 配信者が獲得できる役職
 STREAMER_AVAILABLE_JOBS = [
@@ -503,6 +504,8 @@ class Game
         @votingbox=new VotingBox this
         # 第 2 天首次集体处刑和第 3 夜的独立表决，跨轮次、跨昼夜保留。
         @revivalVote=null
+        # 主神仆从的献身只结算一次，痛恨的强化持续到入夜。
+        @kamiRite=null
 
         # 特殊ログイベント
         @timeBasedEvent = null
@@ -582,6 +585,7 @@ class Game
             jobscount:@jobscount
             gamelogs:@gamelogs
             revivalVote:@revivalVote
+            kamiRite:@kamiRite
             gm:@gm
             watchspeak:@watchspeak
             iconcollection:@iconcollection
@@ -614,6 +618,7 @@ class Game
         game.jobscount=obj.jobscount
         game.gamelogs=obj.gamelogs ? {}
         game.revivalVote=obj.revivalVote ? null
+        game.kamiRite=obj.kamiRite ? null
         game.gm=obj.gm
         game.iconcollection=obj.iconcollection ? {}
         game.werewolf_flag=if Array.isArray obj.werewolf_flag
@@ -1198,6 +1203,7 @@ class Game
             @phase = Phase.night
 
         night = Phase.isNight @phase
+        @kamiRite = null if night
 
         if @phase == Phase.day && @timeBasedEvent.isOver()
             # 夜時間中に時刻が過ぎていた
@@ -1480,6 +1486,8 @@ class Game
             # エンドレス闇鍋用途中参加処理
             if @rule.jobrule=="特殊规则.Endless黑暗火锅"
                 jobnames=Object.keys(jobs).filter (name)->!(name in REBIRTH_EXCLUDED_JOBS)
+                if requiresKami(@rule.yaminabe_safety) && !@players.some((pl)-> pl.isJobType("Hitokotonushinokami"))
+                    jobnames = jobnames.filter (name)-> name != "KamiServant"
                 pcs=@participants.concat []
                 join_count=0
                 for player in pcs
@@ -1904,6 +1912,13 @@ class Game
     #   "night": 夜になったタイミング
     #   "other":その他(ターン変わり時の能力で死んだやつなど）
     bury:(type, scene)->
+        # 多次处刑的中间轮以 other 入葬。独裁、血狼和无人处刑也会经过这里。
+        if @kamiRite? && (type == "punish" || @settlement?.kind == "punish")
+            @kamiRite.picks = []
+            for id in @kamiRite.servants
+                @getPlayer(id)?.die this, "kamiservant"
+            @kamiRite.servants = []
+
         # 瞳狼が生存しているフラグ
         eyes_flag = @players.some (x)-> !x.dead && x.isJobType("EyesWolf")
 
@@ -1955,7 +1970,7 @@ class Game
             x = obj.pl
             situation=switch obj.found
                 #死因
-                when "werewolf","werewolf2","trickedWerewolf","poison","hinamizawa","vampire","vampire2","witch","dog","trap","marycurse","psycho","crafty","greedy","tough","lunaticlover","hooligan","dragon","samurai","elemental","sacrifice","lorelei","oni","selfdestruct","assassinate","ghostrevenge"
+                when "werewolf","werewolf2","trickedWerewolf","poison","hinamizawa","vampire","vampire2","witch","dog","trap","marycurse","psycho","crafty","greedy","tough","lunaticlover","hooligan","dragon","samurai","elemental","sacrifice","lorelei","oni","selfdestruct","assassinate","ghostrevenge","kamiservant"
                     @i18n.t "found.normal", {name: x.name}
                 when "bomb"
                     @i18n.t "found.normal", {name: x.name}
@@ -2000,7 +2015,7 @@ class Game
                     "foxsuicide","friendsuicide","twinsuicide","dragonknightsuicide","vampiresuicide","santasuicide","fascinatesuicide","loreleisuicide"
                     "infirm","hunter",
                     "gmpunish","gone-day","gone-night","crafty","greedy","tough","lunaticlover",
-                    "hooligan","dragon","samurai","elemental","sacrifice","lorelei","oni","selfdestruct","assassinate","ghostrevenge"
+                    "hooligan","dragon","samurai","elemental","sacrifice","lorelei","oni","selfdestruct","assassinate","ghostrevenge","kamiservant"
                 ].includes obj.found
                     detail = @i18n.t "foundDetail.#{obj.found}"
                 else
@@ -2073,6 +2088,8 @@ class Game
                         "assassinate"
                     when "ghostrevenge"
                         "ghostrevenge"
+                    when "kamiservant"
+                        "kamiservant"
                     else
                         null
                 if emma_log?
@@ -2191,6 +2208,7 @@ class Game
         result.round = @votingbox.round
         if mode=="novote"
             # 誰も投票していない・・・
+            @bury "punish" if @kamiRite?.servants.length
             @finishSettlement()
             @revote_num=Infinity
             if @judge()
@@ -2213,6 +2231,7 @@ class Game
         else if mode=="revote"
             # 再投票になった
             result.kind = "limit" if @revote_num >= 3
+            @bury "punish" if result.kind == "limit" && @kamiRite?.servants.length
             @finishSettlement()
             @dorevote "revote"
             return "continue"
@@ -2313,7 +2332,7 @@ class Game
                 player.votestart this
         @ss.publish.channel "room#{@id}","voteform",true
         @splashjobinfo()
-        @save() if @rule.revivalvote && @day == 2
+        @save() if @kamiRite? || (@rule.revivalvote && @day == 2)
         if @phase in [Phase.day_voting, Phase.day_remain]
             # 投票猶予の場合初期化
             clearTimeout @timerid
@@ -3136,6 +3155,7 @@ class VotingBox
         gots={}
         #for obj in @votes
         alives = @game.players.filter (x)->!x.dead
+        @forcedStrikes = if @game.kamiRite? then FatalStrike.chooseTargets(@game, alives) else null
         for pl in alives
             obj=@getHisVote pl
             o=pl.publicinfo()
@@ -3617,7 +3637,8 @@ class Player
             game.addGuardLog @id, AttackKind.werewolf, GuardReason.tolerance
             return
         # 耐性チェック
-        resisted = top.checkDeathResistance game, found, from
+        # 主神仆从献身无法由免刑、守护或替死抵消。
+        resisted = found != "kamiservant" && top.checkDeathResistance game, found, from
         if resisted
             # 耐えた
             return
@@ -10573,14 +10594,44 @@ class Hitokotonushinokami extends Diviner
     divineeffect:(game)->
         p=game.getPlayer game.skillTargetHook.get @target
         if p?
-            # 痛恨は重複させない
-            if !p.isCmplType("FatalStrike") && !p.isJobType("AbsoluteWolf")
-                newpl=Player.factory null, game, p,null,FatalStrike
-                p.transProfile newpl
-                newpl.cmplFlag=@id
-                p.transform game,newpl,true
+            # 同一人只挂一个痛恨，保留实际占卜到此人的每位主神。
+            unless p.isJobType("AbsoluteWolf")
+                mark = FatalStrike.find p
+                unless mark?
+                    mark = Player.factory null, game, p, null, FatalStrike
+                    p.transProfile mark
+                    mark.cmplFlag = []
+                    p.transform game, mark, true
+                mark.addSource game, this
             # 痛恨付与後に占いを実施
             p.divined game,this
+
+class KamiServant extends Player
+    type:"KamiServant"
+    formType:FormType.optionalOnce
+    job_target:0
+    chooseJobDay:->true
+    jobdone:(game)-> @dead || @flag? || !Phase.isDay(game.phase) || game.finished
+    makejobinfo:(game, result)->
+        super
+        result.kamiCount = game.players.reduce ((n, pl)-> n + pl.accessByJobTypeAll("Hitokotonushinokami").length), 0
+    checkJobValidity:(game, query)->
+        return !query.target? if query.jobtype == @type
+        super
+    job:(game)->
+        return game.i18n.t "error.common.alreadyUsed" if @flag?
+        unless Phase.isDay(game.phase) && !@dead && !game.finished
+            return game.i18n.t "error.common.cannotUseSkillNow"
+        @setFlag true
+        game.kamiRite ?= {servants:[], picks:[]}
+        game.kamiRite.servants.push @id unless @id in game.kamiRite.servants
+        splashlog game.id,game,{
+            mode:"skill"
+            to:@id
+            comment:game.i18n.t "roles:KamiServant.select", {name:@name}
+        }
+        game.save()
+        null
 
 class RemoteWorker extends Player
     type: "RemoteWorker"
@@ -13556,17 +13607,60 @@ class Fascinated extends Complex
 # 痛恨の一撃
 class FatalStrike extends Complex
     cmplType:"FatalStrike"
+    @find:(pl)->
+        return unless pl?.isComplex()
+        return pl if pl.cmplType == "FatalStrike"
+        FatalStrike.find(pl.main) ? FatalStrike.find(pl.sub)
+    sources:->
+        # 旧存档只保存第一个主神的玩家 ID。
+        if Array.isArray(@cmplFlag) then @cmplFlag else [{id:@cmplFlag, slot:0}]
+    addSource:(game, kami)->
+        # 炼成的两个相同职业分别记录。读档时 objid 会重新生成，存同职业的序号。
+        roles = game.getPlayer(kami.id).accessByJobTypeAll "Hitokotonushinokami"
+        slot = roles.findIndex (pl)-> pl.objid == kami.objid
+        @cmplFlag = @sources()
+        unless @cmplFlag.some((s)-> s.id == kami.id && s.slot == slot)
+            @cmplFlag.push {id:kami.id, slot}
+    @chooseTargets:(game, alives)->
+        # 只考察目标身上仍然有效的痛恨，来源主神死亡后也可触发。
+        groups = new Map()
+        for pl in alives when !pl.isCmplType("VoteGuarded")
+            mark = FatalStrike.find pl
+            continue unless mark?
+            for source in mark.sources()
+                key = JSON.stringify [source.id, source.slot]
+                unless groups.has(key)
+                    groups.set key, {id:source.id, targets:[]}
+                groups.get(key).targets.push pl.id
+        forced = new Map()
+        picks = []
+        groups.forEach (group, key)->
+            # 决胜或平票重投沿用本轮目标。追加处刑时从剩余目标中重新抽取。
+            previous = game.kamiRite.picks.find (pick)-> pick.key == key
+            target = if previous? && previous.target in group.targets
+                previous.target
+            else
+                group.targets[Math.floor(Math.random() * group.targets.length)]
+            picks.push {key, target}
+            forced.set target, [] unless forced.has target
+            forced.get(target).push group.id
+        game.kamiRite.picks = picks
+        forced
     modifyMyVote:(game, vote)->
         if @sub?
             vote = @sub.modifyMyVote game, vote
         vote = @mcall game, @main.modifyMyVote, game, vote
 
         me = game.getPlayer @id
-        # 自分への投票を稀に100票増やす
-        if  Math.random()<0.05 && !me.isCmplType("VoteGuarded")
-            vote.votes = vote.votes + 100
-            kami = game.getPlayer @cmplFlag
-            kami.addGamelog game, "fatastrike", null, @id
+        return vote if me.isCmplType("VoteGuarded")
+        # 普通痛恨仍只判定一次。强制触发的目标按选中它的每位主神分别加票。
+        sources = game.votingbox.forcedStrikes?.get @id
+        unless sources?
+            return vote unless Math.random() < 0.05
+            sources = [@sources()[0].id]
+        for id in sources
+            vote.votes += 100
+            game.getPlayer(id)?.addGamelog game, "fatastrike", null, @id
         vote
 
 # ローレライの眷属
@@ -14153,6 +14247,7 @@ jobs=
     Tarzan:Tarzan
     CurseWolf:CurseWolf
     Hitokotonushinokami:Hitokotonushinokami
+    KamiServant:KamiServant
     RemoteWorker:RemoteWorker
     IntuitionWolf:IntuitionWolf
     Lorelei:Lorelei
@@ -14408,6 +14503,7 @@ jobStrength=
     Tarzan:15
     CurseWolf:60
     Hitokotonushinokami:28
+    KamiServant:12
     RemoteWorker:10
     IntuitionWolf:50
     Lorelei:12
@@ -14720,6 +14816,30 @@ module.exports.actions=(req,res,ss)->
                 if query.losemode == "on" || Math.random()<0.4
                     exceptions.push "Neet"
                     special_exceptions.push "Neet"
+
+                # 手调固定角色要在自动配职占满名额前安排搭档。
+                reserveRole = (jobname, categoryname, teamname)->
+                    if categoryname? && joblist["category_#{categoryname}"] > 0
+                        joblist["category_#{categoryname}"]--
+                    else if teamname? && joblist["team_#{teamname}"] > 0
+                        joblist["team_#{teamname}"]--
+                    else if frees > 0
+                        frees--
+                    else
+                        return false
+                    joblist[jobname]++
+                    true
+                pairKami = requiresKami yaminabe_safety
+                if pairKami && !joblist.Hitokotonushinokami
+                    if "Hitokotonushinokami" in excluded_exceptions
+                        if joblist.KamiServant > 0
+                            res game.i18n.t "error.gamestart.missingKami"
+                            return
+                        exceptions.push "KamiServant"
+                        special_exceptions.push "KamiServant"
+                    else if joblist.KamiServant > 0 && !reserveRole("Hitokotonushinokami", "Human", "Human")
+                        res game.i18n.t "error.gamestart.missingKami"
+                        return
 
                 # 一部闇鍋で固定されているやつが全て除外されていないかチェック
                 for type, categoryjobs of Shared.game.categories
@@ -15036,7 +15156,7 @@ module.exports.actions=(req,res,ss)->
                                 frees--
                         else if playersnumber>=17
                             rval = 1
-                            while Math.random() < rval
+                            while frees > 0 && Math.random() < rval
                                 if Math.random()<0.12 && !nonavs.Cupid
                                     joblist.Cupid++
                                     frees--
@@ -15252,23 +15372,7 @@ module.exports.actions=(req,res,ss)->
 
                 # 強制的に入れる関数
                 init=(jobname, categoryname, teamname)->
-                    unless jobname in possibility
-                        return false
-                    if categoryname? && joblist["category_#{categoryname}"]>0
-                        # あった
-                        joblist[jobname]++
-                        joblist["category_#{categoryname}"]--
-                        return true
-                    if teamname? && joblist["team_#{teamname}"] > 0
-                        joblist[jobname]++
-                        joblist["team_#{teamname}"]--
-                        return true
-                    if frees>0
-                        # あった
-                        joblist[jobname]++
-                        frees--
-                        return true
-                    return false
+                    jobname in possibility && reserveRole(jobname, categoryname, teamname)
 
                 # セーフティ超用
                 trial_count=0
@@ -15460,6 +15564,9 @@ module.exports.actions=(req,res,ss)->
                                     if joblist.Raven==0
                                         continue
 
+                        # 阵营名额与普通随机池分开，先占用剩余的村人名额。
+                        if job == "KamiServant" && pairKami && !joblist.Hitokotonushinokami
+                            continue unless reserveRole "Hitokotonushinokami", "Human", "Human"
                         # 絶対狼はセーフティに関わらず処理を実施する
                         if job == "AbsoluteWolf"
                             # 人狼系が2以上且つ人狼数と絶対狼数は一致しないこと

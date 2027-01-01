@@ -109,6 +109,7 @@ const RoleInfoInner = ({
     supporting,
     listenerNumber,
     gamblerStock,
+    kamiCount,
   } = roleInfo;
   return (
     <>
@@ -252,6 +253,13 @@ const RoleInfoInner = ({
             {{
               number: listenerNumber,
             }}
+          </I18nInterp>
+        </p>
+      )}
+      {kamiCount != null && (
+        <p>
+          <I18nInterp ns="game_client" k="jobinfo.peers.kamiCount">
+            {{ number: <strong>{kamiCount}</strong> }}
           </I18nInterp>
         </p>
       )}

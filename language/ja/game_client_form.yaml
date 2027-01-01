@@ -111,6 +111,7 @@ messages:
   Sacrifice: '请选择要守护的对象'
   Synesthete: '请选择要查看颜色的对象'
   Hitokotonushinokami: '请选择要占卜的对象'
+  KamiServant: '今日每次处刑投票，每位一言主神的「痛恨」必定随机触发一次，目标得票 +100。即使无人被处刑，你也会在首次判决时连坐死亡。'
   Gambler: '请选择是否加入赌博'
   Faker: '请选择是否加入赌博'
   Trickster: '请依次选择要缔结羁绊的2人'
