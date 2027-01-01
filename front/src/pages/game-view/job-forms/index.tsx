@@ -91,7 +91,7 @@ function RevivalVote({
         {living} 人存活，至少 <strong>{required} 票</strong> 赞成
         {form.options.length > 1 ? '即可全部复活' : '即可复活'}。
       </p>
-      <p>随本轮处刑票结算，未投视为不赞成。</p>
+      <p>第 4 天黎明复活，未投视为不赞成。</p>
       <div className="job-buttons">
         <button type="button" onClick={() => vote('no')}>
           反对复活

@@ -501,7 +501,7 @@ class Game
 
         # 投票箱を用意しておく
         @votingbox=new VotingBox this
-        # 第 2 天首次集体处刑和第 4 天的独立表决，跨轮次、跨昼夜保留。
+        # 第 2 天首次集体处刑和第 3 夜的独立表决，跨轮次、跨昼夜保留。
         @revivalVote=null
 
         # 特殊ログイベント
@@ -655,6 +655,7 @@ class Game
         game.finish_time=obj.finish_time ? null
         unless game.finished
             if game.rule
+                game.updateHeavenView() if game.rule.revivalvote
                 game.timer()
             if game.day>0 && Phase.isDay(game.phase)
                 # 昼の場合投票箱をつくる
@@ -1197,8 +1198,6 @@ class Game
             @phase = Phase.night
 
         night = Phase.isNight @phase
-        # 独裁等直接入夜的情况也要关掉当日未结算的表决。
-        @revivalVote = null if night && @day == 4
 
         if @phase == Phase.day && @timeBasedEvent.isOver()
             # 夜時間中に時刻が過ぎていた
@@ -1216,6 +1215,8 @@ class Game
             splashlog @id,this,log
 
         @showNextturnDeferredLogs()
+        # 先处理完夜间能力，再复活，随后一起进入黎明的死亡和胜负判定。
+        @settleRevivalVote() if !night && @day == 4
 
         #死体処理
         @bury(if night then "night" else "day")
@@ -1655,17 +1656,25 @@ class Game
                 if pl.scapegoat && !pl.dead && !pl.sleeping(@)
                     pl.sunset(@)
                     scapegoatRunJobs this, pl.id
-            # 夜時間
-            if (Phase.isRemain(@phase) && timeout) || @players.every((x)=>x.dead || x.sleeping(@))
-                # 全員寝た or 強制的に進む
-                if Phase.isRemain(@phase) || timeout || !@rule.night || @rule.waitingnight!="wait" #夜に時間がある場合は待ってあげる
-                    @midnight()
-                    @nextturn()
-                    true
-                else
-                    false
-            else
-                false
+            # 复活表决独立于职业行动。未表态只阻止提前入晓，不参与猝死判定。
+            ready = (Phase.isRemain(@phase) && timeout) || @players.every((x)=>x.dead || x.sleeping(@))
+            canFinish = ready && (Phase.isRemain(@phase) || timeout || !@rule.night || @rule.waitingnight!="wait")
+            poll = @revivalPoll()
+            if poll? && (timeout || canFinish)
+                return false if !timeout && poll.living.some((pl)=> !pl.scapegoat && !@hasRevivalBallot(pl))
+                # 夜间行动结算前固定分母及赞成票，夜袭不会改变已投的票。
+                approvals = new Set(@revivalVote.ballots.filter((b)-> b.approve).map((b)-> b.id))
+                @revivalVote.result =
+                    living:poll.living.length
+                    required:poll.required
+                    yes:poll.living.filter((pl)-> approvals.has pl.id).length
+                unless canFinish
+                    @splashjobinfo()
+                    @save()
+            return false unless canFinish
+            @midnight()
+            @nextturn()
+            true
         else if @phase == Phase.hunter
             # ハンターの時間だ
             for pl in @players
@@ -1936,13 +1945,7 @@ class Game
         # 生存している閻魔の一覧
         emma_alive = @players.filter (x)-> !x.dead && x.isJobType("Emma")
         # 霊界で役職表示してよいかどうか更新
-        switch @rule.heavenview
-            when "view"
-                @heavenview=true
-            when "norevive"
-                @heavenview = @rule.jobrule != "特殊规则.Endless黑暗火锅" && !@players.some((x)->x.isReviver()) && !@canReviveByVote()
-            else
-                @heavenview=false
+        @updateHeavenView()
         deads=shuffle deads # 順番バラバラ
         if deads.length && !@settlement?
             @beginSettlement scene?.kind ? (if type == "day" then "dawn" else "death")
@@ -2131,15 +2134,19 @@ class Game
     deferLogToNextturn:(log)->
         @nextturn_deferred_log.push log
 
-    canReviveByVote:->
-        return false unless @rule.revivalvote
-        # 首次处刑之前先保留复活可能，避免提前泄露身份。
-        if !@revivalVote?
-            return @day < 2 || (@day == 2 && !Phase.isNight(@phase))
-        @day <= 4 && @revivalVote.targets.length > 0
+    updateHeavenView:->
+        # 复活投票开启时，即便独裁跳过了首轮处刑，也统一到第 4 天黎明才开放灵界。
+        @heavenview = if @rule.revivalvote && @day < 4
+            false
+        else if @rule.heavenview == "view"
+            true
+        else
+            @rule.heavenview == "norevive" && @rule.jobrule != "特殊规则.Endless黑暗火锅" && !@players.some((x)->x.isReviver())
+
+    hasRevivalBallot:(player)->
+        @revivalVote.ballots.some((b)-> b.id == player.id)
     revivalPoll:->
-        return null unless @rule.revivalvote && @revivalVote? && @day == 4 && Phase.isDay(@phase) && !@finished
-        return null if @phase == Phase.day && @rule.voting > 0
+        return null unless @rule.revivalvote && @revivalVote? && !@revivalVote.result? && @day == 3 && @phase == Phase.night && !@finished
         targets = @players.filter (pl)=> pl.id in @revivalVote.targets && pl.dead && !pl.norevive
         return null unless targets.length
         living = @players.filter (pl)-> !pl.dead
@@ -2148,7 +2155,7 @@ class Game
         poll = @revivalPoll()
         unless poll? && player in poll.living && choice in ["yes", "no"]
             return @i18n.t "error.voting.revivalClosed"
-        if @revivalVote.ballots.some((b)-> b.id == player.id)
+        if @hasRevivalBallot player
             return @i18n.t "error.voting.voted"
         @revivalVote.ballots.push {id:player.id, approve:choice == "yes"}
         splashlog @id, this, {
@@ -2158,27 +2165,19 @@ class Game
         }
         null
     settleRevivalVote:->
-        return unless @day == 4 && @revivalVote?
-        poll = @revivalPoll()
         vote = @revivalVote
         @revivalVote = null
-        return unless poll?
-        # 用计票时的存活名单，不受处刑票权、免投、痛恨或稍后的死亡影响。
-        approvals = new Set(vote.ballots.filter((b)-> b.approve).map((b)-> b.id))
-        votes = poll.living.filter((pl)-> approvals.has pl.id).length
-        passed = votes >= poll.required
-        result = if @rule.voteresult == "hide" then "" else @i18n.t "system.voting.revivalResult", {
-            living:poll.living.length, yes:votes, required:poll.required
-        }
+        return unless vote?.result?
+        passed = vote.result.yes >= vote.result.required
+        result = if @rule.voteresult == "hide" then "" else @i18n.t "system.voting.revivalResult", vote.result
         key = if passed then "revivalPassed" else "revivalFailed"
         splashlog @id, this, {
             mode:"system"
             comment:@i18n.t "system.voting.#{key}", {result}
         }
         if passed
-            for pl in poll.targets
-                pl.revive this
-            @showReviveLogs()
+            for id in vote.targets
+                @getPlayer(id)?.revive this
 
     # 投票終わりチェック
     # 返り値:
@@ -2187,7 +2186,6 @@ class Game
     execute:->
         return "failure" unless @votingbox.isVoteAllFinished()
         [mode,players,tos,table]=@votingbox.check()
-        @settleRevivalVote()
         @votingbox.round++
         result = @beginSettlement mode
         result.round = @votingbox.round
@@ -2315,7 +2313,7 @@ class Game
                 player.votestart this
         @ss.publish.channel "room#{@id}","voteform",true
         @splashjobinfo()
-        @save() if @rule.revivalvote && @day in [2, 4]
+        @save() if @rule.revivalvote && @day == 2
         if @phase in [Phase.day_voting, Phase.day_remain]
             # 投票猶予の場合初期化
             clearTimeout @timerid
@@ -2820,10 +2818,15 @@ class Game
             # 夜
             time=@rule.night
             mode=@i18n.t "phase.night"
-            return unless time
+            unless time
+                # 无限时夜晚只给复活表决计时，时间到不处罚尚未行动的玩家。
+                return unless @revivalPoll()?
+                time = @rule.remain || 120
+                mode = @i18n.t "phase.revival"
             func= =>
                 # ね な い こ だ れ だ
                 unless @checkjobs true
+                    return unless @rule.night
                     if @rule.remain
                         # 猶予時間があるよ
                         @phase = Phase.night_remain
@@ -15972,6 +15975,7 @@ module.exports.actions=(req,res,ss)->
                     return
                 M.games.update {id:game.id}, {$set:{revivalVote:game.revivalVote}}
                 res makejobinfo game, player
+                game.checkjobs()
                 return
             # check whether this query is valid.
             if game.phase == Phase.rolerequesting || Phase.isNight(game.phase) || game.phase == Phase.hunter || query.jobtype!="_day"  # 昼の投票
@@ -16298,12 +16302,10 @@ makejobinfo = (game,player,result={})->
             writeGlobalJobInfo game, plpl, result
 
             result.sleeping = playerIsJobDone game, player
-            delayedVote = game.phase == Phase.day && game.rule.voting > 0
-            if Phase.isDay(game.phase) && !delayedVote && !game.finished && !player.dead
-                # 只在本人可以投票的阶段下发本轮实际投票状态。允许跳过投票的职业也可以主动投票。
-                result.hasVoted = game.votingbox.isVoteFinished player
+            # 村庄表决在职业表单之外下发，惊吓、血狼、烟花和偶像死亡都不会封锁它。
+            if !player.dead
                 poll = game.revivalPoll()
-                if poll? && !game.revivalVote.ballots.some((b)-> b.id == player.id)
+                if poll? && !game.hasRevivalBallot(player)
                     result.forms.push {
                         type:"_revival"
                         formType:FormType.optional
@@ -16311,6 +16313,10 @@ makejobinfo = (game,player,result={})->
                         options:poll.targets.map (target)-> {value:target.id, name:target.name}
                         data:{living:poll.living.length, required:poll.required}
                     }
+            delayedVote = game.phase == Phase.day && game.rule.voting > 0
+            if Phase.isDay(game.phase) && !delayedVote && !game.finished && !player.dead
+                # 只在本人可以投票的阶段下发本轮实际投票状态。允许跳过投票的职业也可以主动投票。
+                result.hasVoted = game.votingbox.isVoteFinished player
                 unless result.hasVoted
                     # 投票ボックスオープン!!!
                     result.voteopen=true
