@@ -289,6 +289,7 @@ foundDetail:
   ghostrevenge: '亡灵的怨念'
   kamiservant: '篡夺者的连坐'
   herowound: '致命伤发作'
+  hero: '勇者的必杀'
   fallback: '未知原因'
   situation: '{{name}} 的死因是 {{detail}}。'
 

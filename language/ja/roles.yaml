@@ -357,6 +357,10 @@ Hero:
   awaken: '{{name}} 的圣痕觉醒了。你的身份变为勇者。'
   bereaved: '你的恋人已死亡。此后每晚必须击杀一人，另有一次额外击杀机会，可以留到以后的夜晚。'
   wound: '你受了致命伤，将在第 {{day}} 天黎明死亡。此前仍可正常行动。'
+  select:
+    Hero: '你决定今晚击杀 {{target}}。'
+    HeroExtra: '你用掉了额外一刀，今晚还将击杀 {{target}}。'
+    HeroRevive: '你决定今晚复活 {{target}}。'
 SCPFoundation:
   select: '{{name}} 尝试收容 {{target}}，剩余 {{remaining}} 次。'
   success: '收容成功。你已达成SCP基金会的胜利条件。'
@@ -810,6 +814,7 @@ Emma:
     ghostrevenge: '{{name}} 被亡灵的怨念杀死了。'
     kamiservant: '{{name}} 因主神的诅咒连坐而死。'
     herowound: '{{name}} 因致命伤发作而死。'
+    hero: '{{name}} 被勇者击杀了。'
 
 EyesWolf:
   # EyesWolf result strings
