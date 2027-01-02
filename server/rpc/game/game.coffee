@@ -5850,6 +5850,8 @@ class SCPFoundation extends Player
         target = game.getPlayer game.skillTargetHook.get @flag.target
         # 炼成逐职判断，狼×狐也可收容。多人命中时只调用一次探亲的死亡流程。
         eligible = target? && !target.dead && getAllMainRoles(target).some (role)->
+            # 恶魔实际强化后才免疫，狼袭被守护挡下时不会获得此标记。
+            return false if role.type == "Devil" && role.flag in ["bitten", "winner"]
             role.type in Shared.game.nonhumans && !role.isWerewolf()
         if eligible
             target.die game, "spygone"
