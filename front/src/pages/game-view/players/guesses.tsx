@@ -1,4 +1,5 @@
 import {
+  RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -187,10 +188,12 @@ export function GuessTags({
   selected,
   onChange,
   describe,
+  purpose = '猜测',
 }: {
   selected: Choice[];
   onChange: (next: string[]) => void;
   describe?: (choice: Choice) => string;
+  purpose?: string;
 }) {
   return (
     <>
@@ -205,7 +208,7 @@ export function GuessTags({
             className="guess-remove"
             type="button"
             title={'移除' + choice.name}
-            aria-label={'移除' + choice.name + '猜测'}
+            aria-label={'移除' + choice.name + purpose}
             onClick={() =>
               onChange(
                 selected.filter((c) => c.id !== choice.id).map((c) => c.id),
@@ -229,14 +232,77 @@ export function GuessEditor({
   guesses: ReturnType<typeof useGuesses>;
   anchor: HTMLElement;
 }) {
-  const t = useI18n('roles');
   const { choices, factions, change, close, saved } = guesses;
   const selected = guesses.selected(member.player.id);
+  const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useRoomPanel(panel, anchor, close, input);
+  function done() {
+    close();
+    anchor.focus({ preventScroll: true });
+  }
+  const title = '猜测职业 · #' + member.number + ' ' + member.name;
+  return (
+    <div
+      className="guess-editor panel"
+      ref={panel}
+      role="dialog"
+      aria-label={title}
+    >
+      <header>
+        <h2>猜测职业</h2>
+        <PlayerRef member={member} size={25} numbered />
+        <button type="button" onClick={done} aria-label="关闭猜测职业">
+          <X size={17} />
+        </button>
+      </header>
+      <RolePicker
+        input={input}
+        choices={choices}
+        factions={factions}
+        selected={selected}
+        onChange={(next) => change(member.player.id, next)}
+      />
+      <footer>
+        <small>
+          <LockKeyhole size={13} />{' '}
+          {saved ? '仅保存在此浏览器' : '无法保存到本机，当前页面有效'}
+        </small>
+        <button
+          type="button"
+          disabled={!selected.length}
+          onClick={() => change(member.player.id, [])}
+        >
+          清空
+        </button>
+        <button type="button" className="primary-button" onClick={done}>
+          完成
+        </button>
+      </footer>
+    </div>
+  );
+}
+
+// 只负责呈现和选择。笔记由浏览器保存，讨封的可选职业和答复由服务器管理。
+export function RolePicker({
+  choices,
+  factions,
+  selected,
+  onChange,
+  input,
+  single = false,
+}: {
+  choices: RoleChoice[];
+  factions?: Choice[];
+  selected: Choice[];
+  onChange: (next: string[]) => void;
+  input?: RefObject<HTMLInputElement>;
+  single?: boolean;
+}) {
+  const t = useI18n('roles');
   const selectedIds = selected.map((c) => c.id);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [descriptions, setDescriptions] = useState<Map<string, string>>();
   useEffect(() => {
@@ -268,11 +334,12 @@ export function GuessEditor({
   );
   const groups = Array.from(new Set(choices.map((c) => c.group)));
   const toggle = (id: string) =>
-    change(
-      member.player.id,
+    onChange(
       selectedIds.includes(id)
         ? selectedIds.filter((v) => v !== id)
-        : selectedIds.concat(id),
+        : single
+          ? [id]
+          : selectedIds.concat(id),
     );
   function choiceButton(choice: Choice) {
     const picked = selectedIds.includes(choice.id);
@@ -289,32 +356,16 @@ export function GuessEditor({
       </button>
     );
   }
-  useRoomPanel(panel, anchor, close, input);
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = 0;
   }, [term, group]);
-  function done() {
-    close();
-    anchor.focus({ preventScroll: true });
-  }
-  const title = '猜测职业 · #' + member.number + ' ' + member.name;
   return (
-    <div
-      className="guess-editor panel"
-      ref={panel}
-      role="dialog"
-      aria-label={title}
-    >
-      <header>
-        <h2>猜测职业</h2>
-        <PlayerRef member={member} size={25} numbered />
-        <button type="button" onClick={done} aria-label="关闭猜测职业">
-          <X size={17} />
-        </button>
-      </header>
-      <div className="guess-factions" role="group" aria-label="可选阵营">
-        {factions.map(choiceButton)}
-      </div>
+    <>
+      {factions && (
+        <div className="guess-factions" role="group" aria-label="可选阵营">
+          {factions.map(choiceButton)}
+        </div>
+      )}
       <label className="guess-search">
         <Search size={16} />
         <input
@@ -340,50 +391,41 @@ export function GuessEditor({
           {visible.length} / {choices.length}
         </small>
       </label>
-      <div className="guess-filters" role="group" aria-label="职业分类">
-        {['', ...groups].map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={group === id}
-            onClick={() => {
-              setGroup(id);
-              input.current?.focus({ preventScroll: true });
-            }}
-          >
-            {id ? (id === 'None' ? '其他' : t('categoryName.' + id)) : '全部'}
-          </button>
-        ))}
-      </div>
+      {!single && (
+        <div className="guess-filters" role="group" aria-label="职业分类">
+          {['', ...groups].map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={group === id}
+              onClick={() => {
+                setGroup(id);
+                input?.current?.focus({ preventScroll: true });
+              }}
+            >
+              {id ? (id === 'None' ? '其他' : t('categoryName.' + id)) : '全部'}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="guess-list" ref={list} role="group" aria-label="可选职业">
         {visible.map(choiceButton)}
         {!visible.length && <p>没有匹配的职业</p>}
       </div>
       <div className="guess-selected">
-        <span>已选 {selected.length}</span>
+        {(!single || !!selected.length) && (
+          <span>{single ? '封为' : '已选 ' + selected.length}</span>
+        )}
         <GuessTags
           selected={selected}
-          onChange={(next) => change(member.player.id, next)}
+          onChange={onChange}
           describe={choiceTitle}
+          purpose={single ? '选择' : '猜测'}
         />
-        {!selected.length && <span>可多选阵营和职业</span>}
+        {!selected.length && (
+          <span>{single ? '请选择一个村人职业' : '可多选阵营和职业'}</span>
+        )}
       </div>
-      <footer>
-        <small>
-          <LockKeyhole size={13} />{' '}
-          {saved ? '仅保存在此浏览器' : '无法保存到本机，当前页面有效'}
-        </small>
-        <button
-          type="button"
-          disabled={!selected.length}
-          onClick={() => change(member.player.id, [])}
-        >
-          清空
-        </button>
-        <button type="button" className="primary-button" onClick={done}>
-          完成
-        </button>
-      </footer>
-    </div>
+    </>
   );
 }

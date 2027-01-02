@@ -178,8 +178,12 @@ export const Game = observer(function Game({
   const sideOpen = playing || !!roleInfo || (rule && ruleOpen);
   const forms = playing ? (roleInfo?.forms ?? []) : [];
   const hunting = gameInfo.phase === 'hunter';
-  const actions = hunting ? forms.filter(isShot) : [];
-  const sidebarForms = hunting ? forms.filter((form) => !isShot(form)) : forms;
+  const actions = forms.filter((form) =>
+    hunting ? isShot(form) : form.type === '_weasel',
+  );
+  const sidebarForms = actions.length
+    ? forms.filter((form) => !actions.includes(form))
+    : forms;
   const chemical = rule?.rules.get('chemical') === 'on';
   const fixed = user.speakFormPosition === 'fixed';
   const phoneSize = {

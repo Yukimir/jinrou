@@ -264,7 +264,11 @@ function SharedTargets({
                         });
                     }}
                   >
-                    {form.type === '_day' ? '投票' : '发动'}
+                    {form.type === '_day'
+                      ? '投票'
+                      : form.type === 'Weasel'
+                        ? '讨封'
+                        : '发动'}
                     {member ? ' #' + member.number : ''}
                   </button>
                 </td>
@@ -321,7 +325,7 @@ function Form({
   const lastCommand = React.useRef('');
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (shooting && !selected) return;
+    if ((shooting || type === 'Weasel') && !selected) return;
     const query: Record<string, string> = {};
     new FormData(event.currentTarget).forEach((value, key) => {
       if (typeof value === 'string') query[key] = value;
@@ -368,6 +372,8 @@ function Form({
         )}
         {shooting ? (
           <input type="submit" disabled={!selected} value="确认开枪" />
+        ) : type === 'Weasel' ? (
+          <input type="submit" disabled={!selected} value="前往讨封" />
         ) : (
           buttons
         )}

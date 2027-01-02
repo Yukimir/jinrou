@@ -8,6 +8,7 @@ import { Reports, reportEffect } from './reports';
 import { ReportBody, headline } from './summary';
 import { Scene } from './scene';
 import { Duel, duelFor } from './duel';
+import { WeaselReply, WeaselRequest } from './weasel';
 import './settlement.css';
 import './animation.css';
 
@@ -28,10 +29,13 @@ export const SettlementDialog = observer(function SettlementDialog({
   timer,
   onSubmit,
 }: Props) {
-  const aiming = actions.length > 0;
+  const request = actions.find(
+    (form): form is WeaselRequest => form.type === '_weasel',
+  );
+  const acting = actions.length > 0;
   const report = reports.queue[0];
-  const showing = aiming || !!report;
-  const id = aiming ? 'aim' : report?.id;
+  const showing = acting || !!report;
+  const id = request?.data.requestId ?? (acting ? 'aim' : report?.id);
   const [pinned, pin] = useState<string>();
   const [sending, setSending] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
@@ -66,7 +70,7 @@ export const SettlementDialog = observer(function SettlementDialog({
       ?.focus({ preventScroll: true });
   }, [id]);
 
-  const automatic = !aiming && !!report && pinned !== id;
+  const automatic = !acting && !!report && pinned !== id;
   useEffect(() => {
     if (!automatic) return;
     const handle = window.setTimeout(() => reports.dismiss(id), timeout);
@@ -77,16 +81,6 @@ export const SettlementDialog = observer(function SettlementDialog({
   const engage = () => {
     if (automatic) pin(id);
   };
-  const effect = aiming ? 'aim' : reportEffect(report);
-  const duel = !aiming ? duelFor(report, effect) : undefined;
-  const { heading, label, subtitle } =
-    effect === 'aim'
-      ? {
-          heading: '最后一枪',
-          label: '第 ' + game.day + ' 天 · 限时行动',
-          subtitle: '请选择射击目标，超时将由系统随机选择',
-        }
-      : headline(report, effect);
   const submit = async (query: Record<string, string>) => {
     if (sending) return;
     setSending(true);
@@ -97,6 +91,30 @@ export const SettlementDialog = observer(function SettlementDialog({
     }
   };
 
+  if (request) {
+    return (
+      <div ref={layer} className="settlement-layer">
+        <WeaselReply
+          key={id}
+          request={request}
+          pending={actions.length}
+          timer={timer}
+          sending={sending}
+          onSubmit={submit}
+        />
+      </div>
+    );
+  }
+  const effect = acting ? 'aim' : reportEffect(report);
+  const duel = !acting ? duelFor(report, effect) : undefined;
+  const { heading, label, subtitle } =
+    effect === 'aim'
+      ? {
+          heading: '最后一枪',
+          label: '第 ' + game.day + ' 天 · 限时行动',
+          subtitle: '请选择射击目标，超时将由系统随机选择',
+        }
+      : headline(report, effect);
   return (
     <div
       ref={layer}
@@ -114,7 +132,7 @@ export const SettlementDialog = observer(function SettlementDialog({
         tabIndex={-1}
         data-effect={effect}
         data-duel={!!duel}
-        data-wide={aiming || !!report?.vote}
+        data-wide={acting || !!report?.vote}
         onPointerMove={(event) => {
           if (event.movementX || event.movementY) engage();
         }}
@@ -129,7 +147,7 @@ export const SettlementDialog = observer(function SettlementDialog({
             </div>
           </header>
         )}
-        {aiming ? (
+        {acting ? (
           <>
             <div className="shot-time">
               <strong>待开枪 · {actions.length} 项</strong>

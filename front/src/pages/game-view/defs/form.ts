@@ -39,6 +39,10 @@ export interface FormOption {
  * Specially-defined form data.
  */
 interface SpecialFormData {
+  _weasel: {
+    requestId: string;
+    from: { id: string; name: string };
+  };
   _revival: {
     living: number;
     required: number;

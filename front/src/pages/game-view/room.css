@@ -2625,6 +2625,44 @@ body[data-phase='night'] #content .guess-tag[data-faction] {
 .guess-editor footer button {
   padding: 5px 15px;
 }
+.game-room .guess-editor.weasel-reply {
+  position: relative;
+  width: min(628px, 100%);
+  max-height: calc(100dvh - 24px);
+  outline: none;
+}
+.game-room .weasel-reply[data-compact='true'] {
+  height: auto;
+  max-height: min(560px, calc(100dvh - 24px));
+}
+.weasel-reply[data-compact='true'] .guess-list {
+  flex: 0 1 auto;
+}
+.weasel-reply .phase-timer {
+  margin-left: auto;
+}
+.weasel-reply footer small {
+  color: var(--rose);
+}
+.weasel-reply footer [role='status'] {
+  margin-right: 4px;
+  font-size: 12px;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .weasel-reply header {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+  .weasel-reply header .player-ref {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .weasel-reply footer small {
+    flex-wrap: wrap;
+  }
+}
 @media (max-width: 1150px) {
   .game-room .player-box .guess-label {
     display: none;
