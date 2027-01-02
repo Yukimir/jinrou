@@ -264,13 +264,25 @@ exports.start=(roomid)->
         }
         # 今までのログを送ってもらう
         this_openjob_flag=false
+        # 终局公告和房间 refresh 走不同频道。收到公告即可直接取本人的终局资料，
+        # 不必等重新进房。判胜后不再接受计票前生成的行动或历史回包。
+        finished = false
+        hasEndLog = false
+        isEndLog = (msg)-> msg.mode == "nextturn" && msg.finished
+        finishRoom = (hasLogs = false)->
+            return if finished
+            finished = true
+            reload_room() unless hasLogs
         # 职业情報をもらった
         getjobinfo=(obj)->
-            return unless current() && obj.id==this_room_id
+            return false unless current() && obj?.id==this_room_id
+            return false if finished && !obj.game?.finished
+            finishRoom(obj.logs?) if obj.game?.finished
+            waiting = room.mode == "waiting" && !finished
             my_player_id=obj.playerid
             # Prepare icons of players
             player_icons = {}
-            if room.mode == "waiting"
+            if waiting
                 # 開始前のユーザー一覧はroomから取得する
                 for pl in room.players
                     if pl.icon
@@ -283,8 +295,8 @@ exports.start=(roomid)->
             # Give info to the GameView component.
             game_view?.store.update {
                 selfId: obj.playerid ? null
-                # 无限时夜晚没有新的计时消息，清除白天剩余的倒计时。
-                timer: if obj.game?.phase == "night" && obj.game.rule?.night == 0
+                # 终局和无限时夜晚都需要清除上个阶段的倒计时。
+                timer: if finished || (obj.game?.phase == "night" && obj.game.rule?.night == 0)
                     {enabled:false, name:"", target:0}
                 roleInfo:
                     if obj.jobname?
@@ -342,7 +354,7 @@ exports.start=(roomid)->
                             night: obj.game.night
                             phase: obj.game.phase
                             finished: obj.game.finished
-                            status: if room.mode == "waiting"
+                            status: if waiting
                                 "waiting"
                             else if room.mode == "end" || obj.game.finished
                                 "finished"
@@ -363,7 +375,7 @@ exports.start=(roomid)->
                     else
                         undefined
                 roomControls:
-                    if room.mode == "waiting"
+                    if waiting
                         {
                             type: 'prelude'
                             owner: room.owner.userid == Index.app.userid()
@@ -397,34 +409,37 @@ exports.start=(roomid)->
             if obj.openjob_flag==true && this_openjob_flag==false
                 # 状況がかわったのでリフレッシュすべき
                 this_openjob_flag=true
-                unless obj.logs?
+                unless obj.logs? || finished
                     # ログをもらってない場合はもらいたい
                     reload_room()
-        sentlog=(result)->
-            return unless current()
+            true
+        sentlog=(result, retry)->
+            # 限流时 RPC 返回空值。刚结束时，历史记录也可能还没写入终局公告。
+            return retry() unless result?
             if result.error?
                 dialog.showErrorDialog {
                     modal: true
                     message: String result.error
                 }
             else
-                getjobinfo result
-                # TODO
+                return retry() unless getjobinfo result
+                # 先显示胜负，保留已收到的实时公告，等记录写入后再整体替换。
+                if finished
+                    recorded = result.logs.some isEndLog
+                    return retry() if hasEndLog && !recorded
+                    hasEndLog = recorded
                 game_view.runInAction ()->
                     game_view.store.logs.initializeLogs result.logs
-                    if result.game.finished
-                        # remove timer.
-                        game_view.store.update {
-                            timer: {
-                                enabled: false
-                                name: ''
-                                target: 0
-                            }
-                        }
-                    else
-                        gettimer parseInt(result.timer),result.timer_mode if result.timer?
-        reload_room = ->
-            ss.rpc "game.game.getlog", roomid,sentlog
+                    gettimer parseInt(result.timer),result.timer_mode if !finished && result.timer?
+        logRequest = 0
+        reload_room = (mayRetry = true)->
+            request = ++logRequest
+            active = -> current() && request == logRequest
+            ss.rpc "game.game.getlog", roomid, (result)->
+                return unless active()
+                sentlog result, ->
+                    # 越过服务端 500ms 的限流窗口，只补取一次。重连或离开房间后作废。
+                    setTimeout (-> reload_room(false) if active()), 650 if mayRetry
         reload_room()
         # 新しいゲーム
         newgamebutton = ->
@@ -533,8 +548,12 @@ exports.start=(roomid)->
         # ログが流れてきた!!!
         socket_ids.push Index.socket.on "log",null,(msg,channel)->
             #if channel=="room#{roomid}" || channel.indexOf("room#{roomid}_")==0 || channel==Index.app.userid()
-            if msg.roomid==roomid
+            if current() && msg.roomid==roomid
                 # この部屋へのログ
+                if isEndLog msg
+                    return if hasEndLog
+                    hasEndLog = true
+                    finishRoom()
                 getlog msg
         socket_ids.push Index.socket.on "settlement","room#{roomid}",(msg)->
             if current() && msg.roomid==roomid
@@ -545,11 +564,11 @@ exports.start=(roomid)->
                 getjobinfo msg
         # 更新したほうがいい
         socket_ids.push Index.socket.on "refresh",null,(msg,channel)->
-            if msg.id==roomid
-                #Index.app.refresh()
+            if current() && msg.id==roomid && !finished
                 ss.rpc "game.rooms.enter", roomid,sessionStorage.roompassword ? null,(result)->
-                    reload_room()
-                ss.rpc "game.rooms.oneRoom", roomid,(r)->room=r
+                    reload_room() if current() && !finished
+                ss.rpc "game.rooms.oneRoom", roomid,(r)->
+                    room = r if current() && !finished && r?.id == roomid
         # 投票表单オープン
         socket_ids.push Index.socket.on "voteform",null,(msg,channel)->
             if channel=="room#{roomid}" || channel.indexOf("room#{roomid}_")==0 || channel==Index.app.userid()
@@ -557,6 +576,7 @@ exports.start=(roomid)->
                 console.log "voteform", msg
         # 残り時間
         socket_ids.push Index.socket.on "time",null,(msg,channel)->
+            return if finished
             if channel=="room#{roomid}" || channel.indexOf("room#{roomid}_")==0 || channel==Index.app.userid()
                 gettimer parseInt(msg.time),msg.mode
 
