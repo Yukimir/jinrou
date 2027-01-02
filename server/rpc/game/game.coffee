@@ -2029,7 +2029,8 @@ class Game
                 when "punish"
                     @i18n.t "found.punish", {name: x.name}
                 when "spygone"
-                    @i18n.t "found.leave", {name: x.name}
+                    key = if @containedTonight?.has(x.id) then "found.missing" else "found.leave"
+                    @i18n.t key, {name: x.name}
                 when "deathnote"
                     @i18n.t "found.body", {name: x.name}
                 when "foxsuicide", "friendsuicide", "twinsuicide", "dragonknightsuicide","vampiresuicide","santasuicide","fascinatesuicide","loreleisuicide"
@@ -2162,6 +2163,7 @@ class Game
                     name:x.name
                     comment:x.will
                 splashlog @id,this,log
+        @containedTonight = null
         @finishSettlement()
         @showReviveLogs()
         return deads.length
@@ -5809,6 +5811,62 @@ class Tanner extends Player
             # 突然死はダメ
             @setFlag "gone"
     isWinner:(game,team)->@dead && @flag!="gone"
+
+class SCPFoundation extends Player
+    type:"SCPFoundation"
+    team:""
+    formType:FormType.optional
+    # 在目标转移和护身效果之后，犬（80）、探亲（95）和死亡笔记（100）之前。
+    midnightSort:72
+    hasDeadlyWeapon:->true
+    constructor:->
+        super
+        @setFlag {remaining:2, success:false}
+    isWinner:->@flag.success
+    jobdone:(game)->
+        @dead || !Phase.isNight(game.phase) || @flag.remaining == 0 || @flag.day == game.day
+    getOpenForms:(game)->
+        forms = super
+        for form in forms
+            form.data = {remaining:@flag.remaining, success:@flag.success}
+        forms
+    job:(game, playerid)->
+        open = game.getPlayer(@id).getOpenForms(game).some (form)=> form.type == "SCPFoundation" && form.objid == @objid
+        return game.i18n.t "error.common.cannotUseSkillNow" unless open
+        pl = game.getPlayer playerid
+        return game.i18n.t "error.common.invalidSelection" unless pl? && !pl.dead
+        # 当夜选择跟随职业一起存档，读档执行 sunset 时仍然有效。
+        @setFlag {remaining:@flag.remaining - 1, success:@flag.success, day:game.day, target:pl.id}
+        pl.touched game, @id
+        splashlog game.id, game, {
+            mode:"skill"
+            to:@id
+            comment:game.i18n.t "roles:SCPFoundation.select", {name:@name, target:pl.name, remaining:@flag.remaining}
+        }
+        game.save()
+        null
+    midnight:(game)->
+        return unless @flag.day == game.day
+        target = game.getPlayer game.skillTargetHook.get @flag.target
+        # 炼成逐职判断，狼×狐也可收容。多人命中时只调用一次探亲的死亡流程。
+        eligible = target? && !target.dead && getAllMainRoles(target).some (role)->
+            role.type in Shared.game.nonhumans && !role.isWerewolf()
+        if eligible
+            target.die game, "spygone"
+            if target.dead && target.found == "spygone"
+                game.containedTonight ?= new Set()
+                game.containedTonight.add target.id
+        success = target? && game.containedTonight?.has(target.id)
+        if success
+            @setFlag Object.assign({}, @flag, {success:true})
+            @addGamelog game, "contain", null, target.id
+        result = if success then "success" else "failure"
+        splashlog game.id, game, {
+            mode:"skill"
+            to:@id
+            comment:game.i18n.t "roles:SCPFoundation.#{result}"
+        }
+
 class OccultMania extends Player
     type:"OccultMania"
     midnightSort:102
@@ -14261,6 +14319,7 @@ jobs=
     Witch:Witch
     Oldman:Oldman
     Tanner:Tanner
+    SCPFoundation:SCPFoundation
     OccultMania:OccultMania
     MinionSelector:MinionSelector
     WolfCub:WolfCub
@@ -14532,6 +14591,7 @@ jobStrength=
     Witch:23
     Oldman:4
     Tanner:15
+    SCPFoundation:15
     OccultMania:10
     MinionSelector:0
     WolfCub:70

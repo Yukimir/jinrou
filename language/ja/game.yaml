@@ -229,6 +229,7 @@ found:
   curse: '{{name}} 被咒杀了。'
   punish: '{{name}} 被处刑了。'
   leave: '{{name}} 离开了村子。'
+  missing: '{{name}} 失踪了。'
   body: '{{name}} 的尸体被发现了。'
   suicide: '{{name}} 追随着某个人自尽了。'
   infirm: '{{name}} 衰老而死了。'

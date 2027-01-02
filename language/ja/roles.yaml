@@ -52,6 +52,7 @@ jobname:
   Witch: '魔女'
   Oldman: '老人'
   Tanner: '皮革匠'
+  SCPFoundation: 'SCP基金会'
   Thief: '小偷'
   OccultMania: '怪诞狂热者'
   WolfCub: '狼之子'
@@ -350,6 +351,11 @@ Copier:
 Light:
   # Selected a target.
   select: '{{name}} 在死亡笔记上写下了 {{target}} 的名字。'
+
+SCPFoundation:
+  select: '{{name}} 尝试收容 {{target}}，剩余 {{remaining}} 次。'
+  success: '收容成功。你已达成SCP基金会的胜利条件。'
+  failure: '收容失败。'
 
 # Devil
 Devil:
