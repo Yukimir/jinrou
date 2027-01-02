@@ -710,6 +710,8 @@ class Game
         @participants.filter((x)->x.realid==realid)[0]
     # 中安以上的随机转职和转生也要遵守主神配对。已死的主神仍然计入。
     randomJobPool:(candidates)->
+        if "Weasel" in candidates && !weaselRoles(@rule).length
+            candidates = candidates.filter (job)-> job != "Weasel"
         return candidates unless "KamiServant" in candidates
         if @rule.jobrule != "特殊规则.easyYaminabe"
             return candidates unless @rule.jobrule in ["特殊规则.黑暗火锅", "特殊规则.手调黑暗火锅", "特殊规则.Endless黑暗火锅"]
@@ -1648,6 +1650,59 @@ class Game
 
         targets.forEach (x)=>
             @ss.publish.user x.realid,"getjob",makejobinfo this,x
+
+    # 请求跟随职业栏位存档。炼成中的两只黄皮子也可以分别讨封。
+    weaselVisits:(host)->
+        visits = []
+        return visits unless Phase.isNight(@phase) && @day >= 2 && !@finished
+        for pl in @players
+            for visitor in pl.accessByJobTypeAll("Weasel") when visitor.flag?.day == @day
+                if !host? || (visitor.flag.host == host.id && !visitor.flag.role?)
+                    visits.push visitor
+        # 后来的请求排到末尾，避免打断被访者正在填写的答复。
+        visits.sort (a,b)-> a.flag.order - b.flag.order
+
+    grantWeaselRole:(host, requestId, role)->
+        visitor = @weaselVisits(host).find (pl)-> pl.flag.requestId == requestId
+        return @i18n.t "roles:Weasel.expired" if host.dead || !visitor?
+        return @i18n.t "error.common.invalidSelection" unless role in weaselRoles(@rule)
+        visitor.setFlag Object.assign {}, visitor.flag, {role}
+        splashlog @id, this, {
+            mode:"skill"
+            to:host.id
+            comment:@i18n.t "roles:Weasel.grant", {name:visitor.name, job:@i18n.t("roles:jobname.#{role}")}
+        }
+        @save()
+        null
+
+    settleWeaselVisits:->
+        # 所有夜间伤害都已判定。换职保留死亡状态，只替换发起讨封的那一职。
+        for visitor in @weaselVisits()
+            if visitor.flag.role?
+                next = Player.factory visitor.flag.role, this
+                visitor.transProfile next
+                visitor.transferData next, true
+                visitor.transform this, next, false
+                comment = @i18n.t "roles:Weasel.success", {name:visitor.name, job:next.getJobDisp()}
+            else
+                visitor.setFlag null
+                visitor.setTarget ""
+                comment = @i18n.t "roles:Weasel.retry", {name:visitor.name}
+            splashlog @id, this, {mode:"skill", to:visitor.id, comment}
+
+    pendingNightPlayers:->
+        hosts = new Set(visit.flag.host for visit in @weaselVisits() when !visit.flag.role?)
+        @players.filter (pl)=> !pl.dead && (hosts.has(pl.id) || !pl.sleeping(this))
+
+    finishNightTimeout:->
+        # 先固定未完成名单，多项超时仍只记一次猝死。
+        for pl in @pendingNightPlayers()
+            pl.die this, "gone-night"
+            pl.setNorevive true
+            M.users.update {userid:pl.realid}, {$push:{gone:@id}}
+        @bury "other"
+        @checkjobs true
+
     #全員寝たかチェック 寝たなら処理してtrue
     #timeoutがtrueならば時間切れなので時間でも待たない
     checkjobs:(timeout)->
@@ -1668,7 +1723,7 @@ class Game
                     pl.sunset(@)
                     scapegoatRunJobs this, pl.id
             # 复活票只等到房间的夜晚结束。无限时则随必做行动一起结算。
-            ready = (Phase.isRemain(@phase) && timeout) || @players.every((x)=>x.dead || x.sleeping(@))
+            ready = (Phase.isRemain(@phase) && timeout) || !@pendingNightPlayers().length
             canFinish = ready && (Phase.isRemain(@phase) || timeout || !@rule.night || @rule.waitingnight!="wait")
             poll = @revivalPoll()
             if poll? && (timeout || canFinish)
@@ -1747,6 +1802,7 @@ class Game
                         player.midnightAlways this, mid
         # midnight中の変化を戻す
         @skillTargetHook.reset()
+        @settleWeaselVisits()
 
     # 夜の狼の攻撃を処理する
     midnightWolfAttack:->
@@ -1770,7 +1826,7 @@ class Game
             for x in @players
                 if x.dead
                     continue
-                runners = x.accessByJobTypeAll "Fugitive"
+                runners = visitingRoles x
                 for pl in runners
                     if pl.flag?.day == @day && pl.flag?.id == actTarget
                         # 今夜この家に逃亡している逃亡者だ
@@ -1884,7 +1940,7 @@ class Game
                 continue
             if x.humanCount() <= 0
                 continue
-            runners = x.accessByJobTypeAll "Fugitive"
+            runners = visitingRoles x
             for pl in runners
                 if pl.flag?.day == @day
                     if pl.flag?.id == actTarget
@@ -2862,32 +2918,20 @@ class Game
                     if @rule.remain
                         # 猶予時間があるよ
                         @phase = Phase.night_remain
+                        visitors = @players.filter (pl)-> !pl.dead && pl.isJobType("Weasel")
+                        if visitors.length
+                            @splashjobinfo visitors
+                            @save()
                         @timer()
                     else
-                        @players.forEach (x)=>
-                            return if x.dead || x.sleeping(@)
-                            x.die this,"gone-night" # 突然死
-                            x.setNorevive true
-                            # 突然死記録
-                            M.users.update {userid:x.realid},{$push:{gone:@id}}
-                        @bury("other")
-                        @checkjobs true
+                        @finishNightTimeout()
                 else
                     return
         else if @phase == Phase.night_remain
             # 夜の猶予
             time=@rule.remain
             mode=@i18n.t "phase.additional"
-            func= =>
-                # ね な い こ だ れ だ
-                @players.forEach (x)=>
-                    return if x.dead || x.sleeping(@)
-                    x.die this,"gone-night" # 突然死
-                    x.setNorevive true
-                    # 突然死記録
-                    M.users.update {userid:x.realid},{$push:{gone:@id}}
-                @bury("other")
-                @checkjobs true
+            func= => @finishNightTimeout()
         else if @phase == Phase.day
             # 昼
             now = Date.now()
@@ -4554,6 +4598,9 @@ class WolfDiviner extends Werewolf
         return res
 
 
+visitingRoles = (pl)->
+    pl.accessByJobTypeAll("Fugitive").concat pl.accessByJobTypeAll("Weasel")
+
 class Fugitive extends Player
     type:"Fugitive"
     formType: FormType.required
@@ -4604,7 +4651,7 @@ class Fugitive extends Player
         pl=game.getPlayer game.skillTargetHook.get @target
         return unless pl?
         # 今夜の逃亡先を記録
-        @setFlag {
+        @setFlag Object.assign {}, @flag, {
             day: game.day
             id: pl.id
         }
@@ -4615,6 +4662,59 @@ class Fugitive extends Player
 
     isWinner:(game,team)->
         team==@getTeam() && libgame.checkAliveForJudgement(game, this)   # 村人勝利で生存
+
+class Weasel extends Fugitive
+    type:"Weasel"
+    formType:FormType.optionalOnce
+    # 讨封成功时会替换本职业。未换职不能靠黄皮子获胜。
+    isWinner:->false
+    isReviver:->
+        !@dead && weaselRoles(@game.rule).some (job)-> jobs[job].prototype.isReviver != Player.prototype.isReviver
+    sunset:(game)->
+        # 读取夜间存档也会执行 sunset，不能清掉同夜的请求和答复。
+        @setFlag null unless @flag?.day == game.day
+        @setTarget @flag?.host ? ""
+    sleeping:->true
+    jobdone:(game)->
+        @dead || game.phase != Phase.night || game.day < 2 || @flag?.day == game.day || !weaselRoles(game.rule).length
+    makeJobSelection:(game, isvote)->
+        return super if isvote
+        ({name:pl.name, value:pl.id} for pl in game.players when !pl.dead && !pl.scapegoat && pl.id != @id)
+    job:(game, playerid)->
+        # 复合角色可能只剩另一项行动，或被烟花、惊吓等封锁。
+        open = game.getPlayer(@id).getOpenForms(game).some (form)=> form.type == "Weasel" && form.objid == @objid
+        return game.i18n.t "error.common.cannotUseSkillNow" unless open
+        host = game.getPlayer playerid
+        return game.i18n.t "error.common.invalidSelection" unless host? && !host.dead && !host.scapegoat && host.id != @id
+        @setTarget host.id
+        @setFlag {day:game.day, host:host.id, requestId:generateObjId(), order:game.weaselVisits().length}
+        host.touched game, @id
+        splashlog game.id, game, {
+            mode:"skill"
+            to:@id
+            comment:game.i18n.t "roles:Weasel.select", {name:@name, target:host.name}
+        }
+        splashlog game.id, game, {
+            mode:"skill"
+            to:host.id
+            comment:game.i18n.t "roles:Weasel.visit", {name:@name}
+        }
+        game.save()
+        game.splashjobinfo [host]
+        null
+    hasDeadResistance:(game)-> @flag?.day == game.day
+    getAttribute:(attr, game)-> @flag?.day == game.day && super
+    checkDeathResistance:(game, found)-> @flag?.day == game.day && super
+    midnight:(game, midnightSort)->
+        return unless @flag?.day == game.day
+        super
+        host = game.getPlayer @flag.id
+        return if @dead || !host? || host.isCmplType("NoGuarded")
+        trap = constructMainChain(host)[0].find (pl)-> pl.cmplType == "TrapGuarded"
+        if trap?
+            @die game, "trap", trap.cmplFlag
+            trap.addGamelog game, "trapkill", null, @id
+
 class Merchant extends Player
     type:"Merchant"
     constructor:->
@@ -5499,7 +5599,7 @@ class Vampire extends Player
         for x in game.players
             if x.dead
                 continue
-            runners = x.accessByJobTypeAll "Fugitive"
+            runners = visitingRoles x
             for pl in runners
                 if pl.target == t.id
                     x.die game, "vampire2", @id
@@ -10190,7 +10290,7 @@ class GachaAddicted extends Player
                     gachaRarity = lv
                     break
             # 役職を判定
-            candidates = Shared.game.gachaData[gachaRarity]
+            candidates = game.randomJobPool Shared.game.gachaData[gachaRarity]
             r = Math.floor Math.random() * candidates.length
             job = candidates[r]
 
@@ -10342,7 +10442,7 @@ class Fate extends Player
         # 死亡していたら変化しない
         if @flag == "divined" && !@dead
             # 変化後を作成
-            jobnames = Object.keys(jobs).filter (name)-> name in Shared.game.teams.Human
+            jobnames = game.randomJobPool Object.keys(jobs).filter (name)-> name in Shared.game.teams.Human
             newjob=jobnames[Math.floor Math.random()*jobnames.length]
             newpl = Player.factory newjob, game
             @transProfile newpl
@@ -14127,6 +14227,7 @@ jobs=
     Spy:Spy
     WolfDiviner:WolfDiviner
     Fugitive:Fugitive
+    Weasel:Weasel
     Merchant:Merchant
     QueenSpectator:QueenSpectator
     MadWolf:MadWolf
@@ -14308,6 +14409,16 @@ jobs=
     Waiting:Waiting
     Watching:Watching
 
+# 只检查可开房的村人系基础职业，避免借选项暴露本局实际配职。变化系已单列。
+# 圣诞老人和驯鹿即使村人失败也可能获胜，其他职业沿用终局的阵营和人数算法。
+WEASEL_ROLES = Shared.game.categories.Human.filter (job)->
+    return false unless job in Shared.game.jobs && job not in ["Weasel", "SantaClaus", "Reindeer"]
+    role = jobs[job].prototype
+    role.getTeam() == "Human" && role.humanCount() > 0
+weaselRoles = (rule)->
+    return WEASEL_ROLES unless rule.jobrule == "特殊规则.手调黑暗火锅" && rule._jobquery?
+    WEASEL_ROLES.filter (job)-> rule._jobquery["job_use_#{job}"] == "on"
+
 complexes=
     Complex:Complex
     Friend:Friend
@@ -14387,6 +14498,7 @@ jobStrength=
     Spy:14
     WolfDiviner:60
     Fugitive:8
+    Weasel:8
     Merchant:18
     QueenSpectator:20
     MadWolf:40
@@ -14768,6 +14880,12 @@ module.exports.actions=(req,res,ss)->
                             # これは出してはいけない指定になっている
                             exceptions.push job
                             excluded_exceptions.push job
+                    unless weaselRoles({jobrule:query.jobrule, _jobquery:query}).length
+                        if joblist.Weasel > 0
+                            res game.i18n.t "error.gamestart.noWeaselRoles"
+                            return
+                        exceptions.push "Weasel"
+                        special_exceptions.push "Weasel"
 
                 # 2陣営戦
                 if query.ushi=="on"
@@ -16085,6 +16203,17 @@ module.exports.actions=(req,res,ss)->
             unless plobj?
                 res {error: game.i18n.t "common:error.invalidInput"}
                 return
+            if query.jobtype == "_weasel"
+                unless plobj == player
+                    res {error:game.i18n.t "roles:Weasel.expired"}
+                    return
+                err = game.grantWeaselRole player, query.requestId, query.target
+                if err?
+                    res {error:err}
+                    return
+                res makejobinfo game, player
+                game.checkjobs()
+                return
             if query.jobtype == "_revival"
                 unless plobj == player
                     res {error: game.i18n.t "error.voting.revivalClosed"}
@@ -16424,6 +16553,15 @@ makejobinfo = (game,player,result={})->
             result.sleeping = playerIsJobDone game, player
             # 村庄表决在职业表单之外下发，惊吓、血狼、烟花和偶像死亡都不会封锁它。
             if !player.dead
+                for visitor in game.weaselVisits(player)
+                    result.sleeping = false
+                    result.forms.push {
+                        type:"_weasel"
+                        formType:FormType.required
+                        objid:player.objid
+                        options:weaselRoles(game.rule).map (job)-> {value:job, name:game.i18n.t("roles:jobname.#{job}")}
+                        data:{requestId:visitor.flag.requestId, from:{id:visitor.id, name:visitor.name}}
+                    }
                 poll = game.revivalPoll()
                 if poll? && !game.hasRevivalBallot(player)
                     result.forms.push {

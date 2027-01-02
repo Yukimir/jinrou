@@ -20,6 +20,7 @@ jobname:
   Spy: '间谍'
   WolfDiviner: '人狼占卜师'
   Fugitive: '逃亡者'
+  Weasel: '黄皮子'
   Merchant: '商人'
   QueenSpectator: '女王观战者'
   MadWolf: '狂人狼'
@@ -308,6 +309,14 @@ WolfDiviner:
 Fugitive:
   noSelf: '不能逃到自己的家里去。'
   select: '{{name}} 逃亡到 {{target}} 的家里去了。'
+
+Weasel:
+  select: '{{name}} 前往 {{target}} 家中讨封。'
+  visit: '黄皮子 {{name}} 来向你讨封了。请在今晚结束前为其选择职业，逾期未选将猝死。'
+  grant: '你封 {{name}} 为「{{job}}」。'
+  success: '{{name}} 讨封成功，成为了「{{job}}」。'
+  retry: '{{name}} 没有讨到封，下一夜可以再试。'
+  expired: '这次讨封已经结束。'
 
 # Merchant
 Merchant:
