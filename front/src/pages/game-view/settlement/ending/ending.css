@@ -1,0 +1,330 @@
+.settlement-layer[data-ending] {
+  --end-night: #0b1d2b;
+  --end-mid: #2a5963;
+  --end-fire: #ffa851;
+  --end-light: #ffedaf;
+  background:
+    radial-gradient(ellipse at 60% 48%, #0003, #040816d9 80%), #070b2177;
+}
+.settlement-layer:is([data-ending='Werewolf'], [data-ending='Imposter']) {
+  --end-night: #200c1d;
+  --end-mid: #801d3b;
+  --end-fire: #ed433c;
+  --end-light: #ffc19a;
+}
+.settlement-layer:is([data-ending='Extinction'], [data-ending='NoVote']) {
+  --end-night: #0d1822;
+  --end-mid: #38445b;
+  --end-fire: #8097a6;
+  --end-light: #dee7ec;
+}
+.settlement-layer:is([data-ending='Friend'], [data-ending='Neet']) {
+  --end-night: #25132d;
+  --end-mid: #7b3257;
+  --end-fire: #f78690;
+  --end-light: #ffe0c9;
+}
+.settlement-layer:is([data-ending='Devil'], [data-ending='Vampire']) {
+  --end-night: #170f2d;
+  --end-mid: #681855;
+  --end-fire: #eb2656;
+  --end-light: #ffbcae;
+}
+.settlement-layer:is([data-ending='LoneWolf'], [data-ending='Crew']) {
+  --end-night: #09182f;
+  --end-mid: #174774;
+  --end-fire: #64bfdf;
+  --end-light: #d6f6ff;
+}
+.settlement-layer:is(
+    [data-ending='Fox'],
+    [data-ending='Cult'],
+    [data-ending='Scapegoat']
+  ) {
+  --end-night: #251331;
+  --end-mid: #80345b;
+  --end-fire: #ff8740;
+  --end-light: #ffe79e;
+}
+.settlement-layer:is([data-ending='Raven'], [data-ending='Collapse']) {
+  --end-night: #120d2a;
+  --end-mid: #433278;
+  --end-fire: #ab80dd;
+  --end-light: #f6dcff;
+}
+.settlement-layer[data-ending='Lorelei'] {
+  --end-night: #061c37;
+  --end-mid: #07516e;
+  --end-fire: #0bbebd;
+  --end-light: #acfff1;
+}
+.settlement-layer:is([data-ending='DesperateHero'], [data-ending='Hooligan']) {
+  --end-night: #1d1120;
+  --end-mid: #77404a;
+  --end-fire: #f66637;
+  --end-light: #ffe2ad;
+}
+
+.game-room .settlement[data-effect='ending'] {
+  --surface: var(--end-night);
+  --secondary: #e4e7eed9;
+  --line: #ffffff29;
+  --focus: var(--end-light);
+  --primary: var(--end-light);
+  --primary-hover: #fff;
+  --primary-ink: var(--end-night);
+  width: min(100%, 840px);
+  box-shadow:
+    0 26px 110px #050919bd,
+    0 0 0 1px #fff7,
+    0 0 42px #0007;
+}
+.settlement[data-effect='ending'] .settlement-content {
+  padding: 0;
+}
+.settlement[data-effect='ending'] .ending {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  overflow: clip;
+  background: var(--end-night);
+  margin: 0;
+  display: grid;
+  align-items: center;
+  aspect-ratio: 960/460;
+}
+.ending-art,
+.ending::before,
+.ending::after,
+.ending-frame {
+  position: absolute;
+  pointer-events: none;
+}
+.ending-art {
+  z-index: -3;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+}
+.ending::before,
+.ending::after {
+  content: '';
+  inset: 0;
+  z-index: -2;
+}
+.ending::before {
+  background: linear-gradient(
+    90deg,
+    var(--end-night) 0%,
+    var(--end-night) 18%,
+    transparent 66%
+  );
+}
+.ending::after {
+  background:
+    linear-gradient(0deg, var(--end-night), transparent 23%),
+    radial-gradient(ellipse at 75% 50%, transparent 27%, #03031047 73%);
+}
+.ending-frame {
+  inset: 14px 14px 4px;
+  border: 1px solid var(--end-light);
+  border-bottom: none;
+  border-radius: 5px 5px 0 0;
+  opacity: 0.42;
+  mask-image: linear-gradient(#000 0%, #0007 48%, transparent 96%);
+}
+.ending-caption {
+  width: 51%;
+  padding: 5.1% 0 5.1% 6.3%;
+  color: #fff;
+  text-shadow: 0 2px 12px var(--end-night);
+}
+.ending-date,
+.ending-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ending-date {
+  color: var(--end-light);
+  font-weight: 620;
+  font-size: 14px;
+  letter-spacing: 0.16em;
+}
+.ending-date i,
+.ending-date::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.ending-date::after {
+  width: 62px;
+  height: 1px;
+  transform: none;
+  background: linear-gradient(90deg, currentColor, transparent);
+}
+.game-room .ending h2 {
+  display: block;
+  text-align: inherit;
+  font-family: 'Songti SC', 'Noto Serif CJK SC', 'STSong', 'SimSun', serif;
+  font-weight: 900;
+  font-size: clamp(32px, 6.4vw, 56px);
+  line-height: 1.24;
+  letter-spacing: 0.045em;
+  margin: 16px 0 12px;
+  color: #fff;
+}
+.game-room .ending h2[data-long='true'] {
+  font-size: clamp(27px, 5vw, 41px);
+}
+.game-room .ending h2 em {
+  margin-left: 0.06em;
+  font-style: normal;
+  color: var(--end-light);
+}
+.game-room .ending-caption p {
+  margin: 0;
+  max-width: 20em;
+  text-wrap: balance;
+  color: #fff9f2;
+  font-size: clamp(14px, 1.88vw, 16px);
+  line-height: 1.74;
+}
+.ending-result {
+  width: fit-content;
+  border-radius: 6px;
+  margin-top: 24px;
+  padding: 6px 12px;
+  border: 1px solid #ffffff82;
+  color: #eef7ff;
+  background: #0914258c;
+  font-size: 14px;
+  font-weight: 670;
+  gap: 6px;
+  letter-spacing: 0.08em;
+}
+.ending-result[data-verdict='won'] {
+  border-color: #ffdf8c;
+  background: linear-gradient(132deg, #6940207a, #211722aa);
+  color: #ffe5a5;
+}
+.ending-result[data-verdict='lost'] {
+  border-color: #ffb8b6a1;
+  color: #ffceca;
+}
+.settlement[data-effect='ending'] .settlement-footer {
+  padding-inline: 5%;
+  background: #03051b28;
+}
+.settlement[data-effect='ending'] .settlement-footer .primary-button {
+  color: var(--end-night);
+  background: var(--end-light);
+}
+.settlement[data-effect='ending'] .settlement-footer .primary-button:hover {
+  background: white;
+}
+@media (max-width: 680px) {
+  .game-room .settlement[data-effect='ending'] {
+    width: min(100%, 470px);
+  }
+  .settlement[data-effect='ending'] .ending {
+    aspect-ratio: auto;
+    padding-top: 60%;
+  }
+  .ending-art {
+    width: 169%;
+    max-width: none;
+    right: -10%;
+  }
+  .ending::before {
+    background: linear-gradient(transparent 0% 39%, var(--end-night) 64%);
+  }
+  .ending::after {
+    background: radial-gradient(ellipse at 50% 30%, transparent 20%, #06061763);
+  }
+  .ending-frame {
+    inset: 10px;
+  }
+  .ending-caption {
+    width: 100%;
+    padding: 0 7% 6%;
+    text-align: center;
+  }
+  .ending-date {
+    justify-content: center;
+    font-size: 12px;
+  }
+  .ending-date::before {
+    content: '';
+    width: 62px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, currentColor);
+  }
+  .game-room .ending h2 {
+    margin: 7px 0 8px;
+    font-size: clamp(34px, 9vw, 42px);
+  }
+  .game-room .ending h2[data-long='true'] {
+    font-size: clamp(27px, 7.8vw, 37px);
+  }
+  .game-room .ending-caption p {
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+  .ending-result {
+    margin: 14px auto 0;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  .game-room .settlement[data-effect='ending'] {
+    width: min(100%, 680px);
+  }
+  .settlement[data-effect='ending'] .ending {
+    display: flex;
+    min-height: 235px;
+    padding: 0;
+    aspect-ratio: 2.5;
+  }
+  .ending-art {
+    width: 100%;
+    right: 0;
+    top: -8%;
+  }
+  .ending::before {
+    background: linear-gradient(
+      90deg,
+      var(--end-night) 0% 10%,
+      transparent 66%
+    );
+  }
+  .ending-caption {
+    width: 53%;
+    padding: 4% 0 4% 5%;
+    text-align: left;
+  }
+  .ending-date {
+    justify-content: start;
+    font-size: 12px;
+  }
+  .ending-date::before {
+    content: none;
+  }
+  .game-room .ending h2,
+  .game-room .ending h2[data-long='true'] {
+    font-size: clamp(21px, 5vw, 32px);
+    margin: 7px 0;
+  }
+  .game-room .ending-caption p {
+    font-size: 13px;
+    margin: 0;
+  }
+  .ending-result {
+    margin: 10px 0 0;
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+}

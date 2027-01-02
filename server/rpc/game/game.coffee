@@ -698,6 +698,7 @@ class Game
         {
             rule:@rule
             finished:@finished
+            ending: @ending if @finished
             players:@players.map (x)=>
                 r=x.publicinfo()
                 r.icon= @iconcollection[x.id] ? null
@@ -2664,6 +2665,7 @@ class Game
 
         team=null
         friends_count=null
+        drawScene=null
 
         # 绝望的勇者独活时胜利，仍有对手时暂缓所有阵营胜利及平局。
         if aliveps.some((pl)-> pl.isJobType("Hero") && pl.isFriend())
@@ -2704,11 +2706,13 @@ class Game
                     comment: @i18n.t "system.quantum.breakdown"
                 splashlog @id,this,log
                 team="Draw"
+                drawScene="Collapse"
         else
 
             if alives==0
                 # 全滅
                 team="Draw"
+                drawScene="Extinction"
             else if wolves==0 && vampires==0
                 # 村人勝利
                 team="Human"
@@ -2835,6 +2839,7 @@ class Game
         if @revote_num>=4 && !team?
             # 再投票多すぎ
             team="Draw" # 引き分け
+            drawScene=if @revote_num == Infinity then "NoVote" else "Deadlock"
 
         if team?
             # 勝敗決定
@@ -2878,16 +2883,20 @@ class Game
                 finished:true
             resultstring=null#結果
             teamstring=null #陣営
+            scene=drawScene ? team
             [resultstring,teamstring]=switch team
                 when "Human"
                     if alives>0 && aliveps.every((x)->x.isJobType "Neet")
+                        scene="Neet"
                         [@i18n.t("judge.neet"),@i18n.t("judge.short.human")]
                     else if allImpostersn > 0
+                        scene="Crew"
                         [@i18n.t("judge.spaceWerewolf.human"),@i18n.t("judge.short.human")]
                     else
                         [@i18n.t("judge.human"),@i18n.t("judge.short.human")]
                 when "Werewolf"
                     if allImpostersn > 0
+                        scene="Imposter"
                         [@i18n.t("judge.spaceWerewolf.werewolf"),@i18n.t("judge.short.werewolf")]
                     else
                         [@i18n.t("judge.werewolf"),@i18n.t("judge.short.werewolf")]
@@ -2924,7 +2933,10 @@ class Game
             # 替身君单独胜利
             winpl = @players.filter (x)->x.winner
             if(winpl.length==1 && winpl[0].scapegoat)
+                scene="Scapegoat"
                 resultstring = @i18n.t("judge.scapegoat")
+            # 仅供本局实时切换画面。沿用公开的判胜文案，不写入存档和日志。
+            @ending = {scene, heading:teamstring, story:resultstring}
             if teamstring
                 log.comment = @i18n.t "system.judge", {short: teamstring, result: resultstring}
             else

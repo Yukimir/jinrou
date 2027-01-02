@@ -285,6 +285,11 @@ room:
   newRoom: '以相同设定建立新房间'
   # that room does not exist.
   roomDoesNotExist: '这个房间不存在。'
+  resultRetry:
+    title: '结算暂未同步'
+    message: '对局已结束，暂时没有收到完整的胜负结果。'
+    yes: '重新获取'
+    no: '关闭'
   # Player information dialog.
   playerDialog:
     # title of player dialog.

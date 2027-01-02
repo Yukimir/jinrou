@@ -14,7 +14,7 @@ const sparedText: Record<Spared['kind'], string> = {
   resist: '凭借自身的力量抵抗了处刑',
   sacrifice: '献上活祭品，抵抗了处刑',
 };
-const headings: Record<Exclude<Effect, 'aim'>, [string, string]> = {
+const headings: Record<Exclude<Effect, 'aim' | 'ending'>, [string, string]> = {
   bread: ['面包出炉了', '今天也有热腾腾的面包吃。'],
   bakerDeath: ['面包店歇业', '从今天起，没有面包吃了。'],
   drawGirl: ['看板娘之死', '今日处刑增至'],
@@ -42,7 +42,10 @@ const headings: Record<Exclude<Effect, 'aim'>, [string, string]> = {
   novote: ['无人投票', '本轮没有有效投票，未执行处刑'],
 };
 
-export function headline(report: Report, effect: Exclude<Effect, 'aim'>) {
+export function headline(
+  report: Report,
+  effect: Exclude<Effect, 'aim' | 'ending'>,
+) {
   const { day, kind, round, deaths } = report;
   const where =
     kind === 'revival'

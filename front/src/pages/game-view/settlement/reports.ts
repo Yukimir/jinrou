@@ -29,6 +29,10 @@ interface BloodWolf extends ReportBase {
   kind: 'bloodWolf';
   wolf: { id: string; name: string };
 }
+export interface Ending extends ReportBase {
+  kind: 'ending';
+  outcome: { scene: string; heading: string; story: string };
+}
 interface Verdict extends ReportBase {
   kind:
     | 'dawn'
@@ -41,7 +45,7 @@ interface Verdict extends ReportBase {
     | 'none'
     | 'novote';
 }
-type Settlement = Verdict | Revival | Departure | BloodWolf;
+type Settlement = Verdict | Revival | Departure | BloodWolf | Ending;
 export type Spared = NonNullable<LogBase['spared']>;
 export type Report = (Settlement | (ReportBase & Announcement)) & {
   deaths: Death[];

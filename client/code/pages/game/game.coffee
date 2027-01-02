@@ -277,6 +277,8 @@ exports.start=(roomid)->
         getjobinfo=(obj)->
             return false unless current() && obj?.id==this_room_id
             return false if finished && !obj.game?.finished
+            # 只在已显示的对局转入终局时播放。历史记录和重连也能带有终局公告。
+            ending = obj.game.ending if obj.game?.finished && !game_view.store.gameInfo.finished
             finishRoom(obj.logs?) if obj.game?.finished
             waiting = room.mode == "waiting" && !finished
             my_player_id=obj.playerid
@@ -406,6 +408,13 @@ exports.start=(roomid)->
                     this_rule=
                         jobscount:game.jobscount
                         rule:game.rule
+                if ending?
+                    game_view.store.reports.finish {
+                        id: "ending"
+                        kind: "ending"
+                        day: game.day
+                        outcome: ending
+                    }
             if obj.openjob_flag==true && this_openjob_flag==false
                 # 状況がかわったのでリフレッシュすべき
                 this_openjob_flag=true
@@ -422,12 +431,13 @@ exports.start=(roomid)->
                     message: String result.error
                 }
             else
+                # getlog 先生成玩家状态，再异步查询记录。重连时可能正好跨过判胜。
+                recorded = result.logs.some isEndLog
+                finishRoom(true) if recorded && result.id == roomid
                 return retry() unless getjobinfo result
                 # 先显示胜负，保留已收到的实时公告，等记录写入后再整体替换。
-                if finished
-                    recorded = result.logs.some isEndLog
-                    return retry() if hasEndLog && !recorded
-                    hasEndLog = recorded
+                return retry() if hasEndLog && !recorded
+                hasEndLog = recorded
                 game_view.runInAction ()->
                     game_view.store.logs.initializeLogs result.logs
                     gettimer parseInt(result.timer),result.timer_mode if !finished && result.timer?
@@ -439,7 +449,17 @@ exports.start=(roomid)->
                 return unless active()
                 sentlog result, ->
                     # 越过服务端 500ms 的限流窗口，只补取一次。重连或离开房间后作废。
-                    setTimeout (-> reload_room(false) if active()), 650 if mayRetry
+                    if mayRetry
+                        setTimeout (-> reload_room(false) if active()), 650
+                    else if finished && !game_view.store.gameInfo.finished
+                        dialog.showConfirmDialog({
+                            modal: true
+                            title: i18n.t "game_client:room.resultRetry.title"
+                            message: i18n.t "game_client:room.resultRetry.message"
+                            yes: i18n.t "game_client:room.resultRetry.yes"
+                            no: i18n.t "game_client:room.resultRetry.no"
+                        }).then (accepted)->
+                            reload_room() if accepted && active() && !game_view.store.gameInfo.finished
         reload_room()
         # 新しいゲーム
         newgamebutton = ->

@@ -10,6 +10,7 @@ import { Scene } from './scene';
 import { Duel, duelFor } from './duel';
 import { DepartureScene } from './departure';
 import { BloodWolfScene } from './blood-wolf';
+import { EndingScene } from './ending';
 import { WeaselReply, WeaselRequest } from './weasel';
 import './settlement.css';
 import './animation.css';
@@ -111,19 +112,23 @@ export const SettlementDialog = observer(function SettlementDialog({
   const duel = !acting ? duelFor(report, effect) : undefined;
   const departure = !acting && report.kind === 'departure' ? report : null;
   const bloodWolf = !acting && report.kind === 'bloodWolf' ? report : null;
-  const { heading, label, subtitle } =
+  const ending = !acting && report.kind === 'ending' ? report : null;
+  const caption =
     effect === 'aim'
       ? {
           heading: '最后一枪',
           label: '第 ' + game.day + ' 天 · 限时行动',
           subtitle: '请选择射击目标，超时将由系统随机选择',
         }
-      : headline(report, effect);
+      : effect === 'ending'
+        ? null
+        : headline(report, effect);
   return (
     <div
       ref={layer}
       className="settlement-layer"
       data-blood-mist={bloodWolf ? true : undefined}
+      data-ending={ending?.outcome.scene}
       onPointerDownCapture={engage}
       onWheelCapture={engage}
       onKeyDownCapture={engage}
@@ -142,13 +147,13 @@ export const SettlementDialog = observer(function SettlementDialog({
           if (event.movementX || event.movementY) engage();
         }}
       >
-        {!duel && !departure && !bloodWolf && (
+        {caption && !duel && !departure && !bloodWolf && (
           <header className="settlement-banner">
             <Scene effect={effect} />
             <div>
-              <div className="settlement-label">{label}</div>
-              <h2 id={title}>{heading}</h2>
-              <div className="settlement-subtitle">{subtitle}</div>
+              <div className="settlement-label">{caption.label}</div>
+              <h2 id={title}>{caption.heading}</h2>
+              <div className="settlement-subtitle">{caption.subtitle}</div>
             </div>
           </header>
         )}
@@ -168,28 +173,32 @@ export const SettlementDialog = observer(function SettlementDialog({
           <>
             <div className="settlement-content" onScroll={engage} tabIndex={0}>
               {duel && <Duel id={title} day={report.day} duel={duel} />}
-              {departure && (
+              {departure && caption && (
                 <DepartureScene
                   id={title}
                   report={departure}
-                  heading={heading}
+                  heading={caption.heading}
                 />
               )}
-              {bloodWolf && (
+              {bloodWolf && caption && (
                 <BloodWolfScene
                   id={title}
                   wolf={bloodWolf.wolf}
                   day={bloodWolf.day}
-                  heading={heading}
-                  subtitle={subtitle}
+                  heading={caption.heading}
+                  subtitle={caption.subtitle}
                 />
               )}
-              <ReportBody
-                report={report}
-                effect={effect}
-                duel={!!duel}
-                finished={game.finished}
-              />
+              {ending ? (
+                <EndingScene id={title} report={ending} />
+              ) : (
+                <ReportBody
+                  report={report}
+                  effect={effect}
+                  duel={!!duel}
+                  finished={game.finished}
+                />
+              )}
             </div>
             <footer className="settlement-footer">
               {automatic ? (
