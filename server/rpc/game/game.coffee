@@ -1723,7 +1723,7 @@ class Game
         splashlog @id, this, {
             mode:"skill"
             to:host.id
-            comment:@i18n.t "roles:Weasel.grant", {name:visitor.name, job:@i18n.t("roles:jobname.#{role}")}
+            comment:@i18n.t "roles:Weasel.grant", {name:host.name, target:visitor.name, job:@i18n.t("roles:jobname.#{role}")}
         }
         @save()
         # 同一玩家开了多个客户端时，同时关闭已处理的请求。
@@ -2295,7 +2295,7 @@ class Game
         splashlog @id, this, {
             mode:"voteto"
             to:player.id
-            comment:@i18n.t if choice == "yes" then "system.votingbox.revivalYes" else "system.votingbox.revivalNo"
+            comment:@i18n.t (if choice == "yes" then "system.votingbox.revivalYes" else "system.votingbox.revivalNo"), {name:player.name}
         }
         null
     settleRevivalVote:->
@@ -4760,7 +4760,7 @@ class Weasel extends Fugitive
         splashlog game.id, game, {
             mode:"skill"
             to:host.id
-            comment:game.i18n.t "roles:Weasel.visit", {name:@name}
+            comment:game.i18n.t "roles:Weasel.visit", {name:@name, target:host.name}
         }
         game.save()
         game.splashjobinfo [host]
@@ -5946,7 +5946,7 @@ class SCPFoundation extends Player
         splashlog game.id, game, {
             mode:"skill"
             to:@id
-            comment:game.i18n.t "roles:SCPFoundation.#{result}"
+            comment:game.i18n.t "roles:SCPFoundation.#{result}", {name:@name}
         }
 
 class OccultMania extends Player
@@ -7109,7 +7109,7 @@ class Hero extends Human
             log =
                 mode:"skill"
                 to:@id
-                comment:game.i18n.t "roles:Hero.wound", {day:@flag.woundDay}
+                comment:game.i18n.t "roles:Hero.wound", {name:@name, day:@flag.woundDay}
             splashlog game.id,game,log, (if found == "punish" then {kind:"resist", name:@name})
         return true
     dying:-> @flag.woundDay = null
@@ -7150,7 +7150,7 @@ class Hero extends Human
         splashlog game.id, game, {
             mode:"skill"
             to:@id
-            comment:game.i18n.t "roles:Hero.select.#{type}", {target:game.getPlayer(playerid).name}
+            comment:game.i18n.t "roles:Hero.select.#{type}", {name:@name, target:game.getPlayer(playerid).name}
         }
         game.save()
         null

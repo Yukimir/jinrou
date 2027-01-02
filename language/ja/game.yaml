@@ -190,8 +190,8 @@ system:
   # Logs related to voting box
   votingbox:
     voted: '{{name}} 向 {{target}} 投票了。'
-    revivalYes: '你已投票赞成复活。'
-    revivalNo: '你已投票反对复活。'
+    revivalYes: '{{name}} 已投票赞成复活。'
+    revivalNo: '{{name}} 已投票反对复活。'
   # Quantum werewolf logs
   quantum:
     breakdown: '世界崩坏，概率无法定义。'

@@ -315,8 +315,8 @@ Fugitive:
 
 Weasel:
   select: '{{name}} 前往 {{target}} 家中讨封。'
-  visit: '黄皮子 {{name}} 来向你讨封了。请在今晚结束前为其选择职业，逾期未选将猝死。'
-  grant: '你封 {{name}} 为「{{job}}」。'
+  visit: '黄皮子 {{name}} 来向 {{target}} 讨封了。被访者须在今晚结束前选定职业，逾期未选将猝死。'
+  grant: '{{name}} 封 {{target}} 为「{{job}}」。'
   success: '{{name}} 讨封成功，成为了「{{job}}」。'
   retry: '{{name}} 没有讨到封，下一夜可以再试。'
   expired: '这次讨封已经结束。'
@@ -356,16 +356,16 @@ Light:
 
 Hero:
   desperate: '绝望的勇者'
-  awaken: '{{name}} 的圣痕觉醒了。你的身份变为勇者。'
-  desperateAwaken: '你的恋人已全部死亡。你觉醒为绝望的勇者，每夜必须击杀一人。只有你一人存活时才能获胜。'
-  wound: '你受了致命伤，将在第 {{day}} 天黎明死亡。此前仍可正常行动。'
+  awaken: '{{name}} 的圣痕觉醒了，身份变为勇者。'
+  desperateAwaken: '因恋人全部死亡，{{name}} 觉醒为绝望的勇者。此后每夜必须击杀一人，成为唯一的生还者才能获胜。'
+  wound: '{{name}} 受了致命伤，将在第 {{day}} 天黎明死亡。此前仍可正常行动。'
   select:
-    Hero: '你决定今晚击杀 {{target}}。'
-    HeroRevive: '你决定今晚复活 {{target}}。'
+    Hero: '{{name}} 决定今晚击杀 {{target}}。'
+    HeroRevive: '{{name}} 决定今晚复活 {{target}}。'
 SCPFoundation:
   select: '{{name}} 尝试收容 {{target}}，剩余 {{remaining}} 次。'
-  success: '收容成功。你已达成SCP基金会的胜利条件。'
-  failure: '收容失败。'
+  success: '{{name}} 收容成功，已达成SCP基金会的胜利条件。'
+  failure: '{{name}} 收容失败。'
 
 # Devil
 Devil:
