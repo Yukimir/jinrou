@@ -195,26 +195,48 @@
   line-height: 1.74;
 }
 .ending-result {
-  width: fit-content;
-  border-radius: 6px;
-  margin-top: 24px;
-  padding: 6px 12px;
-  border: 1px solid #ffffff82;
-  color: #eef7ff;
-  background: #0914258c;
-  font-size: 14px;
-  font-weight: 670;
-  gap: 6px;
+  position: relative;
+  isolation: isolate;
+  justify-content: center;
+  width: 12.25em;
+  height: 3.5em;
+  margin-top: 18px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  gap: 0.45em;
   letter-spacing: 0.08em;
+  text-shadow: 0 1px 3px #0009;
+}
+.ending-result-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 5px var(--glow));
+  pointer-events: none;
 }
 .ending-result[data-verdict='won'] {
-  border-color: #ffdf8c;
-  background: linear-gradient(132deg, #6940207a, #211722aa);
-  color: #ffe5a5;
+  --rim: #4dff9e;
+  --edge: #138856;
+  --enamel: #033223;
+  --glow: #13ed7555;
+  color: #a1ffbf;
 }
 .ending-result[data-verdict='lost'] {
-  border-color: #ffb8b6a1;
-  color: #ffceca;
+  --rim: #ff7266;
+  --edge: #b4283b;
+  --enamel: #420e20;
+  --glow: #ff213f55;
+  color: #ffb3a7;
+}
+.ending-result[data-verdict='tie'] {
+  --rim: #69dcff;
+  --edge: #197ea7;
+  --enamel: #0b2e4b;
+  --glow: #30baff55;
+  color: #acf0ff;
 }
 .settlement[data-effect='ending'] .settlement-footer {
   padding-inline: 5%;
@@ -324,7 +346,6 @@
   }
   .ending-result {
     margin: 10px 0 0;
-    padding: 3px 8px;
-    font-size: 12px;
+    font-size: 14px;
   }
 }

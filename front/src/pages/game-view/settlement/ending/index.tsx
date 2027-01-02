@@ -1,7 +1,8 @@
-import { Award, Scale, ShieldX } from 'lucide-react';
+import { Scale, ShieldX, Trophy } from 'lucide-react';
 import { usePlayers } from '../../players/focus';
 import type { Ending } from '../reports';
 import { Panorama } from './panorama';
+import { ResultFrame } from './result-frame';
 import './ending.css';
 import './motion.css';
 
@@ -12,6 +13,12 @@ const draws: Record<string, [string, string]> = {
   Collapse: ['量子崩溃 · 平局', '所有可能的世界都已消失。'],
 };
 
+const results = {
+  won: { icon: Trophy, label: '你胜利了' },
+  lost: { icon: ShieldX, label: '你失败了' },
+  tie: { icon: Scale, label: '平局' },
+};
+
 function PersonalResult({ draw }: { draw: boolean }) {
   const { directory } = usePlayers();
   const self = directory.self;
@@ -20,14 +27,13 @@ function PersonalResult({ draw }: { draw: boolean }) {
   // the public verdict. A missing personal result is only a tie in a draw.
   const { winner } = self.player;
   if (winner == null && !draw) return null;
-  const Icon = winner == null ? Scale : winner ? Award : ShieldX;
+  const verdict = winner == null ? 'tie' : winner ? 'won' : 'lost';
+  const { icon: Icon, label } = results[verdict];
   return (
-    <div
-      className="ending-result"
-      data-verdict={winner == null ? 'tie' : winner ? 'won' : 'lost'}
-    >
-      <Icon size={19} aria-hidden />
-      {winner == null ? '个人平局' : winner ? '个人胜利' : '个人败北'}
+    <div className="ending-result" data-verdict={verdict}>
+      <ResultFrame verdict={verdict} />
+      <Icon size="1.25em" strokeWidth={2.2} aria-hidden />
+      {label}
     </div>
   );
 }
