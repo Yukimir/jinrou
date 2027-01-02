@@ -75,6 +75,7 @@ jobname:
   ToughWolf: '硬汉人狼'
   ThreateningWolf: '威吓的狼'
   HolyMarked: '圣痕者'
+  Hero: '勇者'
   WanderingGuard: '游荡猎人'
   ObstructiveMad: '碍事的狂人'
   TroubleMaker: '闹事者'
@@ -352,6 +353,10 @@ Light:
   # Selected a target.
   select: '{{name}} 在死亡笔记上写下了 {{target}} 的名字。'
 
+Hero:
+  awaken: '{{name}} 的圣痕觉醒了。你的身份变为勇者。'
+  bereaved: '你的恋人已死亡。此后每晚必须击杀一人，另有一次额外击杀机会，可以留到以后的夜晚。'
+  wound: '你受了致命伤，将在第 {{day}} 天黎明死亡。此前仍可正常行动。'
 SCPFoundation:
   select: '{{name}} 尝试收容 {{target}}，剩余 {{remaining}} 次。'
   success: '收容成功。你已达成SCP基金会的胜利条件。'
@@ -804,6 +809,7 @@ Emma:
     # Killed by DarkPsychic
     ghostrevenge: '{{name}} 被亡灵的怨念杀死了。'
     kamiservant: '{{name}} 因主神的诅咒连坐而死。'
+    herowound: '{{name}} 因致命伤发作而死。'
 
 EyesWolf:
   # EyesWolf result strings

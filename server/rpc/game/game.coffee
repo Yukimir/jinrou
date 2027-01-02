@@ -588,6 +588,7 @@ class Game
             gamelogs:@gamelogs
             revivalVote:@revivalVote
             kamiRite:@kamiRite
+            initialHumanTeamSize:@initialHumanTeamSize
             gm:@gm
             watchspeak:@watchspeak
             iconcollection:@iconcollection
@@ -621,6 +622,7 @@ class Game
         game.gamelogs=obj.gamelogs ? {}
         game.revivalVote=obj.revivalVote ? null
         game.kamiRite=obj.kamiRite ? null
+        game.initialHumanTeamSize=obj.initialHumanTeamSize
         game.gm=obj.gm
         game.iconcollection=obj.iconcollection ? {}
         game.werewolf_flag=if Array.isArray obj.werewolf_flag
@@ -1195,8 +1197,39 @@ class Game
                         number:i+1
                     }
 
+        @initialHumanTeamSize = @humanTeamSize()
         res null
 #======== ゲーム進行の処理
+    # 偶像和真圣痕者共用同一口径，按玩家当前的实际阵营计数。
+    humanTeamSize:->
+        @players.filter((pl)-> !pl.dead && pl.getTeam() == "Human").length
+
+    awakenHero:->
+        pl = @players.find (p)-> trueMarkOf(p)?
+        return false unless pl?
+        # 恋人或拒绝复活者不能借觉醒回到场上。
+        return false if pl.dead && (pl.isFriend() || pl.norevive)
+        partner = if pl.isFriend() then pl.getPartner() else null
+        bereaved = partner? && (trueMarkOf(pl).flag?.bereaved || @getPlayer(partner)?.dead)
+        unless bereaved || (@initialHumanTeamSize? && 3 * @humanTeamSize() <= @initialHumanTeamSize)
+            return false
+
+        hero = Player.factory "Hero", this
+        pl.transProfile hero
+        pl.transferData hero, true
+        hero.inheritRelations pl, partner, bereaved
+        pl.transform this, hero, true
+        if hero.dead
+            hero.revive this
+            @showReviveLogs()
+        @updateHeavenView()
+        splashlog @id, this, {
+            mode:"skill"
+            to:hero.id
+            comment:@i18n.t "roles:Hero.awaken", {name:hero.name}
+        }
+        return true
+
     # 護衛ログを追加
     # guardedid: 守られた人のID
     # attack: 襲撃の種類
@@ -1245,6 +1278,9 @@ class Game
         @showNextturnDeferredLogs()
         # 先处理完夜间能力，再复活，随后一起进入黎明的死亡和胜负判定。
         @settleRevivalVote() if !night && @day == 4
+        unless night
+            for pl in @players when pl.isJobType("Hero") && pl.flag.woundDay? && pl.flag.woundDay <= @day
+                pl.die this, "herowound"
 
         #死体処理
         @bury(if night then "night" else "day")
@@ -1455,6 +1491,7 @@ class Game
             #sunset後の死体処理
             @bury "other"
             return if @judge()
+            return if @awakenHero() && @judge()
 
             for player in @players
                 if !player.dead
@@ -1494,7 +1531,7 @@ class Game
             # 処理
             if @rule.deathnote
                 # デスノート採用
-                alives=@players.filter (x)->!x.dead
+                alives=@players.filter (x)-> !x.dead && !x.isJobType("Hero")
                 if alives.length>0
                     r=Math.floor Math.random()*alives.length
                     pl=alives[r]
@@ -1536,7 +1573,7 @@ class Game
                         else
                             @participants=@participants.filter (x)->x!=player
                 # たまに転生
-                deads=shuffle @players.filter (x)=>x.dead && !x.norevive && !x.scapegoat && !(@gamelogs.some((log)=>
+                deads=shuffle @players.filter (x)=>x.dead && !x.norevive && !x.scapegoat && !x.isJobType("Hero") && !(@gamelogs.some((log)=>
                         log.id==x.id && log.event=="found" && log.day==@day
                     ))
                 # 転生確率
@@ -1584,6 +1621,7 @@ class Game
             # sunrise後の死体処理
             @bury "other", {kind:"dawn"}
             return if @judge()
+            return if @awakenHero() && @judge()
 
             for player in @players
                 if !player.dead
@@ -1843,7 +1881,7 @@ class Game
                         # 一途な狼がすごい
                         tw = @getPlayer res[1]
                         t=@getPlayer actTarget
-                        if t?
+                        if t? && !t.isJobType("Hero")
                             t.setDead true,"werewolf"
                             t.dying this,"werewolf",tw.id
                             flg_flg=true
@@ -2014,6 +2052,15 @@ class Game
             if newdeads.length == 0 && !next_loop_flag
                 # もう新しく死んだ人はいない
                 break
+        # 只认自己的伴侣。用本次死亡记录区分觉醒前和觉醒后丧偶，也避免重复发刀。
+        if deads.length
+            for pl in @players when pl.isFriend() && hasProtectedRole(pl)
+                continue unless deads.some((obj)-> obj.pl.id == pl.getPartner())
+                if pl.isJobType("Hero")
+                    pl.losePartner this
+                else
+                    trueMarkOf(pl).setFlag {bereaved:true}
+
         # 生存している閻魔の一覧
         emma_alive = @players.filter (x)-> !x.dead && x.isJobType("Emma")
         # 霊界で役職表示してよいかどうか更新
@@ -2029,7 +2076,7 @@ class Game
                 #死因
                 when "werewolf","werewolf2","trickedWerewolf","poison","hinamizawa","vampire","vampire2","witch","dog","trap","marycurse","psycho","crafty","greedy","tough","lunaticlover","hooligan","dragon","samurai","elemental","sacrifice","lorelei","oni","selfdestruct","assassinate","ghostrevenge","kamiservant"
                     @i18n.t "found.normal", {name: x.name}
-                when "bomb"
+                when "bomb", "herowound"
                     @i18n.t "found.normal", {name: x.name}
                 when "curse"    # 呪殺
                     if @rule.deadfox=="obvious"
@@ -2071,7 +2118,7 @@ class Game
                     "vampire","vampire2","witch","dog","trap","bomb",
                     "marycurse","psycho","curse","punish","spygone","deathnote",
                     "foxsuicide","friendsuicide","twinsuicide","dragonknightsuicide","vampiresuicide","santasuicide","fascinatesuicide","loreleisuicide"
-                    "infirm","hunter",
+                    "infirm","hunter","herowound",
                     "gmpunish","gone-day","gone-night","crafty","greedy","tough","lunaticlover",
                     "hooligan","dragon","samurai","elemental","sacrifice","lorelei","oni","selfdestruct","assassinate","ghostrevenge","kamiservant"
                 ].includes obj.found
@@ -2148,6 +2195,8 @@ class Game
                         "ghostrevenge"
                     when "kamiservant"
                         "kamiservant"
+                    when "herowound"
+                        "herowound"
                     else
                         null
                 if emma_log?
@@ -3691,6 +3740,7 @@ class Player
         # dieは常にtopに対して作用する
         top = game.getPlayer @id
         return unless top?
+        return if found == "friendsuicide" && hasProtectedRole(top)
         if found=="werewolf" && !top.willDieWerewolf
             # 襲撃耐性あり
             # NOTE: trickedWerewolf can pass through this check
@@ -3698,7 +3748,7 @@ class Player
             return
         # 耐性チェック
         # 篡夺者献身无法由免刑、守护或替死抵消。
-        resisted = found != "kamiservant" && top.checkDeathResistance game, found, from
+        resisted = (found != "kamiservant" || top.isJobType("Hero")) && top.checkDeathResistance game, found, from
         if resisted
             # 耐えた
             return
@@ -3864,6 +3914,7 @@ class Player
         # override: trueなら全部変える falseならメイン役職のみ変える
         # jobnameを覚えておく
         pl = game.getPlayer @id
+        return false if pl.isJobType "Hero"
         jobname = pl.getJobname()
         orig_name = pl.originalJobname
 
@@ -6974,6 +7025,74 @@ class HolyMarked extends Human
     type:"HolyMarked"
 # 角色名、职业类型和职业介绍沿用普通圣痕者，仅在服务端区分。
 class TrueHolyMarked extends HolyMarked
+    isReviver:->
+        pl = @game.getPlayer @id
+        pl? && !pl.isFriend() && (!pl.dead || !pl.norevive)
+
+class Hero extends Human
+    type:"Hero"
+    hasDeadResistance:-> true
+    hasDeadlyWeapon:-> true
+    constructor:->
+        super
+        @setFlag {links:[], partner:null, bereaved:false, bonus:false, reviveUsed:false, woundDay:null}
+
+    # 只保留他人判胜要用的关系标记，不继承原职业的能力和附加胜利条件。
+    inheritRelations:(pl, partner, bereaved)->
+        @flag.partner = partner
+        @flag.bereaved = !!bereaved
+        for link in ["LoreleiFamilia","CultMember","HooliganMember","DraculaBitten"]
+            @flag.links.push link if pl.isCmplType link
+    isCmplType:(type)-> type in @flag.links || (type == "Friend" && @isFriend())
+    isCult:-> @isCmplType "CultMember"
+    getAttribute:(attr,game)->
+        if attr == PlayerAttribute.draculaBitten
+            return @isCmplType "DraculaBitten"
+        super
+    isFriend:-> @flag.partner?
+    getPartner:-> @flag.partner
+    getTeam:-> if @isFriend() then "Friend" else "Human"
+    isWinner:(game,team)->
+        if @isFriend()
+            return team == "Friend" && libgame.checkAliveForJudgement(game, this)
+        team == "Human"
+    getJobname:->
+        if @isFriend() then @game.i18n.t("roles:Friend.jobname", {jobname:@jobname}) else @jobname
+    getJobDisp:-> @getJobname()
+    getMainJobname:-> @jobname
+    getMainJobDisp:-> @jobname
+    makejobinfo:(game,result)->
+        super game,result,@jobname
+        if @isFriend()
+            result.desc.push {name:game.i18n.t("roles:Friend.name"), type:"Friend"}
+            group = if game.rule.friendssplit == "split" then [this,game.getPlayer(@getPartner())] else game.players
+            result.friends = (p.publicinfo() for p in group when p?.isFriend())
+        for link in ["LoreleiFamilia","CultMember"] when @isCmplType link
+            result.desc.push {name:game.i18n.t("roles:#{link}.name"), type:link}
+        if @isCmplType "LoreleiFamilia"
+            result.loreleis = (p.publicinfo() for p in game.players when p.isJobType("Lorelei"))
+    isReviver:-> !@dead && !@isFriend() && !@flag.reviveUsed
+    losePartner:(game)->
+        return if @flag.bereaved
+        @flag.bereaved = true
+        @flag.bonus = true
+        splashlog game.id, game, {
+            mode:"skill"
+            to:@id
+            comment:game.i18n.t "roles:Hero.bereaved"
+        }
+    checkDeathResistance:(game,found)->
+        return false if found in ["gone-day","gone-night","gmpunish","herowound"]
+        # 第 N 日白天或当夜受致命伤，均在第 N+2 日黎明死亡。
+        if !@flag.woundDay? || found == "punish"
+            @flag.woundDay ?= game.day + 2
+            log =
+                mode:"skill"
+                to:@id
+                comment:game.i18n.t "roles:Hero.wound", {day:@flag.woundDay}
+            splashlog game.id,game,log, (if found == "punish" then {kind:"resist", name:@name})
+        return true
+    dying:-> @flag.woundDay = null
 
 class WanderingGuard extends Player
     type:"WanderingGuard"
@@ -8897,8 +9016,7 @@ class Idol extends Player
         unless fanalive
             return
 
-        humanTeams = game.players.filter (x)-> !x.dead && x.getTeam() == "Human"
-        num = humanTeams.length
+        num = game.humanTeamSize()
 
         log=
             mode: "skill"
@@ -14292,6 +14410,7 @@ getGame=(id)->
 # 不进入配职、抽卡和转生的随机池。
 specialRoles =
     TrueHolyMarked: TrueHolyMarked
+    Hero: Hero
 
 # 仕事一覧
 jobs=
@@ -14933,6 +15052,7 @@ module.exports.actions=(req,res,ss)->
                 exceptions=[]
                 # 闇鍋で出してはいけない役職
                 special_exceptions=[
+                    "Hero",
                     "MinionSelector",
                     "Thief",
                     "GameMaster",
