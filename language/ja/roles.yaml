@@ -364,6 +364,7 @@ Hero:
     HeroRevive: '{{name}} 决定今晚复活 {{target}}。'
 SCPFoundation:
   select: '{{name}} 尝试收容 {{target}}，剩余 {{remaining}} 次。'
+  leaveTonight: '{{name}} 决定在天亮时离开村子。'
   success: '{{name}} 收容成功，已达成SCP基金会的胜利条件。'
   failure: '{{name}} 收容失败。'
 

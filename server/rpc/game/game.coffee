@@ -583,6 +583,8 @@ class Game
             finished:@finished
             day:@day
             phase:@phase
+            interruptedDay: if @phase == Phase.hunter && @nextScene?.phase?
+                {scene:@nextScene, revotes:@revote_num, voting:@votingbox.serialize()}
             winner:@winner
             jobscount:@jobscount
             gamelogs:@gamelogs
@@ -663,6 +665,16 @@ class Game
         game.quantum_patterns=obj.quantum_patterns ? []
         game.finish_time=obj.finish_time ? null
         unless game.finished
+            # 旧存档曾允许离村后复活。只补记本次死亡确实为离村的玩家。
+            if Array.isArray(game.gamelogs) && game.players.some((pl)-> pl.dead && !pl.norevive)
+                departed = new Set()
+                for log in game.gamelogs when log.event in ["found", "revive"]
+                    if log.event == "found" && log.flag == "spygone"
+                        departed.add log.id
+                    else
+                        departed.delete log.id
+                for pl in game.players when pl.dead && departed.has(pl.id)
+                    pl.setNorevive true
             if game.rule
                 game.updateHeavenView() if game.rule.revivalvote
                 game.timer()
@@ -674,8 +686,12 @@ class Game
                 game.runSunset()
                 game.runScapegoatJobs()
             if game.phase == Phase.hunter
-                # XXX hunterの場合あれを捏造
-                game.nextScene = "nextturn"
+                if obj.interruptedDay?
+                    game.nextScene = obj.interruptedDay.scene
+                    game.revote_num = obj.interruptedDay.revotes
+                    game.votingbox.restore obj.interruptedDay.voting
+                else
+                    game.nextScene = "nextturn"
         game
     # 公開情報
     publicinfo:(obj)->  #obj:オプション
@@ -1282,6 +1298,10 @@ class Game
         # 先处理完夜间能力，再复活，随后一起进入黎明的死亡和胜负判定。
         @settleRevivalVote() if !night && @day == 4
         unless night
+            # 夜里预定的离村在夜间行动全部结算后生效，不覆盖已经发生的死亡。
+            for pl in @players when !pl.dead && pl.isJobType("SCPFoundation")
+                if pl.accessByJobTypeAll("SCPFoundation").some((role)=> role.flag?.leaveDay == @day - 1)
+                    @disappear pl
             for pl in @players when pl.isJobType("Hero") && pl.flag.woundDay? && pl.flag.woundDay <= @day
                 pl.die this, "herowound"
 
@@ -2081,7 +2101,12 @@ class Game
                 when "punish"
                     @i18n.t "found.punish", {name: x.name}
                 when "spygone"
-                    key = if @containedTonight?.has(x.id) then "found.missing" else "found.leave"
+                    key = if @settlement?.kind == "departure" && @settlement.agent.id == x.id
+                        "found.departure"
+                    else if @missingPlayers?.has(x.id)
+                        "found.missing"
+                    else
+                        "found.leave"
                     @i18n.t key, {name: x.name}
                 when "deathnote"
                     @i18n.t "found.body", {name: x.name}
@@ -2219,7 +2244,7 @@ class Game
                     name:x.name
                     comment:x.will
                 splashlog @id,this,log
-        @containedTonight = null
+        @missingPlayers = null
         @finishSettlement()
         @showReviveLogs()
         return deads.length
@@ -2275,6 +2300,45 @@ class Game
             true
         else
             @rule.heavenview == "norevive" && @rule.jobrule != "特殊规则.Endless黑暗火锅" && !@players.some((x)->x.isReviver())
+
+    # 被收容和主动离村只改变公开文案。保留本批名单，供同夜的其他基金会判定。
+    disappear:(pl)->
+        pl.die this, "spygone"
+        return false unless pl.dead && pl.found == "spygone"
+        @missingPlayers ?= new Set()
+        @missingPlayers.add pl.id
+        true
+
+    leaveDuringDay:(pl)->
+        unless @disappear pl
+            return @i18n.t "error.common.cannotUseSkillNow"
+        # 只有白天公开离村时展示实际收容成功的对象。目标转移、同夜命中以结算记录为准。
+        result = @beginSettlement "departure"
+        result.agent = {id:pl.id, name:pl.name}
+        ids = new Set(log.target for log in @gamelogs when log.id == pl.id && log.event == "contain")
+        result.captured = ({id:target.id, name:target.name} for target in @players when ids.has(target.id))
+        @bury "other"
+        return null if @rule.hunter_lastattack == "no" && @judge()
+        # 离村可能引发猎枪。记住当前阶段，避免开枪后重复执行黎明或跳过白天。
+        scene = {phase:@phase}
+        if @timer_start? && @timer_remain?
+            scene.remaining = Math.max 1, Math.ceil(@timer_remain + @timer_start - Date.now() / 1000)
+        unless @hunterCheck scene
+            return null if @rule.hunter_lastattack != "no" && @judge()
+            @resumeAfterDeparture()
+        null
+
+    resumeAfterDeparture:(scene)->
+        if scene?
+            @phase = scene.phase
+            @timer scene.remaining
+        # 已投出的票原样计入本轮，只从后续可选目标中移除已离场者。
+        @votingbox.setCandidates @votingbox.candidates
+        # 最后一名未投票者离场时，仍需正常结算在场玩家已投的票。
+        if @votingbox.votes.some((v)-> !v.player.dead) && !(@phase == Phase.day && @rule.voting > 0)
+            return if @execute() == "continue"
+        @splashjobinfo()
+        @save()
 
     hasRevivalBallot:(player)->
         @revivalVote.ballots.some((b)-> b.id == player.id)
@@ -2372,6 +2436,8 @@ class Game
             # 結果が出た 死んだ!
             # だれが投票したか調べる
             for player in players
+                # 票数最高者已离场，本轮仍消耗处刑次数，不重复死亡或触发灵能。
+                continue if player.dead
                 follower=table.filter((obj)-> obj.voteto==player.id).map (obj)->obj.id
                 player.die this, "punish", follower
                 if firstExecution? && player.dead && player.found == "punish"
@@ -2464,6 +2530,7 @@ class Game
     #   "day": 昼のターン開始処理
     #   "night": 夜のターン開始処理
     #   "vote": 次の投票へ
+    #   {phase, remaining}: 离村触发猎枪后，返回被打断的白天阶段
     hunterCheck:(nextScene)->
         # まずハンターを列挙
         hunters = []
@@ -2552,6 +2619,8 @@ class Game
         if @hunterCheck @nextScene
             return
         return if @rule.hunter_lastattack == "yes" && @judge()
+        if Phase.isDay(@nextScene?.phase)
+            return @resumeAfterDeparture @nextScene
         # 次のフェイズへ
         switch @nextScene
             when "nextturn"
@@ -3186,8 +3255,28 @@ class VotingBox
         @start()
     start:->
         @votes=[]   #{player:Player, to:Player}
-    setCandidates:(@candidates)->
-        # 候補者をセットする[Player]
+    # 只在公开离村引发猎枪时随中断的白天保存，投票对象按 id 恢复。
+    serialize:->
+        {
+            round:@round
+            remains:@remains
+            runoffmode:@runoffmode
+            candidates:(pl.id for pl in @candidates)
+            votes:({player:v.player.id, to:v.to.id, power:v.power, priority:v.priority} for v in @votes)
+        }
+    restore:(data)->
+        @round = data.round
+        @remains = data.remains
+        @runoffmode = data.runoffmode
+        players = new Map([pl.id, pl] for pl in @game.players)
+        @candidates = (players.get(id) for id in data.candidates)
+        @votes = ({player:players.get(v.player), to:players.get(v.to), power:v.power, priority:v.priority} for v in data.votes)
+    setCandidates:(players)->
+        ids = new Set(pl.id for pl in players)
+        @candidates = @game.players.filter (pl)-> !pl.dead && ids.has(pl.id)
+        # 决胜名单不足两人时，避免只剩一人且无法投给自己。
+        if @candidates.length < 2
+            @candidates = @game.players.filter (pl)-> !pl.dead
     resetRunoff:->
         @runoffmode = false
     isVoteFinished:(player)->@votes.some (x)->x.player.id==player.id
@@ -3201,6 +3290,7 @@ class VotingBox
         me=@game.getPlayer player.id
         unless me?
             return @game.i18n.t "error.common.notPlayer"
+        return @game.i18n.t "error.common.alreadyDead" if me.dead
         if @isVoteFinished player
             return @game.i18n.t "error.voting.voted"
         if pl.id==player.id && @game.rule.votemyself!="ok"
@@ -3762,6 +3852,8 @@ class Player
             return
         # 耐えなかったので死亡処理
         top = game.getPlayer @id
+        # 离村和失踪共用死因。保护判定通过后才禁复活，且要先于死亡联动。
+        top.setNorevive true if found == "spygone"
         top.setDead true, found
         top.dying game,found,from
     # 死んだとき
@@ -5903,20 +5995,51 @@ class SCPFoundation extends Player
         super
         @setFlag {remaining:2, success:false}
     isWinner:->@flag.success
-    jobdone:(game)->
-        @dead || !Phase.isNight(game.phase) || @flag.remaining == 0 || @flag.day == game.day
+    chooseJobDay:->true
+    jobdone:(game)-> @getOpenForms(game).length == 0
     getOpenForms:(game)->
-        forms = super
-        for form in forms
-            form.data = {remaining:@flag.remaining, success:@flag.success}
+        night = Phase.isNight game.phase
+        return [] if @dead || game.finished || !(night || Phase.isDay(game.phase))
+        forms = []
+        if night && @flag.remaining > 0 && @flag.day != game.day
+            forms.push {
+                type:@type, formType:@formType, objid:@objid
+                options:@makeJobSelection(game, false)
+                data:{remaining:@flag.remaining, success:@flag.success}
+            }
+        if @flag.success
+            # 炼成的两职都成功时，整名玩家也只离村一次。
+            roles = game.getPlayer(@id).accessByJobTypeAll "SCPFoundation"
+            if roles.find((role)-> role.flag?.success)?.objid == @objid && @flag.leaveDay != game.day
+                forms.push {type:"SCPLeave", formType:FormType.optional, options:[], objid:@objid, data:{night}}
         forms
-    job:(game, playerid)->
-        open = game.getPlayer(@id).getOpenForms(game).some (form)=> form.type == "SCPFoundation" && form.objid == @objid
+    isFormTarget:(type)-> type == "SCPLeave" || super
+    checkJobValidity:(game,query)->
+        if query.jobtype == "SCPLeave"
+            # 跨昼夜迟到的请求不能将秘密离村变成公开撤离。
+            timing = if Phase.isNight(game.phase) then "night" else "day"
+            return !query.target? && query.commandname == timing
+        super
+    job:(game, playerid, query)->
+        type = query?.jobtype ? "SCPFoundation"
+        owner = game.getPlayer @id
+        open = owner.getOpenForms(game).some (form)=> form.type == type && form.objid == @objid
         return game.i18n.t "error.common.cannotUseSkillNow" unless open
+        if type == "SCPLeave"
+            return game.i18n.t "error.common.invalidSelection" if playerid?
+            return game.leaveDuringDay owner if Phase.isDay game.phase
+            @setFlag Object.assign {}, @flag, {leaveDay:game.day}
+            splashlog game.id,game,{
+                mode:"skill"
+                to:@id
+                comment:game.i18n.t "roles:SCPFoundation.leaveTonight", {name:@name}
+            }
+            game.save()
+            return null
         pl = game.getPlayer playerid
         return game.i18n.t "error.common.invalidSelection" unless pl? && !pl.dead
         # 当夜选择跟随职业一起存档，读档执行 sunset 时仍然有效。
-        @setFlag {remaining:@flag.remaining - 1, success:@flag.success, day:game.day, target:pl.id}
+        @setFlag Object.assign {}, @flag, {remaining:@flag.remaining - 1, day:game.day, target:pl.id}
         pl.touched game, @id
         splashlog game.id, game, {
             mode:"skill"
@@ -5933,12 +6056,8 @@ class SCPFoundation extends Player
             # 恶魔实际强化后才免疫，狼袭被守护挡下时不会获得此标记。
             return false if role.type == "Devil" && role.flag in ["bitten", "winner"]
             role.type in Shared.game.nonhumans && !role.isWerewolf()
-        if eligible
-            target.die game, "spygone"
-            if target.dead && target.found == "spygone"
-                game.containedTonight ?= new Set()
-                game.containedTonight.add target.id
-        success = target? && game.containedTonight?.has(target.id)
+        game.disappear target if eligible
+        success = target? && game.missingPlayers?.has(target.id)
         if success
             @setFlag Object.assign({}, @flag, {success:true})
             @addGamelog game, "contain", null, target.id
