@@ -220,6 +220,7 @@ teamName:
   LoneWolf: '人狼阵营'
   Fox: '妖狐阵营'
   Friend: '恋人阵营'
+  DesperateHero: '独立阵营'
   Devil: '恶魔'
   Vampire: '吸血鬼阵营'
   Cult: '教会阵营'
@@ -354,12 +355,12 @@ Light:
   select: '{{name}} 在死亡笔记上写下了 {{target}} 的名字。'
 
 Hero:
+  desperate: '绝望的勇者'
   awaken: '{{name}} 的圣痕觉醒了。你的身份变为勇者。'
-  bereaved: '你的恋人已死亡。此后每晚必须击杀一人，另有一次额外击杀机会，可以留到以后的夜晚。'
+  desperateAwaken: '你的恋人已全部死亡。你觉醒为绝望的勇者，每夜必须击杀一人。只有你一人存活时才能获胜。'
   wound: '你受了致命伤，将在第 {{day}} 天黎明死亡。此前仍可正常行动。'
   select:
     Hero: '你决定今晚击杀 {{target}}。'
-    HeroExtra: '你用掉了额外一刀，今晚还将击杀 {{target}}。'
     HeroRevive: '你决定今晚复活 {{target}}。'
 SCPFoundation:
   select: '{{name}} 尝试收容 {{target}}，剩余 {{remaining}} 次。'

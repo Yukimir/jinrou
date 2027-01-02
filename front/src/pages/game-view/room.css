@@ -698,10 +698,6 @@ button.player-job:hover .role-base {
   align-items: center;
   gap: 4px;
 }
-.hero-status .hero-bonus {
-  color: var(--amber);
-  font-weight: 600;
-}
 .hero-status :is([data-required='true'], .hero-wound) {
   color: var(--rose);
   font-weight: 600;

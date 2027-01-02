@@ -60,8 +60,6 @@ export interface RoleInfo extends RolePeersInfo, RoleOtherPlayerInfo {
   /** Total number of deities, revealed only to their servant. */
   kamiCount?: number;
   heroStatus?: {
-    bereaved: boolean;
-    bonus: boolean;
     reviveUsed: boolean;
     woundDay: number | null;
     relations: string[];

@@ -1209,15 +1209,18 @@ class Game
         return false unless pl?
         # 恋人或拒绝复活者不能借觉醒回到场上。
         return false if pl.dead && (pl.isFriend() || pl.norevive)
-        partner = if pl.isFriend() then pl.getPartner() else null
-        bereaved = partner? && (trueMarkOf(pl).flag?.bereaved || @getPlayer(partner)?.dead)
-        unless bereaved || (@initialHumanTeamSize? && 3 * @humanTeamSize() <= @initialHumanTeamSize)
+        # 恋人只看自己的全部伴侣。按切换时的存活状态判断，计入同轮复活。
+        partners = []
+        if pl.isFriend()
+            partners = pl.getPartnerIds()
+            return false unless partners.length && partners.every((id)=> @getPlayer(id)?.dead)
+        else unless @initialHumanTeamSize? && 3 * @humanTeamSize() <= @initialHumanTeamSize
             return false
 
         hero = Player.factory "Hero", this
         pl.transProfile hero
         pl.transferData hero, true
-        hero.inheritRelations pl, partner, bereaved
+        hero.inheritRelations pl, partners
         pl.transform this, hero, true
         if hero.dead
             hero.revive this
@@ -1226,7 +1229,7 @@ class Game
         splashlog @id, this, {
             mode:"skill"
             to:hero.id
-            comment:@i18n.t "roles:Hero.awaken", {name:hero.name}
+            comment:@i18n.t (if hero.isFriend() then "roles:Hero.desperateAwaken" else "roles:Hero.awaken"), {name:hero.name}
         }
         return true
 
@@ -2052,14 +2055,6 @@ class Game
             if newdeads.length == 0 && !next_loop_flag
                 # もう新しく死んだ人はいない
                 break
-        # 只认自己的伴侣。用本次死亡记录区分觉醒前和觉醒后丧偶，也避免重复发刀。
-        if deads.length
-            for pl in @players when pl.isFriend() && hasProtectedRole(pl)
-                continue unless deads.some((obj)-> obj.pl.id == pl.getPartner())
-                if pl.isJobType("Hero")
-                    pl.losePartner this
-                else
-                    trueMarkOf(pl).setFlag {bereaved:true}
 
         # 生存している閻魔の一覧
         emma_alive = @players.filter (x)-> !x.dead && x.isJobType("Emma")
@@ -2333,11 +2328,8 @@ class Game
             @bury "punish" if @kamiRite?.servants.length
             @finishSettlement()
             @revote_num=Infinity
-            if @judge()
-                return "continue"
-            else
-                # here should't be reachable
-                return "failure"
+            @endUnresolvedVote()
+            return "continue"
         # 投票結果
         log=
             mode:"voteresult"
@@ -2413,6 +2405,12 @@ class Game
                 @nextturn()
             # this judge is needed?
         return "continue"
+    # 通常无人投票或重投到顶会平局。绝望的勇者令终局暂缓时，按无人处刑进入夜晚。
+    endUnresolvedVote:->
+        return if @judge()
+        @revote_num = 0
+        @nextturn() unless @hunterCheck("nextturn")
+
     # 再投票
     dorevote:(mode)->
         # mode:
@@ -2426,7 +2424,7 @@ class Game
             # 再投票カウントを戻す
             @revote_num = 0
         if @revote_num>=4   # 4回再投票
-            @judge()
+            @endUnresolvedVote()
             return
         remains=4-@revote_num
         if mode=="runoff"
@@ -2598,8 +2596,12 @@ class Game
         team=null
         friends_count=null
 
+        # 绝望的勇者独活时胜利，仍有对手时暂缓所有阵营胜利及平局。
+        if aliveps.some((pl)-> pl.isJobType("Hero") && pl.isFriend())
+            return false if alives > 1
+            team = "DesperateHero"
         # 量子人狼のときは特殊ルーチン
-        if @rule.jobrule=="特殊规则.量子人狼"
+        else if @rule.jobrule=="特殊规则.量子人狼"
             assured_wolf=
                 alive:0
                 dead:0
@@ -2826,6 +2828,8 @@ class Game
                     [@i18n.t("judge.raven"),@i18n.t("judge.short.raven")]
                 when "Devil"
                     [@i18n.t("judge.devil"),@i18n.t("judge.short.devil")]
+                when "DesperateHero"
+                    [@i18n.t("judge.desperateHero"),@i18n.t("judge.short.desperateHero")]
                 when "Friend"
                     if friends_count>1
                         # みんなで勝利（珍しい）
@@ -7049,12 +7053,11 @@ class Hero extends Human
     hasDeadlyWeapon:-> true
     constructor:->
         super
-        @setFlag {links:[], partner:null, bereaved:false, bonus:false, reviveUsed:false, woundDay:null}
+        @setFlag {links:[], partners:[], reviveUsed:false, woundDay:null}
 
     # 只保留他人判胜要用的关系标记，不继承原职业的能力和附加胜利条件。
-    inheritRelations:(pl, partner, bereaved)->
-        @flag.partner = partner
-        @flag.bereaved = !!bereaved
+    inheritRelations:(pl, partners)->
+        @flag.partners = partners
         for link in ["LoreleiFamilia","CultMember","HooliganMember","DraculaBitten"]
             @flag.links.push link if pl.isCmplType link
     # 新增关系只参与对方判胜，不改变勇者自己的能力和胜利条件。
@@ -7068,47 +7071,36 @@ class Hero extends Human
         if attr == PlayerAttribute.draculaBitten
             return @isCmplType "DraculaBitten"
         super
-    isFriend:-> @flag.partner?
-    getPartner:-> @flag.partner
-    getTeam:-> if @isFriend() then "Friend" else "Human"
+    getPartnerIds:-> @flag.partners ? (if @flag.partner? then [@flag.partner] else [])
+    isFriend:-> @getPartnerIds().length > 0
+    getPartner:-> @getPartnerIds()[0]
+    getTeam:-> if @isFriend() then "DesperateHero" else "Human"
     isWinner:(game,team)->
         if @isFriend()
-            return team == "Friend" && libgame.checkAliveForJudgement(game, this)
+            return team == "DesperateHero" && !@dead
         team == "Human"
     getJobname:->
-        if @isFriend() then @game.i18n.t("roles:Friend.jobname", {jobname:@jobname}) else @jobname
+        if @isFriend() then @game.i18n.t("roles:Hero.desperate") else @jobname
     getJobDisp:-> @getJobname()
-    getMainJobname:-> @jobname
-    getMainJobDisp:-> @jobname
     makejobinfo:(game,result)->
-        super game,result,@jobname
+        super game,result,@getJobDisp()
         unless @dead || game.finished
-            {bereaved, bonus, reviveUsed, woundDay} = @flag
+            {reviveUsed, woundDay} = @flag
             # 吸血标记只对德古拉可见。其他标记不链接到会改变判胜或赋予能力的副职业说明。
             relations = []
             relations.push game.i18n.t("roles:CultMember.name") if @isCult()
             relations.push game.i18n.t("roles:jobname.HooliganAttacker") if @isCmplType("HooliganMember")
             relations.push game.i18n.t("roles:LoreleiFamilia.name") if @isCmplType("LoreleiFamilia")
-            result.heroStatus = {bereaved, bonus, reviveUsed, woundDay, relations}
+            result.heroStatus = {reviveUsed, woundDay, relations}
         if @isFriend()
-            result.desc.push {name:game.i18n.t("roles:Friend.name"), type:"Friend"}
-            group = if game.rule.friendssplit == "split" then [this,game.getPlayer(@getPartner())] else game.players
-            result.friends = (p.publicinfo() for p in group when p?.isFriend())
+            partners = @getPartnerIds()
+            result.friends = (p.publicinfo() for p in game.players when p.id in partners)
         if @isCmplType "LoreleiFamilia"
             result.loreleis = (p.publicinfo() for p in game.players when p.isJobType("Lorelei"))
     # 选定复活目标后，直到夜间结算仍不能开放灵界。
     isReviver:->
         return false if @dead || @isFriend()
         !@flag.reviveUsed || (Phase.isNight(@game.phase) && @tonight(@game).HeroRevive?)
-    losePartner:(game)->
-        return if @flag.bereaved
-        @flag.bereaved = true
-        @flag.bonus = true
-        splashlog game.id, game, {
-            mode:"skill"
-            to:@id
-            comment:game.i18n.t "roles:Hero.bereaved"
-        }
     checkDeathResistance:(game,found)->
         return false if found in ["gone-day","gone-night","gmpunish","herowound"]
         # 第 N 日白天或当夜受致命伤，均在第 N+2 日黎明死亡。
@@ -7122,14 +7114,13 @@ class Hero extends Human
         return true
     dying:-> @flag.woundDay = null
 
-    # 夜晚选择存进角色存档，读档重新执行 sunset 也不会清空。三种操作各自校验。
+    # 夜晚选择存进角色存档，读档重新执行 sunset 也不会清空。
     tonight:(game)->
         if @flag.actions?.day == game.day then @flag.actions else {day:game.day}
     getOpenForms:(game)->
         return [] if @dead || game.finished || !Phase.isNight(game.phase)
         chosen = @tonight game
         forms = []
-        targets = (p for p in game.players when !p.dead && p.id not in [@id,chosen.Hero,chosen.HeroExtra])
         add = (type,formType,players)=>
             return unless players.length
             forms.push {
@@ -7137,16 +7128,14 @@ class Hero extends Human
                 options:({name:p.name,value:p.id} for p in players)
             }
         unless chosen.Hero?
-            add "Hero", (if @flag.bereaved then FormType.required else FormType.optional), targets
-        # 可以先选额外刀，避免基础刀提交后全员行动完成而提前天亮。
-        if @flag.bonus && !chosen.HeroExtra? && (chosen.Hero? || targets.length > 1)
-            add "HeroExtra", FormType.optionalOnce, targets
+            targets = (p for p in game.players when !p.dead && p.id != @id)
+            add "Hero", (if @isFriend() then FormType.required else FormType.optional), targets
         if @isReviver() && !@flag.reviveUsed
             add "HeroRevive", FormType.optionalOnce, (p for p in game.players when p.dead && !p.norevive)
         forms
     sleeping:(game)-> !@getOpenForms(game).some((form)-> form.formType == FormType.required)
     jobdone:(game)-> @getOpenForms(game).length == 0
-    isFormTarget:(type)-> type in ["Hero","HeroExtra","HeroRevive"]
+    isFormTarget:(type)-> type in ["Hero","HeroRevive"]
     checkJobValidity:(game,query)->
         return super if query.jobtype == "_day"
         @getOpenForms(game).some (form)->
@@ -7157,7 +7146,6 @@ class Hero extends Human
             return game.i18n.t "error.common.invalidSelection"
         @flag.actions = @tonight game
         @flag.actions[type] = playerid
-        @flag.bonus = false if type == "HeroExtra"
         @flag.reviveUsed = true if type == "HeroRevive"
         splashlog game.id, game, {
             mode:"skill"
@@ -7168,17 +7156,12 @@ class Hero extends Human
         null
     midnight:(game)->
         chosen = @tonight game
-        # 同夜两刀先一起确定死亡和禁复活，再走常规的死亡联动。
-        slain = []
-        for id in [chosen.Hero, chosen.HeroExtra] when id?
-            pl = game.getPlayer id
-            continue unless pl? && !pl.dead
+        pl = game.getPlayer chosen.Hero if chosen.Hero?
+        if pl? && !pl.dead
             pl.setNorevive true
             pl.setDead true, "hero"
-            slain.push pl
-        for pl in slain
             pl.dying game, "hero"
-        if chosen.HeroRevive?
+        if chosen.HeroRevive? && !@isFriend()
             target = game.getPlayer chosen.HeroRevive
             target.revive game if target?.dead && !target.norevive
 
@@ -12995,6 +12978,10 @@ class Friend extends Complex    # 恋人
             result.friends=game.players.filter((x)->x.isFriend()).map (x)->
                 x.publicinfo()
     isWinner:(game,team)->@getTeam()==team && libgame.checkAliveForJudgement(game, this)
+    # 多次结缘会在同一玩家身上叠加多层恋人。只收集真实关系，排除恶女的备胎。
+    getPartnerIds:->
+        [chain] = constructMainChain this
+        Array.from new Set(link.cmplFlag for link in chain when link.cmplType in ["Friend","GotChocolateTrue"])
     # 相手のIDは?
     getPartner:->
         if @cmplType=="Friend"

@@ -181,7 +181,7 @@ system:
     # Voting entered to a runoff.
     runoff: '出现了得票数相同的玩家，现在进行决胜投票。'
     # Vote again!
-    revote: '现在重新进行投票。如果在接下来的{{count}}轮投票中无法达成一致，本场游戏将以平局处理。'
+    revote: '请重新投票，还剩 {{count}} 轮。若仍未决，则按平局处理。若终局被暂缓，则进入夜晚。'
     # We have more chances of punishment
     more: '今天还有{{count}}人将被处刑。请继续投票。'
     revivalPassed: '复活投票通过。{{result}}'
@@ -300,6 +300,7 @@ judge:
   werewolf: '人狼吃掉了最后一个村民，向着下一个住满了猎物的村庄前进了…'
   fox: '村子成了妖狐的玩物。'
   devil: '村子成了恶魔的玩物。'
+  desperateHero: '最后一个人倒下了。村子里只剩下失去恋人的勇者。'
   friendsNormal: '在{{count}}人爱的力量面前，所有阻碍都无法与之匹敌。'
   friendsSpecial: '在主仆{{count}}人跨越世俗禁忌的爱情面前，所有阻碍都无法与之匹敌。'
   friendsAll: '村子被恋人们支配了。'
@@ -320,6 +321,7 @@ judge:
     werewolf: '人狼胜利'
     fox: '妖狐胜利'
     devil: '恶魔胜利'
+    desperateHero: '绝望的勇者胜利'
     friends: '恋人胜利'
     cult: '教会胜利'
     vampire: '吸血鬼胜利'

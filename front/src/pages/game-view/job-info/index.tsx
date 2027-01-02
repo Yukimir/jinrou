@@ -4,7 +4,7 @@ import { RoleInfo, RolePeersInfo, RoleOtherPlayerInfo } from '../defs';
 
 import { I18nInterp, TranslationFunction } from '../../../i18n';
 import { JobStatus, JobLabel } from './job-status';
-import { Eye, HeartPulse, Hourglass, Sword, Swords } from 'lucide-react';
+import { Eye, HeartPulse, Hourglass, Sword } from 'lucide-react';
 import { useI18n } from '../../../i18n/react';
 import { teamFields } from '../players/directory';
 import { PlayerRef, usePlayers } from '../players/focus';
@@ -97,6 +97,7 @@ const RoleInfoInner = ({
   roleInfo: RoleInfo;
 }) => {
   const { directory } = usePlayers();
+  const desperate = roleInfo.myteam === 'DesperateHero';
   const allies = directory.members.filter((member) => member.teammate);
   const groups = (teamFields.get(roleInfo.myteam || '') ?? []).filter(
     (key) => roleInfo[key]?.length,
@@ -118,7 +119,13 @@ const RoleInfoInner = ({
         <b className="identity-label">身份</b>
         <JobStatus t={t} jobname={jobname} desc={desc} />
       </div>
-      {directory.self && (
+      {desperate && (
+        <p className="identity-row">
+          <b className="identity-label">目标</b>
+          <span className="identity-values">成为唯一的生还者</span>
+        </p>
+      )}
+      {directory.self && !desperate && (
         <p className="identity-row">
           <b className="identity-label">同伴</b>
           <span className="identity-values">
@@ -177,16 +184,11 @@ const RoleInfoInner = ({
         <div className="identity-row hero-status" role="status">
           <b className="identity-label">能力</b>
           <div className="identity-values">
-            <span data-required={heroStatus.bereaved}>
+            <span data-required={desperate}>
               <Sword size={14} aria-hidden="true" />
-              {heroStatus.bereaved ? '每夜必须击杀 1 人' : '每夜可击杀 1 人'}
+              {desperate ? '每夜必须击杀 1 人' : '每夜可击杀 1 人'}
             </span>
-            {heroStatus.bonus && (
-              <span className="hero-bonus">
-                <Swords size={14} aria-hidden="true" /> 额外一刀可用
-              </span>
-            )}
-            {roleInfo.myteam !== 'Friend' && (
+            {!desperate && (
               <span>
                 <HeartPulse size={14} aria-hidden="true" />
                 {heroStatus.reviveUsed ? '复活已用' : '复活剩余 1 次'}

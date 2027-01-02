@@ -569,6 +569,9 @@ body :where(.lucide) {
 [data-faction='Friend'] {
   --faction: #ed67b2;
 }
+[data-faction='DesperateHero'] {
+  --faction: #bd386a;
+}
 [data-faction='Devil'] {
   --faction: #5953bd;
 }

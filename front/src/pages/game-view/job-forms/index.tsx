@@ -7,7 +7,7 @@ import { makeMerchantForm } from './merchant';
 import { makeWitchForm } from './witch';
 import { PlayerRef, usePlayers } from '../players/focus';
 import { TargetPlayer } from './target-player';
-import { Crosshair, HeartPulse, Sword, Swords, Vote } from 'lucide-react';
+import { Crosshair, HeartPulse, Sword, Vote } from 'lucide-react';
 import { FormContentProps } from './defs';
 import { makeWerewolfForm } from './werewolf';
 import { useI18n } from '../../../i18n/react';
@@ -30,15 +30,12 @@ export function isShot(form: FormDesc) {
 const actionIcons: Record<string, typeof Vote> = {
   _day: Vote,
   Hero: Sword,
-  HeroExtra: Swords,
   HeroRevive: HeartPulse,
 };
 function targetAction(form: FormDesc) {
   if (isShot(form)) return { short: '开枪', submit: '确认开枪' };
   if (form.type === 'Weasel') return { short: '讨封', submit: '前往讨封' };
   if (form.type === 'Hero') return { short: '击杀', submit: '确认击杀' };
-  if (form.type === 'HeroExtra')
-    return { short: '追击', submit: '使用额外一刀' };
   if (form.type === 'HeroRevive') return { short: '复活', submit: '确认复活' };
   if (form.type === 'SCPFoundation')
     return { short: '收容', submit: '确认收容' };
@@ -169,18 +166,7 @@ function ActionForms({ forms, onSubmit }: IPropJobForms) {
       key,
       selection: targets.get(key),
       choose: (value: string) =>
-        setTargets((previous) => {
-          const next = new Map(previous);
-          // 同一名玩家只能占用一刀。切换列时移走原来的选择。
-          if (form.type === 'Hero' || form.type === 'HeroExtra') {
-            const other = formKey({
-              ...form,
-              type: form.type === 'Hero' ? 'HeroExtra' : 'Hero',
-            });
-            if (next.get(other) === value) next.delete(other);
-          }
-          return next.set(key, value);
-        }),
+        setTargets((previous) => new Map(previous).set(key, value)),
     };
   });
   const first = forms[0]?.options;
