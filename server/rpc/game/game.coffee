@@ -31,6 +31,8 @@ HUMAN_DISP_JOBS = ["Oracle","Fate","Sleepwalker","Dreamer"]
 # 狩人仲間の役職
 GUARD_JOBS = ["Guard", "Cosplayer", "WanderingGuard", "Samurai", "Trapper", "DragonKnight", "Elementaler"]
 requiresKami = (safety)-> safety in ["middle", "high", "super", "supersuper"]
+# 普通转职在袭击之后、怪盗之前结算。
+ROLE_CHANGE_SORT = 122
 
 # 配信者が獲得できる役職
 STREAMER_AVAILABLE_JOBS = [
@@ -1673,22 +1675,9 @@ class Game
             comment:@i18n.t "roles:Weasel.grant", {name:visitor.name, job:@i18n.t("roles:jobname.#{role}")}
         }
         @save()
+        # 同一玩家开了多个客户端时，同时关闭已处理的请求。
+        @splashjobinfo [host]
         null
-
-    settleWeaselVisits:->
-        # 所有夜间伤害都已判定。换职保留死亡状态，只替换发起讨封的那一职。
-        for visitor in @weaselVisits()
-            if visitor.flag.role?
-                next = Player.factory visitor.flag.role, this
-                visitor.transProfile next
-                visitor.transferData next, true
-                visitor.transform this, next, false
-                comment = @i18n.t "roles:Weasel.success", {name:visitor.name, job:next.getJobDisp()}
-            else
-                visitor.setFlag null
-                visitor.setTarget ""
-                comment = @i18n.t "roles:Weasel.retry", {name:visitor.name}
-            splashlog @id, this, {mode:"skill", to:visitor.id, comment}
 
     pendingNightPlayers:->
         hosts = new Set(visit.flag.host for visit in @weaselVisits() when !visit.flag.role?)
@@ -1802,7 +1791,6 @@ class Game
                         player.midnightAlways this, mid
         # midnight中の変化を戻す
         @skillTargetHook.reset()
-        @settleWeaselVisits()
 
     # 夜の狼の攻撃を処理する
     midnightWolfAttack:->
@@ -4705,8 +4693,11 @@ class Weasel extends Fugitive
     hasDeadResistance:(game)-> @flag?.day == game.day
     getAttribute:(attr, game)-> @flag?.day == game.day && super
     checkDeathResistance:(game, found)-> @flag?.day == game.day && super
+    gatherMidnightSort:->
+        if @flag?.day == @game.day then [@midnightSort, ROLE_CHANGE_SORT] else []
     midnight:(game, midnightSort)->
         return unless @flag?.day == game.day
+        return @settleVisit(game) if midnightSort == ROLE_CHANGE_SORT
         super
         host = game.getPlayer @flag.id
         return if @dead || !host? || host.isCmplType("NoGuarded")
@@ -4714,6 +4705,22 @@ class Weasel extends Fugitive
         if trap?
             @die game, "trap", trap.cmplFlag
             trap.addGamelog game, "trapkill", null, @id
+    deadnight:(game, midnightSort)->
+        # 夜间结算开始前就死亡时，也保留已经收到的答复。
+        @settleVisit game if midnightSort == ROLE_CHANGE_SORT && @flag?.day == game.day
+    settleVisit:(game)->
+        if @flag.role?
+            # 普通转职仅替换本职，死亡状态、恋人关系和炼成另一职都保留。
+            next = Player.factory @flag.role, game
+            @transProfile next
+            @transferData next, true
+            @transform game, next, false
+            comment = game.i18n.t "roles:Weasel.success", {name:@name, job:next.getJobDisp()}
+        else
+            @setFlag null
+            @setTarget ""
+            comment = game.i18n.t "roles:Weasel.retry", {name:@name}
+        splashlog game.id, game, {mode:"skill", to:@id, comment}
 
 class Merchant extends Player
     type:"Merchant"
@@ -10228,7 +10235,7 @@ class NightRabbit extends Fox
 
 class GachaAddicted extends Player
     type:"GachaAddicted"
-    midnightSort: 122
+    midnightSort: ROLE_CHANGE_SORT
     isReviver:->!@dead
     constructor:->
         super
@@ -10418,7 +10425,7 @@ class GachaAddicted extends Player
 
 class Fate extends Player
     type:"Fate"
-    midnightSort:122
+    midnightSort:ROLE_CHANGE_SORT
     isReviver:->!@dead
     getTypeDisp:->
         if @flag == "done"
@@ -12472,19 +12479,20 @@ class Complex
         @mcall game,@main.sunset,game
         @sub?.sunset? game
     midnight:(game,midnightSort)->
-        if @main.isComplex() || @main.midnightSort == midnightSort
+        # 单个职业也可分阶段行动，复合时沿用单职业的结算顺序。
+        if @main.isComplex() || midnightSort in @main.gatherMidnightSort()
             @mcall game,@main.midnight,game,midnightSort
-        if @sub?.isComplex() || @sub?.midnightSort == midnightSort
+        if @sub? && (@sub.isComplex() || midnightSort in @sub.gatherMidnightSort())
             @sub?.midnight? game,midnightSort
     deadnight:(game,midnightSort)->
-        if @main.isComplex() || @main.midnightSort == midnightSort
+        if @main.isComplex() || midnightSort in @main.gatherMidnightSort()
             @mcall game,@main.deadnight,game,midnightSort
-        if @sub?.isComplex() || @sub?.midnightSort == midnightSort
+        if @sub? && (@sub.isComplex() || midnightSort in @sub.gatherMidnightSort())
             @sub?.deadnight? game,midnightSort
     midnightAlways:(game,midnightSort)->
-        if @main.isComplex() || @main.midnightSort == midnightSort
+        if @main.isComplex() || midnightSort in @main.gatherMidnightSort()
             @mcall game,@main.midnightAlways,game,midnightSort
-        if @sub?.isComplex() || @sub?.midnightSort == midnightSort
+        if @sub? && (@sub.isComplex() || midnightSort in @sub.gatherMidnightSort())
             @sub?.midnightAlways? game,midnightSort
     daynightChanged:(game)->
         @mcall game,@main.daynightChanged,game
@@ -12903,10 +12911,7 @@ class TrapGuarded extends Complex
     # cmplFlag: 護衛元ID
     cmplType:"TrapGuarded"
     midnight:(game,midnightSort)->
-        if @main.isComplex() || @main.midnightSort == midnightSort
-            @mcall game,@main.midnight,game,midnightSort
-        if @sub?.isComplex() || @sub?.midnightSort == midnightSort
-            @sub?.midnight? game,midnightSort
+        super
 
         # 狩人とかぶったら狩人が死んでしまう!!!!!
         # midnight: 狼の襲撃よりも前に行われることが保証されている処理
@@ -13229,10 +13234,7 @@ class BombTrapped extends Complex
     # cmplFlag: 護衛元ID
     cmplType:"BombTrapped"
     midnight:(game,midnightSort)->
-        if @main.isComplex() || @main.midnightSort == midnightSort
-            @mcall game,@main.midnight,game,midnightSort
-        if @sub?.isComplex() || @sub?.midnightSort == midnightSort
-            @sub?.midnight? game,midnightSort
+        super
 
         # 狩人とかぶったら狩人が死んでしまう!!!!!
         # midnight: 狼の襲撃よりも前に行われることが保証されている処理
