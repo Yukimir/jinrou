@@ -53,6 +53,7 @@ error:
     castingFailed: '角色分配失败。'
     missingKami: '中安及以上的篡夺者需要一言主神。请加入一言主神，或取消排除并预留一个村人名额。'
     noWeaselRoles: '黄皮子没有可讨封的职业。请至少开放一个计作村人且只随村人阵营获胜的其他职业。'
+    missingWolfSlot: '没有剩余名额分配人狼。请指定至少一个人狼系职业，或留出一个空位。'
     # That game is already started.
     alreadyStarted: '游戏已经开始。'
     # Not all players are ready

@@ -14999,6 +14999,10 @@ module.exports.actions=(req,res,ss)->
 
 
 
+                # 固定配职及配对可能已经用完名额。仍然要求至少一名人狼系角色。
+                if frees == 0 && countCategory("Werewolf") == 0
+                    res game.i18n.t "error.gamestart.missingWolfSlot"
+                    return
                 #人外の数
                 if safety.jingais
                     # いい感じに決めてあげる
@@ -15062,7 +15066,7 @@ module.exports.actions=(req,res,ss)->
                         if countCategory("Fox") + joblist.Blasphemy > fox_number
                             fox_number = countCategory("Fox") + joblist.Blasphemy
                     # セットする
-                    diff = wolf_number - countCategory("Werewolf")
+                    diff = Math.min frees, wolf_number - countCategory("Werewolf")
                     if diff > 0
                         joblist.category_Werewolf += diff
                         frees -= diff
