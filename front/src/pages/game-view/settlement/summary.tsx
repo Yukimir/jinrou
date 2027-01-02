@@ -2,7 +2,7 @@ import { FileText, HeartPulse, LockKeyhole, Vote } from 'lucide-react';
 import { PlayerRef, usePlayers } from '../players/focus';
 import { cleanText } from '../players/directory';
 import { CommentContent, Names } from '../logs/comment';
-import type { Death } from '../logs/events';
+import { Death, isMissing } from '../logs/events';
 import { Votes } from '../logs/votes';
 import { deathEffect, Effect, Report, Spared } from './reports';
 import { Emblem } from './scene';
@@ -57,8 +57,13 @@ export function headline(report: Report, effect: Exclude<Effect, 'aim'>) {
   let [heading, subtitle] = headings[effect];
   if (report.kind === 'revival' && report.revived.length > 1)
     subtitle = report.revived.length + ' 位玩家重新回到了村庄';
-  if (effect === 'dawn')
-    subtitle = '天亮了，昨夜有 ' + deaths.length + ' 人死亡';
+  if (effect === 'dawn') {
+    const missing = deaths.filter(isMissing).length;
+    const dead = deaths.length - missing;
+    if (missing && !dead) heading = '失踪报告';
+    const totals = [dead && dead + ' 人死亡', missing && missing + ' 人失踪'];
+    subtitle = '天亮了，昨夜有 ' + totals.filter(Boolean).join('、');
+  }
   if (effect === 'punish') {
     const count = deaths.filter((d) => deathEffect(d) === 'punish').length;
     if (count > 1) {
@@ -131,6 +136,7 @@ function Casualty({
 }) {
   const { name, summary, cause, skill, will } = death;
   const effect = deathEffect(death);
+  const missing = isMissing(death);
   const label =
     effect === 'punish'
       ? '已处刑'
@@ -140,14 +146,16 @@ function Casualty({
           ? '毒发身亡'
           : inExecution
             ? '连锁死亡'
-            : '死亡';
+            : missing
+              ? '失踪'
+              : '死亡';
   return (
     <article className="settlement-person" data-outcome={effect}>
       <div className="result-line">
         <Person name={name} dead />
         <span className="outcome-tag">{label}</span>
         {cause && <span className="result-cause">死因 · {cause.text}</span>}
-        {effect === 'death' && !cause && !skill && (
+        {effect === 'death' && !missing && !cause && !skill && (
           <span className="result-cause">{summary}</span>
         )}
       </div>

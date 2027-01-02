@@ -27,6 +27,29 @@ export function isShot(form: FormDesc) {
   return form.type === 'Hunter' || form.type === 'MadHunter';
 }
 
+function targetAction(form: FormDesc) {
+  if (isShot(form)) return { short: '开枪', submit: '确认开枪' };
+  if (form.type === 'Weasel') return { short: '讨封', submit: '前往讨封' };
+  if (form.type === 'SCPFoundation')
+    return { short: '收容', submit: '确认收容' };
+}
+
+function actionMessage({ form, t }: Pick<FormContentProps, 'form' | 't'>) {
+  const message = t('game_client_form:messages.' + form.type);
+  if (form.type !== 'SCPFoundation') return message;
+  const { remaining, success } = getFormData(
+    form as FormDesc & { type: 'SCPFoundation' },
+  );
+  return (
+    <>
+      <strong>
+        剩余 {remaining} 次{success && ' · 已成功收容'}
+      </strong>{' '}
+      {message}
+    </>
+  );
+}
+
 // A form can move as other actions are submitted. Never use its list index
 // as the identity of a selection or draft. A new attack needs a new target.
 function formKey(form: FormDesc) {
@@ -187,7 +210,7 @@ function SharedTargets({
       </h2>
       {items.map(({ form, key }) => (
         <p key={key}>
-          <b>{label(form.type)}</b> {t('messages.' + form.type)}
+          <b>{label(form.type)}</b> {actionMessage({ form, t })}
         </p>
       ))}
       <table>
@@ -266,9 +289,7 @@ function SharedTargets({
                   >
                     {form.type === '_day'
                       ? '投票'
-                      : form.type === 'Weasel'
-                        ? '讨封'
-                        : '发动'}
+                      : (targetAction(form)?.short ?? '发动')}
                     {member ? ' #' + member.number : ''}
                   </button>
                 </td>
@@ -288,7 +309,7 @@ function Form({
   choose,
 }: Action & { onSubmit: IPropJobForms['onSubmit'] }) {
   const { type, options = [], formType, objid } = form;
-  const shooting = isShot(form);
+  const action = targetAction(form);
   const selected = options.find((option) => option.value === selection);
   const t = useI18n('game_client_form');
   const { directory } = usePlayers();
@@ -325,7 +346,7 @@ function Form({
   const lastCommand = React.useRef('');
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if ((shooting || type === 'Weasel') && !selected) return;
+    if (action && !selected) return;
     const query: Record<string, string> = {};
     new FormData(event.currentTarget).forEach((value, key) => {
       if (typeof value === 'string') query[key] = value;
@@ -370,10 +391,8 @@ function Form({
             )}
           </output>
         )}
-        {shooting ? (
-          <input type="submit" disabled={!selected} value="确认开枪" />
-        ) : type === 'Weasel' ? (
-          <input type="submit" disabled={!selected} value="前往讨封" />
+        {action ? (
+          <input type="submit" disabled={!selected} value={action.submit} />
         ) : (
           buttons
         )}
@@ -411,14 +430,10 @@ function makeFormContent(props: FormContentProps): FormContent {
 /**
  * Make a normal content for job form.
  */
-function makeNormalContent({
-  form: { type },
-  t,
-  makeOptions,
-}: FormContentProps) {
+function makeNormalContent({ form, t, makeOptions }: FormContentProps) {
   return (
     <>
-      <p>{t(`game_client_form:messages.${type}`)}</p>
+      <p>{actionMessage({ form, t })}</p>
       {makeOptions()}
     </>
   );

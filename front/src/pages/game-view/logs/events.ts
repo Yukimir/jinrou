@@ -21,6 +21,8 @@ const endings = Object.values(game.found)
   .filter((template) => template.startsWith('{{name}}'))
   .map((template) => template.slice('{{name}}'.length))
   .sort((a, b) => b.length - a.length);
+const missing = game.found.missing.replace('{{name}}', '').trim();
+export const isMissing = (death: Death) => death.summary === missing;
 const emmaEndings = Object.values(roles.Emma.result).map((template) =>
   template.slice('{{name}}'.length),
 );

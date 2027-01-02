@@ -42,7 +42,7 @@ messages:
   Liar: '请选择要占卜的对象'
   Copier: '请选择模仿的对象'
   Light: '请选择死亡笔记要杀死的对象'
-  SCPFoundation: '选择一名存活玩家。收容非狼系人外可获胜，失败也会消耗次数。'
+  SCPFoundation: '任一职业为非狼系人外即可收容，失败也算一次。'
   Cupid: '请依次选择两名恋人'
   Lover: '请选择你的恋人'
   Stalker: '请选择要跟踪的对象'

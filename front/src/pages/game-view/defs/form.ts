@@ -39,6 +39,10 @@ export interface FormOption {
  * Specially-defined form data.
  */
 interface SpecialFormData {
+  SCPFoundation: {
+    remaining: number;
+    success: boolean;
+  };
   _weasel: {
     requestId: string;
     from: { id: string; name: string };
