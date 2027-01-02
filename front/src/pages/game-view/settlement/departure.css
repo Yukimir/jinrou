@@ -112,7 +112,7 @@
   white-space: normal;
 }
 .game-room .ex-agent .ex-ref {
-  font-size: 19px;
+  font-size: 18.5px;
 }
 .game-room .ex-ref .avatar {
   position: static;
@@ -180,22 +180,22 @@
 .ex-link {
   animation: ex-sway 1.5s ease-in-out infinite alternate;
 }
-.ex-suit {
+.ex-level {
   animation: ex-counter 1.5s -2.68s ease-in-out infinite alternate;
 }
 .ex-leg {
-  transform-origin: 54px 156px;
+  transform-origin: 71px 207px;
   animation: ex-swing 1.5s -2.34s ease-in-out infinite alternate-reverse;
 }
-.ex-tie {
-  transform-origin: 61px 80px;
+.ex-lining {
+  transform-origin: -42px 103px;
   animation: ex-swing 0.43s ease-in-out infinite alternate;
 }
 .ex-case {
-  animation: ex-swing 1.5s -2.49s ease-in-out infinite alternate;
+  animation: ex-case 1.5s -2.61s ease-in-out infinite alternate;
 }
 .ex-flight:has(.ex-ref:is(:hover, :focus-visible))
-  :is(.ex-move, .ex-hover, .ex-link, .ex-suit, .ex-case) {
+  :is(.ex-move, .ex-hover, .ex-link, .ex-level, .ex-case, .ex-leg) {
   animation-play-state: paused;
 }
 @keyframes ex-title {
@@ -222,10 +222,10 @@
 }
 @keyframes ex-sway {
   from {
-    transform: rotate(-2.4deg);
+    transform: rotate(-1.3deg);
   }
   to {
-    transform: rotate(2.4deg);
+    transform: rotate(1.3deg);
   }
 }
 @keyframes ex-counter {
@@ -242,6 +242,14 @@
   }
   to {
     transform: rotate(3deg);
+  }
+}
+@keyframes ex-case {
+  from {
+    transform: rotate(1deg);
+  }
+  to {
+    transform: rotate(-10deg);
   }
 }
 @keyframes ex-spin {
@@ -263,30 +271,47 @@
 }
 @keyframes ex-drift {
   to {
-    transform: translateX(-100px);
+    transform: translateX(-62px);
   }
 }
-@media (max-width: 650px) {
+@media (max-width: 650px) and (orientation: portrait) {
   .ex-poster {
     aspect-ratio: 1.19;
   }
   .ex-flight {
-    transform: translateX(12px);
+    transform: translateX(26px);
+  }
+  .ex-west {
+    transform: translateX(82px);
+  }
+  .ex-witness {
+    transform: translateX(151px);
+  }
+  .ex-haze {
+    transform: translateX(110px);
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 420px) and (orientation: portrait) {
   .ex-poster {
-    aspect-ratio: 1.02;
+    aspect-ratio: 1.11;
   }
   .ex-flight {
-    transform: translateX(23px);
+    transform: translate(103px, 15px) scale(0.91);
+  }
+  .ex-west {
+    transform: translateX(117px);
+  }
+  .ex-witness {
+    transform: translateX(179px);
+  }
+  .ex-haze {
+    transform: translateX(150px);
   }
   .ex-credit {
     top: 5%;
     font-size: 9px;
   }
 }
-
 @media (orientation: landscape) and (max-height: 630px) {
   .game-room .settlement[data-effect='departure'] {
     width: min(100%, 810px, calc(149dvh - 108px));
