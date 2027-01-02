@@ -43,6 +43,9 @@ interface SpecialFormData {
     remaining: number;
     success: boolean;
   };
+  SCPLeave: {
+    night: boolean;
+  };
   _weasel: {
     requestId: string;
     from: { id: string; name: string };

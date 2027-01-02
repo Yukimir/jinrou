@@ -797,7 +797,7 @@ button.player-job:hover .role-base {
   gap: 6px 10px;
   margin: 9px 0 6px;
 }
-.game-room .revival-vote p {
+.game-room :is(.revival-vote, .scp-departure) p {
   margin: 3px 0 0;
   color: var(--secondary);
   font-size: 13px;
@@ -806,7 +806,7 @@ button.player-job:hover .role-base {
   font-size: 16px;
   color: var(--accent);
 }
-.game-room .revival-vote .job-buttons button {
+.game-room :is(.revival-vote, .scp-departure) .job-buttons button {
   flex: 1;
   padding: 6px 8px;
   font-weight: 600;

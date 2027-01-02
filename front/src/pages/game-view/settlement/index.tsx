@@ -8,6 +8,7 @@ import { Reports, reportEffect } from './reports';
 import { ReportBody, headline } from './summary';
 import { Scene } from './scene';
 import { Duel, duelFor } from './duel';
+import { DepartureScene } from './departure';
 import { WeaselReply, WeaselRequest } from './weasel';
 import './settlement.css';
 import './animation.css';
@@ -107,6 +108,7 @@ export const SettlementDialog = observer(function SettlementDialog({
   }
   const effect = acting ? 'aim' : reportEffect(report);
   const duel = !acting ? duelFor(report, effect) : undefined;
+  const departure = !acting && report.kind === 'departure' ? report : null;
   const { heading, label, subtitle } =
     effect === 'aim'
       ? {
@@ -137,7 +139,7 @@ export const SettlementDialog = observer(function SettlementDialog({
           if (event.movementX || event.movementY) engage();
         }}
       >
-        {!duel && (
+        {!duel && !departure && (
           <header className="settlement-banner">
             <Scene effect={effect} />
             <div>
@@ -163,6 +165,13 @@ export const SettlementDialog = observer(function SettlementDialog({
           <>
             <div className="settlement-content" onScroll={engage} tabIndex={0}>
               {duel && <Duel id={title} day={report.day} duel={duel} />}
+              {departure && (
+                <DepartureScene
+                  id={title}
+                  report={departure}
+                  heading={heading}
+                />
+              )}
               <ReportBody
                 report={report}
                 effect={effect}

@@ -21,6 +21,7 @@ const headings: Record<Exclude<Effect, 'aim'>, [string, string]> = {
   trouble: ['闹事者引发混乱', '今日处刑增至'],
   fireworks: ['烟花之夜', '享受美好的夜晚吧'],
   revival: ['重返人间', '村庄里再次响起了心跳'],
+  departure: ['成功撤离', '先走一步。'],
   dawn: ['死亡报告', '天亮了'],
   death: ['死亡报告', '村庄里传来了噩耗'],
   punish: ['投票处刑', '投票结束，处刑已执行'],
@@ -213,7 +214,13 @@ export function ReportBody({
     (d) => deathEffect(d) === 'punish' || deathEffect(d) === 'shot',
   );
   const poisoned = deaths.filter((d) => deathEffect(d) === 'poison');
-  const others = deaths.filter((d) => deathEffect(d) === 'death');
+  const departing =
+    report.kind === 'departure'
+      ? deaths.find((d) => d.name === report.agent.name)
+      : undefined;
+  const others = deaths.filter(
+    (d) => d !== departing && deathEffect(d) === 'death',
+  );
   const row = (death: Death) => (
     <Casualty
       key={death.announcement.logid}
@@ -240,6 +247,7 @@ export function ReportBody({
           {(duel || effect !== kind) && <Emblem effect={kind} />}
         </article>
       ))}
+      {departing && <LastWords will={departing.will} />}
       {others.map(row)}
       {poisoned.length > 0 && effect !== 'poison' ? (
         <section className="poison-result">

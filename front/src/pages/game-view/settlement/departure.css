@@ -1,0 +1,303 @@
+.game-room .settlement[data-effect='departure'] {
+  width: min(100%, 810px);
+  --metal: #ffd588;
+  --focus: #ffc664;
+  --surface: #101c24;
+  --ink: #fff3d7;
+  --secondary: #b9c5c7;
+  --line: #39454a;
+  --soft: #192930;
+  --primary-ink: #151d23;
+  --primary: #ffd38b;
+  --primary-hover: #ffe5ac;
+  background: var(--surface);
+  box-shadow:
+    0 26px 112px #010713bd,
+    0 0 0 1px #eec78982;
+}
+.settlement-content > .departure:first-child {
+  margin: 0 calc(-1 * var(--paper-edge));
+  isolation: isolate;
+}
+.ex-poster {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 840 / 506;
+  background: #0b1620;
+  border-bottom: 2px solid #d6a45c;
+}
+.ex-sky {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ex-poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 50% 45% at left top,
+      #091323ef,
+      #0915238f 53%,
+      transparent
+    ),
+    linear-gradient(0deg, #0615207d, transparent 16%);
+}
+.ex-credit {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  top: 7%;
+  left: 4.4%;
+  transform: skewY(-5deg);
+  font: 600 clamp(10px, 1.75vw, 14px) / 1.25 var(--font-mono);
+  letter-spacing: 0.07em;
+  color: var(--metal);
+  text-shadow: 0 2px 8px #06141e;
+  animation: ex-title 0.4s 0.11s ease-out both;
+}
+.ex-credit > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ex-credit > div::before {
+  content: '';
+  background: currentColor;
+  box-shadow: -5px 0 currentColor;
+  transform: skewX(-24deg);
+  height: 1em;
+  width: 3px;
+  margin-left: 5px;
+}
+.ex-credit > div::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, currentColor, transparent);
+}
+.game-room .ex-credit h2 {
+  display: block;
+  margin: 0.18em 0 0;
+  font-size: clamp(24px, 5.5vw, 47px);
+  font-style: italic;
+  font-weight: 950;
+  line-height: 1.22;
+  color: #fff2ce;
+  letter-spacing: 0.02em;
+}
+.ex-agent,
+.ex-cargo {
+  pointer-events: none;
+  text-align: center;
+}
+.game-room .settlement .ex-ref {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  gap: 4px;
+  margin: 0 auto;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  background: transparent;
+  color: #fff4db;
+  white-space: normal;
+}
+.game-room .ex-agent .ex-ref {
+  font-size: 19px;
+}
+.game-room .ex-ref .avatar {
+  position: static;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #2b4352;
+  box-shadow:
+    0 0 0 2px #e6b77a,
+    0 0 0 4px #08131e;
+}
+.game-room .ex-agent .avatar {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #ffcb74,
+    0 0 0 5px #08131e;
+}
+.game-room .ex-ref bdi {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 100%;
+  padding: 1px 2px 3px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.game-room .ex-ref bdi.ex-long {
+  font-size: 15px;
+}
+.game-room .ex-cargo .ex-long {
+  -webkit-line-clamp: 3;
+  font-size: 14px;
+}
+.game-room .ex-agent bdi {
+  padding: 3px 7px;
+  background: #0b1620f5;
+  box-shadow: 0 0 0 1.5px #edbc72;
+}
+.game-room .ex-ref:is(:hover, :focus-visible, [aria-pressed='true']) bdi {
+  background: #ffdb85;
+  color: #071824;
+}
+.game-room .ex-ref:is(:hover, :focus-visible, [aria-pressed='true']) .avatar {
+  box-shadow: 0 0 0 4px #fff1b8;
+}
+.ex-rotor {
+  animation: ex-spin 0.52s linear infinite;
+}
+.ex-tail {
+  animation: ex-spin 0.3s linear infinite;
+}
+.ex-beacon {
+  animation: ex-flash 1.5s infinite;
+}
+.ex-clouds {
+  animation: ex-drift 12s linear both;
+}
+.ex-move {
+  animation: ex-fly 5s linear both;
+}
+.ex-hover {
+  animation: ex-bob 1.65s ease-in-out infinite alternate;
+}
+.ex-link {
+  animation: ex-sway 1.5s ease-in-out infinite alternate;
+}
+.ex-suit {
+  animation: ex-counter 1.5s -2.68s ease-in-out infinite alternate;
+}
+.ex-leg {
+  transform-origin: 54px 156px;
+  animation: ex-swing 1.5s -2.34s ease-in-out infinite alternate-reverse;
+}
+.ex-tie {
+  transform-origin: 61px 80px;
+  animation: ex-swing 0.43s ease-in-out infinite alternate;
+}
+.ex-case {
+  animation: ex-swing 1.5s -2.49s ease-in-out infinite alternate;
+}
+.ex-flight:has(.ex-ref:is(:hover, :focus-visible))
+  :is(.ex-move, .ex-hover, .ex-link, .ex-suit, .ex-case) {
+  animation-play-state: paused;
+}
+@keyframes ex-title {
+  from {
+    opacity: 0;
+    transform: translateX(-14px) skewY(-5deg);
+  }
+}
+@keyframes ex-fly {
+  from {
+    transform: translate(-15px, 3px);
+  }
+  to {
+    transform: translate(15px, -7px);
+  }
+}
+@keyframes ex-bob {
+  from {
+    transform: translateY(-4px);
+  }
+  to {
+    transform: translateY(4px);
+  }
+}
+@keyframes ex-sway {
+  from {
+    transform: rotate(-2.4deg);
+  }
+  to {
+    transform: rotate(2.4deg);
+  }
+}
+@keyframes ex-counter {
+  from {
+    transform: rotate(5deg);
+  }
+  to {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes ex-swing {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes ex-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ex-flash {
+  0%,
+  17%,
+  31%,
+  100% {
+    opacity: 0.1;
+  }
+  13%,
+  26% {
+    opacity: 1;
+  }
+}
+@keyframes ex-drift {
+  to {
+    transform: translateX(-100px);
+  }
+}
+@media (max-width: 650px) {
+  .ex-poster {
+    aspect-ratio: 1.19;
+  }
+  .ex-flight {
+    transform: translateX(12px);
+  }
+}
+@media (max-width: 420px) {
+  .ex-poster {
+    aspect-ratio: 1.02;
+  }
+  .ex-flight {
+    transform: translateX(23px);
+  }
+  .ex-credit {
+    top: 5%;
+    font-size: 9px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 630px) {
+  .game-room .settlement[data-effect='departure'] {
+    width: min(100%, 810px, calc(149dvh - 108px));
+  }
+  .ex-poster {
+    aspect-ratio: 840/506;
+  }
+  .game-room .ex-credit h2 {
+    font-size: min(5.5vw, 7.4dvh);
+  }
+  .ex-credit {
+    font-size: min(1.75vw, 2.55dvh);
+  }
+}

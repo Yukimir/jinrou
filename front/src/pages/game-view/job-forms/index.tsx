@@ -7,7 +7,7 @@ import { makeMerchantForm } from './merchant';
 import { makeWitchForm } from './witch';
 import { PlayerRef, usePlayers } from '../players/focus';
 import { TargetPlayer } from './target-player';
-import { Crosshair, HeartPulse, Sword, Vote } from 'lucide-react';
+import { Crosshair, DoorOpen, HeartPulse, Sword, Vote } from 'lucide-react';
 import { FormContentProps } from './defs';
 import { makeWerewolfForm } from './werewolf';
 import { useI18n } from '../../../i18n/react';
@@ -76,14 +76,75 @@ function useFormLabel() {
 
 export function JobForms({ forms, onSubmit }: IPropJobForms) {
   const revival = forms.find((form) => form.type === '_revival');
+  const departure = forms.find(
+    (form): form is FormDesc & { type: 'SCPLeave' } => form.type === 'SCPLeave',
+  );
+  const actions =
+    revival || departure
+      ? forms.filter((form) => form !== revival && form !== departure)
+      : forms;
   return (
     <>
       {revival && <RevivalVote form={revival} onSubmit={onSubmit} />}
-      <ActionForms
-        forms={revival ? forms.filter((form) => form !== revival) : forms}
-        onSubmit={onSubmit}
-      />
+      {departure && (
+        <SCPDeparture
+          key={departure.objid + '/' + getFormData(departure).night}
+          form={departure}
+          onSubmit={onSubmit}
+        />
+      )}
+      <ActionForms forms={actions} onSubmit={onSubmit} />
     </>
+  );
+}
+
+function SCPDeparture({
+  form,
+  onSubmit,
+}: {
+  form: FormDesc & { type: 'SCPLeave' };
+  onSubmit: IPropJobForms['onSubmit'];
+}) {
+  const [confirming, setConfirming] = React.useState(false);
+  const { night } = getFormData(form);
+  return (
+    <section className="panel scp-departure">
+      <h2>
+        <DoorOpen size={18} /> SCP基金会 <span>可选</span>
+      </h2>
+      <p>
+        {night
+          ? '已成功收容。选择离村后将在次晨失踪，无法复活。'
+          : '已成功收容。离村会立刻公开收容名单，离村后无法复活。'}
+      </p>
+      <div className="job-buttons">
+        {confirming ? (
+          <>
+            <button type="button" onClick={() => setConfirming(false)}>
+              继续留村
+            </button>
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => {
+                setConfirming(false);
+                onSubmit({
+                  jobtype: form.type,
+                  objid: form.objid,
+                  commandname: night ? 'night' : 'day',
+                });
+              }}
+            >
+              确认离村
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => setConfirming(true)}>
+            离开村子
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
