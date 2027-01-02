@@ -51,7 +51,7 @@ error:
     thiefFailed: '小偷处理失败。'
     # Casting is failed
     castingFailed: '角色分配失败。'
-    missingKami: '中安及以上的主神仆从需要一言主神。请加入一言主神，或取消排除并预留一个村人名额。'
+    missingKami: '中安及以上的篡夺者需要一言主神。请加入一言主神，或取消排除并预留一个村人名额。'
     # That game is already started.
     alreadyStarted: '游戏已经开始。'
     # Not all players are ready
@@ -284,7 +284,7 @@ foundDetail:
   selfdestruct: '自爆'
   assassinate: '暗杀'
   ghostrevenge: '亡灵的怨念'
-  kamiservant: '主神仆从的连坐'
+  kamiservant: '篡夺者的连坐'
   fallback: '未知原因'
   situation: '{{name}} 的死因是 {{detail}}。'
 

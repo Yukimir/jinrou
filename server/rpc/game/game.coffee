@@ -504,7 +504,7 @@ class Game
         @votingbox=new VotingBox this
         # 第 2 天首次集体处刑和第 3 夜的独立表决，跨轮次、跨昼夜保留。
         @revivalVote=null
-        # 主神仆从的献身只结算一次，痛恨的强化持续到入夜。
+        # 篡夺者的献身只结算一次，痛恨的强化持续到入夜。
         @kamiRite=null
 
         # 特殊ログイベント
@@ -3650,7 +3650,7 @@ class Player
             game.addGuardLog @id, AttackKind.werewolf, GuardReason.tolerance
             return
         # 耐性チェック
-        # 主神仆从献身无法由免刑、守护或替死抵消。
+        # 篡夺者献身无法由免刑、守护或替死抵消。
         resisted = found != "kamiservant" && top.checkDeathResistance game, found, from
         if resisted
             # 耐えた
@@ -10190,7 +10190,7 @@ class GachaAddicted extends Player
                     gachaRarity = lv
                     break
             # 役職を判定
-            candidates = game.randomJobPool Shared.game.gachaData[gachaRarity]
+            candidates = Shared.game.gachaData[gachaRarity]
             r = Math.floor Math.random() * candidates.length
             job = candidates[r]
 
@@ -10342,7 +10342,7 @@ class Fate extends Player
         # 死亡していたら変化しない
         if @flag == "divined" && !@dead
             # 変化後を作成
-            jobnames = game.randomJobPool Object.keys(jobs).filter (name)-> name in Shared.game.teams.Human
+            jobnames = Object.keys(jobs).filter (name)-> name in Shared.game.teams.Human
             newjob=jobnames[Math.floor Math.random()*jobnames.length]
             newpl = Player.factory newjob, game
             @transProfile newpl
@@ -10614,7 +10614,7 @@ class Hitokotonushinokami extends Diviner
             # 痛恨付与後に占いを実施
             p.divined game,this
 
-class KamiServant extends Player
+class KamiServant extends Madman
     type:"KamiServant"
     formType:FormType.optionalOnce
     job_target:0
@@ -14839,13 +14839,18 @@ module.exports.actions=(req,res,ss)->
                     true
                 pairKami = requiresKami yaminabe_safety
                 if pairKami && !joblist.Hitokotonushinokami
+                    needsKami = joblist.KamiServant > 0
+                    # 手调狂人系只剩篡夺者可选时，也要在抽取村人前为主神留位。
+                    if joblist.category_Madman > 0
+                        madOptions = Shared.game.categories.Madman.filter (name)-> name not in excluded_exceptions && name not in special_exceptions
+                        needsKami ||= madOptions.length == 1 && madOptions[0] == "KamiServant"
                     if "Hitokotonushinokami" in excluded_exceptions
-                        if joblist.KamiServant > 0
+                        if needsKami
                             res game.i18n.t "error.gamestart.missingKami"
                             return
                         exceptions.push "KamiServant"
                         special_exceptions.push "KamiServant"
-                    else if joblist.KamiServant > 0 && !reserveRole("Hitokotonushinokami", "Human", "Human")
+                    else if needsKami && !reserveRole("Hitokotonushinokami", "Human", "Human")
                         res game.i18n.t "error.gamestart.missingKami"
                         return
 
@@ -15071,7 +15076,7 @@ module.exports.actions=(req,res,ss)->
                             diff = mad_number - countCategory("Madman")
                             if diff > 0
                                 joblist.category_Madman += diff
-                            frees -= diff
+                                frees -= diff
                         # 狂人の処理終了
                         addCategoryToExceptions "Madman"
                     # 村人陣営
