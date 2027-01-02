@@ -34,7 +34,7 @@ const headings: Record<Exclude<Effect, 'aim' | 'ending'>, [string, string]> = {
   holy: ['神圣守护', '神圣的力量挡下了处刑'],
   resist: ['抵抗处刑', '目标抵抗了本次处刑'],
   sacrifice: ['献祭替身', '处刑被活祭品抵挡'],
-  blocked: ['处刑未遂', '本次处刑没有生效'],
+  blocked: ['处刑失败', '本次处刑没有生效'],
   none: ['同票免刑', '票数相同，本轮无人被处刑'],
   runoff: ['决胜投票', '本轮未处刑，请从决胜候选人中投票'],
   revote: ['同票重投', '票数相同，本轮未处刑，请重新投票'],
@@ -69,9 +69,15 @@ export function headline(
     const totals = [dead && dead + ' 人死亡', missing && missing + ' 人失踪'];
     subtitle = '天亮了，昨夜有 ' + totals.filter(Boolean).join('、');
   }
-  if (effect === 'punish') {
+  if (kind === 'punish') {
     const count = deaths.filter((d) => deathEffect(d) === 'punish').length;
-    if (count > 1) {
+    const targets = report.vote?.executionTargetCount ?? count;
+    if (targets > 1 && targets > count) {
+      if (count) heading = '同票处刑';
+      subtitle = count
+        ? `${count} 人被处刑，${targets - count} 人处刑失败`
+        : `同票的 ${targets} 人均处刑失败`;
+    } else if (count > 1) {
       heading = '同票处刑';
       subtitle = '票数相同，' + count + ' 人同时被处刑';
     }

@@ -30,13 +30,11 @@ export function isShot(form: FormDesc) {
 const actionIcons: Record<string, typeof Vote> = {
   _day: Vote,
   Hero: Sword,
-  HeroRevive: HeartPulse,
 };
 function targetAction(form: FormDesc) {
   if (isShot(form)) return { short: '开枪', submit: '确认开枪' };
   if (form.type === 'Weasel') return { short: '讨封', submit: '前往讨封' };
   if (form.type === 'Hero') return { short: '击杀', submit: '确认击杀' };
-  if (form.type === 'HeroRevive') return { short: '复活', submit: '确认复活' };
   if (form.type === 'SCPFoundation')
     return { short: '收容', submit: '确认收容' };
 }

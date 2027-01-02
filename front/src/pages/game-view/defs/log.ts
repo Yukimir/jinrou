@@ -104,6 +104,8 @@ export interface NextTurnLog extends LogBase {
  */
 export interface VoteResultLog extends LogBase {
   mode: 'voteresult';
+  /** Living targets selected for a simultaneous execution. */
+  executionTargetCount?: number;
   /**
    * Result of all votes.
    */

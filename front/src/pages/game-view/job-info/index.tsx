@@ -122,7 +122,7 @@ const RoleInfoInner = ({
       {desperate && (
         <p className="identity-row">
           <b className="identity-label">目标</b>
-          <span className="identity-values">成为唯一的生还者</span>
+          <span className="identity-values">独活或进入一对一即获胜</span>
         </p>
       )}
       {directory.self && !desperate && (
@@ -188,17 +188,27 @@ const RoleInfoInner = ({
               <Sword size={14} aria-hidden="true" />
               {desperate ? '每夜必须击杀 1 人' : '每夜可击杀 1 人'}
             </span>
-            {!desperate && (
-              <span>
-                <HeartPulse size={14} aria-hidden="true" />
-                {heroStatus.reviveUsed ? '复活已用' : '复活剩余 1 次'}
-              </span>
-            )}
-            {heroStatus.woundDay != null && (
+            {heroStatus.life != null ? (
+              <strong
+                className="hero-life"
+                data-low={heroStatus.life <= 1}
+                title="每个黎明减 1 天，每次受致命伤减 1 天，其他人死亡加 1 天，亲手击杀除外。黄昏和黎明结算。"
+              >
+                <Hourglass size={14} aria-hidden="true" />
+                寿命 {heroStatus.life} 天
+              </strong>
+            ) : heroStatus.woundDay != null ? (
               <strong className="hero-wound">
                 <Hourglass size={14} aria-hidden="true" />
                 致命伤 · 第 {heroStatus.woundDay} 天黎明死亡
               </strong>
+            ) : (
+              !desperate && (
+                <span title="首次受致命伤后，延至后天黎明死亡。再次受击不改变期限。">
+                  <HeartPulse size={14} aria-hidden="true" />
+                  硬汉
+                </span>
+              )
             )}
           </div>
         </div>

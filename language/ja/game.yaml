@@ -226,6 +226,7 @@ phase:
 # Reason of death
 found:
   normal: '{{name}} 不成样子的尸体被发现了。'
+  shattered: '{{name}} 支离破碎的尸体被发现了。'
   curse: '{{name}} 被咒杀了。'
   punish: '{{name}} 被处刑了。'
   leave: '{{name}} 离开了村子。'
@@ -290,6 +291,7 @@ foundDetail:
   ghostrevenge: '亡灵的怨念'
   kamiservant: '篡夺者的连坐'
   herowound: '致命伤发作'
+  herolife: '寿命耗尽'
   hero: '勇者的必杀'
   fallback: '未知原因'
   situation: '{{name}} 的死因是 {{detail}}。'
@@ -302,6 +304,7 @@ judge:
   fox: '村子成了妖狐的玩物。'
   devil: '村子成了恶魔的玩物。'
   desperateHero: '最后一个人倒下了。村子里只剩下失去恋人的勇者。'
+  desperateHeroDuel: '村子里仅剩两人。最后的对手已无力阻挡绝望的勇者。'
   friendsNormal: '在{{count}}人爱的力量面前，所有阻碍都无法与之匹敌。'
   friendsSpecial: '在主仆{{count}}人跨越世俗禁忌的爱情面前，所有阻碍都无法与之匹敌。'
   friendsAll: '村子被恋人们支配了。'

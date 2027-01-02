@@ -8,7 +8,6 @@ export const specialNamedTypes = [
   '_Werewolf',
   // Special forms for some roles.
   'Hero',
-  'HeroRevive',
   'Dog1',
   'Dog2',
   'BadLady1',

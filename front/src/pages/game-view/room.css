@@ -702,10 +702,15 @@ button.player-job:hover .role-base {
   color: var(--rose);
   font-weight: 600;
 }
-.hero-status .hero-wound {
+.hero-status :is(.hero-wound, .hero-life) {
   border-radius: 5px;
   background: var(--rose-bg);
   padding: 3px 6px;
+  color: var(--rose);
+}
+.hero-status .hero-life[data-low='false'] {
+  background: var(--tint);
+  color: var(--accent);
 }
 .identity-values .ally {
   max-width: 100%;
