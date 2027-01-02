@@ -283,6 +283,9 @@ exports.start=(roomid)->
             # Give info to the GameView component.
             game_view?.store.update {
                 selfId: obj.playerid ? null
+                # 无限时夜晚没有新的计时消息，清除白天剩余的倒计时。
+                timer: if obj.game?.phase == "night" && obj.game.rule?.night == 0
+                    {enabled:false, name:"", target:0}
                 roleInfo:
                     if obj.jobname?
                         {

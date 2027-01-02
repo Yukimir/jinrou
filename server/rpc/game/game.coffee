@@ -1667,12 +1667,12 @@ class Game
                 if pl.scapegoat && !pl.dead && !pl.sleeping(@)
                     pl.sunset(@)
                     scapegoatRunJobs this, pl.id
-            # 复活表决独立于职业行动。未表态只阻止提前入晓，不参与猝死判定。
+            # 复活票只等到房间的夜晚结束。无限时则随必做行动一起结算。
             ready = (Phase.isRemain(@phase) && timeout) || @players.every((x)=>x.dead || x.sleeping(@))
             canFinish = ready && (Phase.isRemain(@phase) || timeout || !@rule.night || @rule.waitingnight!="wait")
             poll = @revivalPoll()
             if poll? && (timeout || canFinish)
-                return false if !timeout && poll.living.some((pl)=> !pl.scapegoat && !@hasRevivalBallot(pl))
+                return false if @rule.night && !timeout && poll.living.some((pl)=> !pl.scapegoat && !@hasRevivalBallot(pl))
                 # 夜间行动结算前固定分母及赞成票，夜袭不会改变已投的票。
                 approvals = new Set(@revivalVote.ballots.filter((b)-> b.approve).map((b)-> b.id))
                 @revivalVote.result =
@@ -2853,14 +2853,12 @@ class Game
             time=@rule.night
             mode=@i18n.t "phase.night"
             unless time
-                # 无限时夜晚只给复活表决计时，时间到不处罚尚未行动的玩家。
-                return unless @revivalPoll()?
-                time = @rule.remain || 120
-                mode = @i18n.t "phase.revival"
+                # 重连时也不再返回上一阶段的倒计时。
+                @timerid = @timer_start = @timer_remain = @timer_mode = null
+                return
             func= =>
                 # ね な い こ だ れ だ
                 unless @checkjobs true
-                    return unless @rule.night
                     if @rule.remain
                         # 猶予時間があるよ
                         @phase = Phase.night_remain

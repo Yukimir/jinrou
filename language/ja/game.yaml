@@ -215,7 +215,6 @@ phase:
   rolerequesting: '希望选择'
   day: '昼'
   voting: '投票'
-  revival: '复活投票'
   night: '夜'
   additional: '犹豫'
   skill: '正在瞄准'
