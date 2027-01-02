@@ -843,6 +843,16 @@ class Game
                 # 代わりに村人1つ入れる
                 joblist.Human ?= 0
                 joblist.Human++
+
+        # 只对开局实际发出的圣痕者抽签。公开配职和中途取得的职业保持原样。
+        hits = (i for i in [0...(joblist.HolyMarked ? 0)] when Math.random() < 0.5)
+        chosenMark = if hits.length then hits[Math.floor(Math.random() * hits.length)] else -1
+        markIndex = 0
+        startingRole = (job)=>
+            if job == "HolyMarked" && markIndex++ == chosenMark
+                job = "TrueHolyMarked"
+            Player.factory job, this
+
         # 1人に対していくつ役職を選出するか
         jobperpl = 1
         if @rule.chemical == "on"
@@ -887,10 +897,10 @@ class Game
             }
             if @rule.chemical == "on"
                 # ケミカル人狼なので合体役職にする
-                pl1 = Player.factory gotjs[0], this
+                pl1 = startingRole gotjs[0]
                 pl1.setProfile profile
                 pl1.scapegoat = true
-                pl2 = Player.factory gotjs[1], this
+                pl2 = startingRole gotjs[1]
                 pl2.setProfile profile
                 pl2.scapegoat = true
                 # ケミカル合体
@@ -901,7 +911,7 @@ class Game
                 @players.push newpl
             else
                 # ふつーに
-                newpl=Player.factory gotjs[0], this   #身代わりくん
+                newpl=startingRole gotjs[0]   #身代わりくん
                 newpl.setProfile profile
                 newpl.scapegoat = true
                 @players.push newpl
@@ -921,7 +931,7 @@ class Game
                     r=Math.floor Math.random()*conpls.length
                     pl=conpls[r]
                     players=players.filter (x)->x!=pl
-                    newpl=Player.factory job, this
+                    newpl=startingRole job
                     newpl.setProfile {
                         id:pl.userid
                         realid:pl.realid
@@ -981,9 +991,9 @@ class Game
                     }
                     if @rule.chemical == "on"
                         # ケミカル人狼
-                        pl1 = Player.factory gotjs[r][0], this
+                        pl1 = startingRole gotjs[r][0]
                         pl1.setProfile profile
-                        pl2 = Player.factory gotjs[r][1], this
+                        pl2 = startingRole gotjs[r][1]
                         pl2.setProfile profile
                         newpl = Player.factory null, this, pl1, pl2, Chemical
                         newpl.setProfile profile
@@ -991,7 +1001,7 @@ class Game
                         @players.push newpl
                     else
                         # ふつうの人狼
-                        newpl=Player.factory gotjs[r][0], this
+                        newpl=startingRole gotjs[r][0]
                         newpl.setProfile profile
                         @players.push newpl
                     players.splice r,1
@@ -3348,6 +3358,7 @@ class Player
 
     @factory:(type,game,main=null,sub=null,cmpl=null)->
         p=null
+        Role = jobs[type] ? specialRoles[type]
         if cmpl?
             # 複合 mainとsubを使用
             #cmpl: 複合の親として使用するオブジェクト
@@ -3366,13 +3377,13 @@ class Player
             p.cmplFlag=null
             # 固有のIDを与える
             p.cmplId = generateObjId()
-        else if !jobs[type]?
+        else unless Role?
             p=new Player game
             p.objid = generateObjId()
         else
-            p=new jobs[type] game
+            p=new Role game
             # Add `jobname` property
-            p.jobname = game.i18n.t "roles:jobname.#{type}"
+            p.jobname = game.i18n.t "roles:jobname.#{p.type}"
             p.originalJobname = p.getJobname()
             p.objid = generateObjId()
         p
@@ -3396,6 +3407,8 @@ class Player
             r.Complex_sub=@sub?.serialize()
             r.Complex_type=@cmplType
             r.Complex_flag=@cmplFlag
+        else if this instanceof TrueHolyMarked
+            r.type = "TrueHolyMarked"
         r
     @unserialize:(obj, game)->
         unless obj?
@@ -4899,6 +4912,7 @@ class Copier extends Player
             return game.i18n.t "error.common.alreadyUsed"
         @setTarget playerid
         pl=game.getPlayer playerid
+        return null if hasProtectedRole pl
         pl.touched game,@id
         log=
             mode:"skill"
@@ -5476,6 +5490,9 @@ class Doppleganger extends Player
         targetid = @flag?.target
         if deads.some((x)=> x.id == targetid)
             p=game.getPlayer targetid  # その人
+            if hasProtectedRole p
+                @setFlag {done:false, ownerid:@flag.ownerid, target:null}
+                return false
 
             newplmain=Player.factory p.type, game
             top = game.getPlayer @id
@@ -6955,6 +6972,9 @@ class ThreateningWolf extends Werewolf
         return res
 class HolyMarked extends Human
     type:"HolyMarked"
+# 角色名、职业类型和职业介绍沿用普通圣痕者，仅在服务端区分。
+class TrueHolyMarked extends HolyMarked
+
 class WanderingGuard extends Player
     type:"WanderingGuard"
     midnightSort:80
@@ -7129,7 +7149,7 @@ class FrankensteinsMonster extends Player
     beforebury:(game,type,deads)->
         return false if @dead
         # 新しく死んだひとたちで村人陣営ひとたち
-        founds=deads.filter (x)->x.getTeam()=="Human" && !x.isJobType("FrankensteinsMonster")
+        founds=deads.filter (x)->x.getTeam()=="Human" && !x.isJobType("FrankensteinsMonster") && !hasProtectedRole(x)
 
         if founds.length == 0
             return false
@@ -7499,7 +7519,7 @@ class Phantom extends Player
         # 自分が死亡していたらもう変化しない
         return if @dead
         pl=game.getPlayer game.skillTargetHook.get @target
-        unless pl?
+        if !pl? || hasProtectedRole(pl)
             return
         # 盗んだ役職
         newtype = pl.getCopiableType()
@@ -14269,6 +14289,10 @@ new cron.CronJob("0 0 * * * *", ->
 # ゲームを得る
 getGame=(id)->
 
+# 不进入配职、抽卡和转生的随机池。
+specialRoles =
+    TrueHolyMarked: TrueHolyMarked
+
 # 仕事一覧
 jobs=
     Human:Human
@@ -16823,6 +16847,12 @@ getAllMainRoles = (top)->
         else
             results.push pl
     return results
+
+trueMarkOf = (pl)->
+    if pl?.isJobType "HolyMarked"
+        getAllMainRoles(pl).find (role)-> role instanceof TrueHolyMarked
+
+hasProtectedRole = (pl)-> pl?.isJobType("Hero") || trueMarkOf(pl)?
 
 # automatically run all forms as scapegoat.
 scapegoatRunJobs = (game, id)->
