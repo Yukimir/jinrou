@@ -690,6 +690,27 @@ button.player-job:hover .role-base {
   color: var(--muted);
   font-size: 12px;
 }
+.game-room .job-info .hero-status {
+  align-items: baseline;
+}
+.hero-status .identity-values > :is(span, strong) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.hero-status .hero-bonus {
+  color: var(--amber);
+  font-weight: 600;
+}
+.hero-status :is([data-required='true'], .hero-wound) {
+  color: var(--rose);
+  font-weight: 600;
+}
+.hero-status .hero-wound {
+  border-radius: 5px;
+  background: var(--rose-bg);
+  padding: 3px 6px;
+}
 .identity-values .ally {
   max-width: 100%;
   display: inline-flex;

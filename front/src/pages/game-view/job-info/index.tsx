@@ -4,7 +4,7 @@ import { RoleInfo, RolePeersInfo, RoleOtherPlayerInfo } from '../defs';
 
 import { I18nInterp, TranslationFunction } from '../../../i18n';
 import { JobStatus, JobLabel } from './job-status';
-import { Eye } from 'lucide-react';
+import { Eye, HeartPulse, Hourglass, Sword, Swords } from 'lucide-react';
 import { useI18n } from '../../../i18n/react';
 import { teamFields } from '../players/directory';
 import { PlayerRef, usePlayers } from '../players/focus';
@@ -110,6 +110,7 @@ const RoleInfoInner = ({
     listenerNumber,
     gamblerStock,
     kamiCount,
+    heroStatus,
   } = roleInfo;
   return (
     <>
@@ -162,6 +163,43 @@ const RoleInfoInner = ({
             })}
           </span>
         </p>
+      )}
+      {!!heroStatus?.relations.length && (
+        <p className="identity-row">
+          <b className="identity-label">关系</b>
+          <span className="identity-values">
+            {heroStatus.relations.join('、')}
+            <small>仅计入对方判胜</small>
+          </span>
+        </p>
+      )}
+      {heroStatus && (
+        <div className="identity-row hero-status" role="status">
+          <b className="identity-label">能力</b>
+          <div className="identity-values">
+            <span data-required={heroStatus.bereaved}>
+              <Sword size={14} aria-hidden="true" />
+              {heroStatus.bereaved ? '每夜必须击杀 1 人' : '每夜可击杀 1 人'}
+            </span>
+            {heroStatus.bonus && (
+              <span className="hero-bonus">
+                <Swords size={14} aria-hidden="true" /> 额外一刀可用
+              </span>
+            )}
+            {roleInfo.myteam !== 'Friend' && (
+              <span>
+                <HeartPulse size={14} aria-hidden="true" />
+                {heroStatus.reviveUsed ? '复活已用' : '复活剩余 1 次'}
+              </span>
+            )}
+            {heroStatus.woundDay != null && (
+              <strong className="hero-wound">
+                <Hourglass size={14} aria-hidden="true" />
+                致命伤 · 第 {heroStatus.woundDay} 天黎明死亡
+              </strong>
+            )}
+          </div>
+        </div>
       )}
       {supporting == null ? null : (
         <p>

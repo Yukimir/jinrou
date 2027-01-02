@@ -327,6 +327,7 @@ exports.start=(roomid)->
                             loreleis: obj.loreleis
                             gamblerStock: obj.gamblerStock
                             kamiCount: obj.kamiCount
+                            heroStatus: obj.heroStatus
                             bonds: obj.bonds
                             targets: obj.targets
                             enemies: obj.enemies

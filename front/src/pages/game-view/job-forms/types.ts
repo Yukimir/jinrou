@@ -7,6 +7,9 @@ export const specialNamedTypes = [
   // Job form common for werewolves.
   '_Werewolf',
   // Special forms for some roles.
+  'Hero',
+  'HeroExtra',
+  'HeroRevive',
   'Dog1',
   'Dog2',
   'BadLady1',

@@ -1531,7 +1531,7 @@ class Game
             # 処理
             if @rule.deathnote
                 # デスノート採用
-                alives=@players.filter (x)-> !x.dead && !x.isJobType("Hero")
+                alives=@players.filter (x)-> !x.dead && !x.roleLocked
                 if alives.length>0
                     r=Math.floor Math.random()*alives.length
                     pl=alives[r]
@@ -1573,7 +1573,7 @@ class Game
                         else
                             @participants=@participants.filter (x)->x!=player
                 # たまに転生
-                deads=shuffle @players.filter (x)=>x.dead && !x.norevive && !x.scapegoat && !x.isJobType("Hero") && !(@gamelogs.some((log)=>
+                deads=shuffle @players.filter (x)=>x.dead && !x.norevive && !x.scapegoat && !x.roleLocked && !(@gamelogs.some((log)=>
                         log.id==x.id && log.event=="found" && log.day==@day
                     ))
                 # 転生確率
@@ -3387,6 +3387,8 @@ class SkillTargetHook
 
 
 class Player
+    # 转职、附加副职和配对共用。主动技能在选择后才判断，避免从目标名单推断身份。
+    roleLocked:false
     # `jobname` property should be set by Player.factory
     constructor:(@game)->
         # game: a game to which this player is associated.
@@ -3916,7 +3918,7 @@ class Player
         # override: trueなら全部変える falseならメイン役職のみ変える
         # jobnameを覚えておく
         pl = game.getPlayer @id
-        return false if pl.isJobType "Hero"
+        return pl.acceptRelation(newpl) if pl.roleLocked
         jobname = pl.getJobname()
         orig_name = pl.originalJobname
 
@@ -4832,6 +4834,8 @@ class Merchant extends Player
             # Merchant may be extended
             comment: game.i18n.t "roles:#{@type}.select", {name: @name, target: newpl.name, kit: kit_name}
         splashlog game.id,game,log
+        @setFlag query.Merchant_kit    # 発送済み
+        return null if pl.roleLocked
         # 入れ替え先は気づいてもらう
         log=
             mode:"skill"
@@ -4839,7 +4843,6 @@ class Merchant extends Player
             comment: game.i18n.t "roles:Merchant.delivered", {name: newpl.name, kit: kit_name}
         splashlog game.id,game,log
         game.splashjobinfo [newpl]
-        @setFlag query.Merchant_kit    # 発送済み
         @addGamelog game, @Merchant_kitGamelog, @flag, newpl.id
         null
 class QueenSpectator extends Player
@@ -5166,6 +5169,7 @@ class Cupid extends Player
         # 恋人二人が決定した
 
         plpls=[game.getPlayer(@flag), game.getPlayer(@target)]
+        return null if plpls.some((p)-> p.roleLocked)
         for pl,i in plpls
             # 2人ぶん処理
 
@@ -5344,7 +5348,7 @@ class Spellcaster extends Player
     midnight:(game,midnightSort)->
         t=game.getPlayer game.skillTargetHook.get @target
         return unless t?
-        return if t.dead
+        return if t.dead || t.roleLocked
         log=
             mode:"skill"
             to:t.id
@@ -6040,6 +6044,7 @@ class Lover extends Player
 
         @setTarget playerid
         @setFlag true
+        return null if pl.roleLocked
         # 恋人二人が決定した
 
         mytop = game.getPlayer @id
@@ -6097,6 +6102,7 @@ class MinionSelector extends Player
             return
 
         # 狼の子分と複合させる
+        return if pl.roleLocked
         newpl=Player.factory null, game, pl,null,WolfMinion    # WolfMinion
         pl.transProfile newpl
         pl.transform game,newpl,true
@@ -6856,7 +6862,7 @@ class FascinatingWolf extends Werewolf
         if pl.dead
             # 既に死んでいた
             return
-        unless pl.isHuman() && pl.getTeam()!="Werewolf"
+        if pl.roleLocked || !pl.isHuman() || pl.getTeam()=="Werewolf"
             # 誘惑できない
             return
 
@@ -6996,7 +7002,7 @@ class ThreateningWolf extends Werewolf
         t=game.getPlayer @target
         unless t?
             return super
-        if t.dead
+        if t.dead || t.roleLocked
             return super
 
         # 威嚇して能力無しにする
@@ -7035,6 +7041,7 @@ class TrueHolyMarked extends HolyMarked
 
 class Hero extends Human
     type:"Hero"
+    roleLocked:true
     # 先于目标转移、守护和收容，不触碰目标，也不给反击提供发动者。
     midnightSort:0
     job_target:Player.JOB_T_ALIVE | Player.JOB_T_DEAD
@@ -7050,6 +7057,11 @@ class Hero extends Human
         @flag.bereaved = !!bereaved
         for link in ["LoreleiFamilia","CultMember","HooliganMember","DraculaBitten"]
             @flag.links.push link if pl.isCmplType link
+    # 新增关系只参与对方判胜，不改变勇者自己的能力和胜利条件。
+    acceptRelation:(next)->
+        return false unless next.main == this && next.cmplType in ["CultMember","DraculaBitten","HooliganMember"]
+        @flag.links.push next.cmplType unless @isCmplType next.cmplType
+        true
     isCmplType:(type)-> type in @flag.links || (type == "Friend" && @isFriend())
     isCult:-> @isCmplType "CultMember"
     getAttribute:(attr,game)->
@@ -7070,12 +7082,18 @@ class Hero extends Human
     getMainJobDisp:-> @jobname
     makejobinfo:(game,result)->
         super game,result,@jobname
+        unless @dead || game.finished
+            {bereaved, bonus, reviveUsed, woundDay} = @flag
+            # 吸血标记只对德古拉可见。其他标记不链接到会改变判胜或赋予能力的副职业说明。
+            relations = []
+            relations.push game.i18n.t("roles:CultMember.name") if @isCult()
+            relations.push game.i18n.t("roles:jobname.HooliganAttacker") if @isCmplType("HooliganMember")
+            relations.push game.i18n.t("roles:LoreleiFamilia.name") if @isCmplType("LoreleiFamilia")
+            result.heroStatus = {bereaved, bonus, reviveUsed, woundDay, relations}
         if @isFriend()
             result.desc.push {name:game.i18n.t("roles:Friend.name"), type:"Friend"}
             group = if game.rule.friendssplit == "split" then [this,game.getPlayer(@getPartner())] else game.players
             result.friends = (p.publicinfo() for p in group when p?.isFriend())
-        for link in ["LoreleiFamilia","CultMember"] when @isCmplType link
-            result.desc.push {name:game.i18n.t("roles:#{link}.name"), type:link}
         if @isCmplType "LoreleiFamilia"
             result.loreleis = (p.publicinfo() for p in game.players when p.isJobType("Lorelei"))
     # 选定复活目标后，直到夜间结算仍不能开放灵界。
@@ -7642,6 +7660,7 @@ class SantaClaus extends Player
             settype="Psychic"
 
         # 複合させる
+        return if pl.roleLocked
         thing_name = game.i18n.t "roles:SantaClaus.thing.#{settype}"
         log=
             mode:"skill"
@@ -7800,8 +7819,9 @@ class BadLady extends Player
 
             # 2人を恋人、1人をキープに
             plm=game.getPlayer fl.main
+            return null if plm.roleLocked
             for pll in [plm,pl]
-                if pll?
+                if pll? && !pll.roleLocked
                     log=
                         mode:"skill"
                         to:pll.id
@@ -8140,11 +8160,11 @@ class Patissiere extends Player
     midnight:(game,midnightSort)->
         # do not apply game.skillTargetHook.get to align with other Lovers.
         pl = game.getPlayer @target
-        unless pl?
+        if !pl? || pl.roleLocked
             return
 
         # 全員にチョコを配る（1人本命）
-        alives = game.players.filter((x)->!x.dead).map((x)-> x.id)
+        alives = game.players.filter((x)-> !x.dead && !x.roleLocked).map((x)-> x.id)
         for pid in alives
             p = game.getPlayer pid
             if p.id == pl.id
@@ -8684,7 +8704,7 @@ class MadScientist extends Madman
         pl.revive game
 
         pl = game.getPlayer @target
-        return if pl.dead
+        return if pl.dead || pl.roleLocked
         # 蘇生に成功したら胜利条件を変える
         newpl=Player.factory null, game, pl,null,WolfMinion    # WolfMinion
         pl.transProfile newpl
@@ -9024,7 +9044,7 @@ class Idol extends Player
     midnight:(game)->
         # apply a fan complex
         pl = game.getPlayer game.skillTargetHook.get @target
-        if pl?
+        if pl? && !pl.roleLocked
             newpl = Player.factory null, game, pl, null, FanOfIdol
             pl.transProfile newpl
             #FanOfIdol.cmplFlag is set to the id of idol
@@ -9046,7 +9066,7 @@ class Idol extends Player
                 return
             # choose a new fan.
             targets = game.players.filter((pl)=>
-                !pl.dead && pl.id != @id && !(pl.id in @flag.fans))
+                !pl.dead && !pl.roleLocked && pl.id != @id && !(pl.id in @flag.fans))
             if targets.length == 0
                 return
             r = Math.floor Math.random() * targets.length
@@ -9197,6 +9217,7 @@ class SnowLover extends Player
         @setFlag true
 
         # 自分を恋人にする
+        return null if pl.roleLocked
         mytop = game.getPlayer @id
         newpl = Player.factory null, game, mytop, null, Friend
         mytop.transProfile newpl
@@ -9436,7 +9457,7 @@ class Hooligan extends Player
                 # すでに任命されていた
                 return
             # 警備員候補
-            pls = game.players.filter (x)-> !x.scapegoat && !x.dead && !x.isCmplType("HooliganMember") && !x.isJobType("Hooligan")
+            pls = game.players.filter (x)-> !x.scapegoat && !x.dead && !x.roleLocked && !x.isCmplType("HooliganMember") && !x.isJobType("Hooligan")
             pls = shuffle pls
             # 警備員の数
             num = Math.ceil(game.players.filter((x)-> !x.dead).length / 8)
@@ -9619,6 +9640,9 @@ class HooliganGuard extends Player
             return
         # 暴動者を全て消滅させる
         attackers = pl.accessByJobTypeAll "HooliganAttacker"
+        markedHero = pl.isJobType("Hero") && pl.isCmplType("HooliganMember")
+        if markedHero
+            pl.flag.links = pl.flag.links.filter (link)-> link != "HooliganMember"
         isBoss = pl.isJobType "Hooligan"
         usedFlag = false
         for at in attackers
@@ -9629,7 +9653,7 @@ class HooliganGuard extends Player
             else
                 at.uncomplex game, true
 
-        if attackers.length > 0
+        if attackers.length > 0 || markedHero
             log = null
             if isBoss && usedFlag
                 log=
@@ -10848,7 +10872,7 @@ class Streamer extends Player
             pl.transform game, newpl, true
             # choose Listeners
             listenerNumber = Math.floor(game.players.length / 4)
-            alives = game.players.filter (pl)=> !pl.dead && !pl.scapegoat && pl.id != @id
+            alives = game.players.filter (pl)=> !pl.dead && !pl.scapegoat && !pl.roleLocked && pl.id != @id
             listeners = (shuffle alives).slice 0, listenerNumber
 
             for ls in listeners
@@ -11064,11 +11088,9 @@ class Lorelei extends Player
                 # 既に配役されている
                 return
             # 候補
-            pls = game.players.filter (x)-> !x.scapegoat && !x.dead && !x.isCmplType("LoreleiFamilia") && !x.isJobType("Lorelei")
-            pls = shuffle pls
+            pls = game.players.filter (x)-> !x.scapegoat && !x.dead && !x.roleLocked && !x.isCmplType("LoreleiFamilia") && !x.isJobType("Lorelei")
             # 眷属にする
-            for i in [0 .. 1]
-                newfamilia = pls[i]
+            for newfamilia in (shuffle pls).slice(0,2)
                 newpl = Player.factory null, game, newfamilia, null, LoreleiFamilia
                 newfamilia.transProfile newpl
                 newpl.cmplFlag=@id
@@ -11239,7 +11261,7 @@ class CynthiaWolf extends Werewolf
             []
         for id in fl
             pl=game.getPlayer id
-            if pl? && !pl.dead
+            if pl? && !pl.dead && !pl.roleLocked
                 newpl=Player.factory null, game, pl,null,MoonPhilia # 月狂病
                 pl.transProfile newpl
                 newpl.cmplFlag=@id # 魅了元
@@ -11302,7 +11324,7 @@ class Trickster extends Fox
     midnight:(game,midnightSort)->
         plpls=[game.getPlayer(@flag), game.getPlayer(@target)]
 
-        if !plpls[0] || !plpls[1]
+        if plpls.some((p)-> !p? || p.roleLocked)
             return
 
         for pl,i in plpls
@@ -11650,6 +11672,7 @@ class Duelist extends Player
 
         @setTarget playerid
         @setFlag true
+        return null if pl.roleLocked
         # 恋人二人が決定した
 
         mytop = game.getPlayer @id
@@ -11740,7 +11763,7 @@ class Interpreter extends Player
     midnight:(game,midnightSort)->
         plpls=[game.getPlayer(@flag), game.getPlayer(@target)]
 
-        if !plpls[0] || !plpls[1]
+        if plpls.some((p)-> !p? || p.roleLocked)
             return
 
         for pl,i in plpls
