@@ -22,6 +22,7 @@ const headings: Record<Exclude<Effect, 'aim'>, [string, string]> = {
   fireworks: ['烟花之夜', '享受美好的夜晚吧'],
   revival: ['重返人间', '村庄里再次响起了心跳'],
   departure: ['成功撤离', '先走一步。'],
+  bloodWolf: ['血雾遮天', '以身为祭，白昼终结。'],
   dawn: ['死亡报告', '天亮了'],
   death: ['死亡报告', '村庄里传来了噩耗'],
   punish: ['投票处刑', '投票结束，处刑已执行'],
@@ -214,18 +215,24 @@ export function ReportBody({
     (d) => deathEffect(d) === 'punish' || deathEffect(d) === 'shot',
   );
   const poisoned = deaths.filter((d) => deathEffect(d) === 'poison');
-  const departing =
+  // The scene already shows the actor. Keep their will and every other
+  // casualty from the same batch, including deaths triggered by the rite.
+  const featuredName =
     report.kind === 'departure'
-      ? deaths.find((d) => d.name === report.agent.name)
-      : undefined;
-  const others = deaths.filter(
-    (d) => d !== departing && deathEffect(d) === 'death',
-  );
+      ? report.agent.name
+      : report.kind === 'bloodWolf'
+        ? report.wolf.name
+        : undefined;
+  const others = deaths.filter((d) => deathEffect(d) === 'death');
+  const matches = featuredName
+    ? others.filter((d) => d.name === cleanText(featuredName))
+    : [];
+  const featured = matches.length === 1 ? matches[0] : undefined;
   const row = (death: Death) => (
     <Casualty
       key={death.announcement.logid}
       death={death}
-      inExecution={execution || effect === 'shot'}
+      inExecution={execution || effect === 'shot' || effect === 'bloodWolf'}
     />
   );
   return (
@@ -247,8 +254,8 @@ export function ReportBody({
           {(duel || effect !== kind) && <Emblem effect={kind} />}
         </article>
       ))}
-      {departing && <LastWords will={departing.will} />}
-      {others.map(row)}
+      {featured && <LastWords will={featured.will} />}
+      {others.filter((d) => d !== featured).map(row)}
       {poisoned.length > 0 && effect !== 'poison' ? (
         <section className="poison-result">
           <h3>

@@ -9,6 +9,7 @@ import { ReportBody, headline } from './summary';
 import { Scene } from './scene';
 import { Duel, duelFor } from './duel';
 import { DepartureScene } from './departure';
+import { BloodWolfScene } from './blood-wolf';
 import { WeaselReply, WeaselRequest } from './weasel';
 import './settlement.css';
 import './animation.css';
@@ -109,6 +110,7 @@ export const SettlementDialog = observer(function SettlementDialog({
   const effect = acting ? 'aim' : reportEffect(report);
   const duel = !acting ? duelFor(report, effect) : undefined;
   const departure = !acting && report.kind === 'departure' ? report : null;
+  const bloodWolf = !acting && report.kind === 'bloodWolf' ? report : null;
   const { heading, label, subtitle } =
     effect === 'aim'
       ? {
@@ -121,6 +123,7 @@ export const SettlementDialog = observer(function SettlementDialog({
     <div
       ref={layer}
       className="settlement-layer"
+      data-blood-mist={bloodWolf ? true : undefined}
       onPointerDownCapture={engage}
       onWheelCapture={engage}
       onKeyDownCapture={engage}
@@ -139,7 +142,7 @@ export const SettlementDialog = observer(function SettlementDialog({
           if (event.movementX || event.movementY) engage();
         }}
       >
-        {!duel && !departure && (
+        {!duel && !departure && !bloodWolf && (
           <header className="settlement-banner">
             <Scene effect={effect} />
             <div>
@@ -170,6 +173,15 @@ export const SettlementDialog = observer(function SettlementDialog({
                   id={title}
                   report={departure}
                   heading={heading}
+                />
+              )}
+              {bloodWolf && (
+                <BloodWolfScene
+                  id={title}
+                  wolf={bloodWolf.wolf}
+                  day={bloodWolf.day}
+                  heading={heading}
+                  subtitle={subtitle}
                 />
               )}
               <ReportBody

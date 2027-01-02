@@ -69,6 +69,11 @@ function config(legacy) {
         },
         { test: /\.css$/, use: ['style-loader', 'css-loader'] },
         {
+          test: /\.webp$/,
+          type: 'asset/resource',
+          generator: { filename: 'images/[name].[contenthash:12][ext]' },
+        },
+        {
           test: /\.woff2$/,
           type: 'asset/resource',
           generator: { filename: 'fonts/[name].[contenthash:12][ext]' },

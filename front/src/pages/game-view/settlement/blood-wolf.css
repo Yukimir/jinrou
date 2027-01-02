@@ -1,0 +1,468 @@
+.settlement-layer[data-blood-mist] {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 60% 53%, #98031b45, #450a2099 70%, #170516eb),
+    #140516ab;
+}
+.game-room .settlement[data-effect='bloodWolf'] {
+  width: min(100%, 850px);
+  --focus: #ff5361;
+  --surface: #1c0b17;
+  --ink: #fff1e4;
+  --secondary: #ddb9be;
+  --line: #5b2232;
+  --soft: #311320;
+  --primary: #c71b3e;
+  --primary-hover: #de2246;
+  --primary-ink: #fff6f1;
+  background: var(--surface);
+  box-shadow:
+    0 35px 135px #090311c9,
+    0 0 0 1px #ff786682,
+    0 0 65px #f6002533;
+}
+.settlement-content > .blood-wolf:first-child {
+  margin: 0 calc(-1 * var(--paper-edge));
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  aspect-ratio: 900 / 460;
+  background: #130816;
+}
+.bw-art {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bw-art > svg,
+.bw-scud,
+.bw-plume,
+.bw-surge {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.bw-scud,
+.bw-plume,
+.bw-surge,
+.settlement-layer[data-blood-mist]::before {
+  background: url('./blood-mist.webp') center / 100% 100% no-repeat;
+}
+.settlement-layer[data-blood-mist]::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3% -9%;
+  background-size: max(100%, 190vh) 100%;
+  background-position: 61% 0;
+  opacity: 0.53;
+  pointer-events: none;
+  transform-origin: 62% 57%;
+}
+.bw-scud {
+  width: 145%;
+  left: -20%;
+  top: -46%;
+  opacity: 0.57;
+  transform: scaleY(-1);
+}
+.bw-plume {
+  width: 132%;
+  left: -13%;
+  top: 11%;
+  opacity: 0.95;
+}
+.bw-surge {
+  width: 142%;
+  left: -20%;
+  top: 31%;
+  opacity: 0.85;
+  mix-blend-mode: screen;
+}
+.blood-wolf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #130816 0%, transparent 16%),
+    radial-gradient(
+      ellipse 59% 98% at 6% 48%,
+      #120817f5,
+      #1e0719e3 45%,
+      transparent 91%
+    );
+  z-index: -1;
+}
+.bw-caption {
+  width: 49%;
+  padding: 4% 0 4% 6.2%;
+  color: #ffead7;
+  text-shadow: 0 2px 10px #190011;
+}
+.bw-label {
+  display: flex;
+  align-items: center;
+  gap: 0.72em;
+  font-size: clamp(13px, 1.74vw, 16px);
+  line-height: 1.4;
+  font-weight: 680;
+  color: #ff9e89;
+  letter-spacing: 0.15em;
+}
+.bw-label::before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  box-shadow: inset 0.36em -0.16em #ff5762;
+  border-radius: 50%;
+  transform: rotate(-15deg);
+}
+.game-room .bw-caption h2 {
+  margin: 0.23em 0 0.2em -0.03em;
+  color: #fff2de;
+  font-family:
+    'STKaiti', 'Kaiti SC', 'KaiTi', 'Songti SC', 'STSong', 'SimSun', serif;
+  font-weight: 900;
+  font-size: clamp(42px, 8.1vw, 72px);
+  letter-spacing: 0.055em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow:
+    0 0 30px #ff0b3769,
+    0 3px 0 #8b102d,
+    0 6px 25px #140314;
+}
+.bw-subtitle {
+  color: #fcd0b9;
+  letter-spacing: 0.16em;
+  font-size: clamp(13px, 1.9vw, 17px);
+  font-weight: 500;
+}
+.bw-actor {
+  position: relative;
+  margin-top: 9%;
+  padding-top: 7%;
+  color: #fff1e8;
+  font-weight: 700;
+  font-size: clamp(14px, 1.88vw, 17px);
+  overflow-wrap: anywhere;
+}
+.bw-actor::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, #ff6c61, #ff506b91 39%, transparent 85%);
+}
+.bw-actor::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  background: #ff9575;
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px #ff2731;
+}
+.game-room .bw-actor .player-ref {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  line-height: 1.4;
+  border-radius: 6px;
+  text-shadow: none;
+}
+.bw-actor .player-ref:not([aria-pressed='true']) small {
+  color: #ff9c89;
+}
+.bw-actor .player-ref small {
+  font: 600 0.9em/1.25 var(--font-mono);
+}
+.bw-actor .avatar {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #400f1c,
+    0 0 0 3px #ff8568,
+    0 0 18px #ff193877;
+  margin: 3px;
+}
+.bw-actor .player-ref:hover bdi {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Daylight gives way to the shock front and then the slower, rising fog. */
+.bw-day,
+.bw-burst {
+  opacity: 0;
+}
+.bw-day {
+  animation: bw-eclipse 0.47s 0.14s ease-in both;
+}
+.bw-moon {
+  transform-origin: 660px 167px;
+  animation: bw-moonrise 1.4s cubic-bezier(0.14, 0.68, 0.15, 1) both;
+}
+.bw-scud {
+  animation: bw-wind 6s ease-out both;
+}
+.bw-burst {
+  transform-origin: 602px 361px;
+  animation: bw-flare 0.59s 0.16s ease-out both;
+}
+.bw-shock {
+  transform-origin: 602px 361px;
+  animation: bw-ring 0.61s 0.16s ease-out both;
+}
+.bw-plume,
+.bw-surge {
+  transform-origin: 64% 68%;
+  animation: bw-billow 5.5s 0.23s both;
+}
+.bw-surge {
+  animation-delay: 0.39s;
+  animation-duration: 6.9s;
+}
+.bw-wolf {
+  transform-origin: 566px 325px;
+  animation: bw-howl 1.2s 0.33s cubic-bezier(0.19, 0.71, 0.29, 1) both;
+}
+.bw-eye {
+  transform-origin: 620px 164px;
+  animation: bw-glare 0.9s 1.12s ease-out both;
+}
+.bw-horizon {
+  animation: bw-recoil 0.38s 0.29s ease-out;
+}
+@keyframes bw-recoil {
+  15% {
+    transform: translateY(5px);
+  }
+  36% {
+    transform: translateY(-3px);
+  }
+  62% {
+    transform: translateY(2px);
+  }
+  84% {
+    transform: translateY(-1px);
+  }
+}
+.bw-birds {
+  animation: bw-flight 5.2s 0.3s ease-out both;
+}
+.bw-ember {
+  animation: bw-drift 3s ease-out infinite;
+}
+.bw-label,
+.bw-caption h2,
+.bw-subtitle,
+.bw-actor {
+  animation: bw-title 0.62s 0.45s ease-out both;
+}
+.bw-caption h2 {
+  animation-delay: 0.56s;
+}
+.bw-subtitle {
+  animation-delay: 0.7s;
+}
+.bw-actor {
+  animation-delay: 0.82s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settlement-layer[data-blood-mist]::before {
+    animation: bw-veil 1.32s 0.16s cubic-bezier(0.16, 0.62, 0.29, 1) both;
+  }
+}
+@keyframes bw-veil {
+  from {
+    transform: translateY(55%) scale(0.53);
+    opacity: 0;
+  }
+}
+@keyframes bw-eclipse {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes bw-moonrise {
+  from {
+    transform: translateY(74px) scale(0.66);
+  }
+}
+@keyframes bw-wind {
+  from {
+    transform: translate(6%, -18%) scaleY(-1);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.55;
+  }
+  to {
+    transform: translate(-5%, 1%) scaleY(-1);
+  }
+}
+@keyframes bw-flare {
+  from {
+    opacity: 0;
+    transform: scale(0.02);
+  }
+  19% {
+    opacity: 1;
+  }
+  74% {
+    opacity: 0.32;
+  }
+  to {
+    transform: scale(1.45);
+  }
+}
+@keyframes bw-ring {
+  from {
+    transform: scale(0.1);
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+@keyframes bw-billow {
+  from {
+    transform: translateY(23%) scale(0.1, 0.24);
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  15% {
+    transform: translateY(-1%) scale(1.03, 1.14);
+  }
+  39% {
+    transform: translateX(-1%);
+  }
+  to {
+    transform: translate(-6%, -4%) scale(1.12, 1.06);
+  }
+}
+@keyframes bw-howl {
+  from {
+    opacity: 0;
+    transform: translate(-9px, 78px) scale(0.75) rotate(23deg);
+  }
+  67% {
+    opacity: 1;
+    transform: rotate(-2deg);
+  }
+}
+@keyframes bw-glare {
+  from {
+    opacity: 0;
+    transform: scale(0.12);
+  }
+  34% {
+    opacity: 1;
+    transform: scale(1.46);
+  }
+}
+@keyframes bw-flight {
+  from {
+    opacity: 0;
+    transform: translate(-100px, 115px);
+  }
+  22% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(60px, -40px);
+  }
+}
+@keyframes bw-drift {
+  from {
+    opacity: 0;
+    transform: translate(35px, 105px) rotate(0);
+  }
+  36% {
+    opacity: 0.94;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-32px, -64px) rotate(-220deg);
+  }
+}
+@keyframes bw-title {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .settlement-content > .blood-wolf:first-child {
+    aspect-ratio: auto;
+    align-items: flex-end;
+    padding-top: 49%;
+  }
+  .bw-art {
+    inset: -1% -4% auto auto;
+    width: 154%;
+    aspect-ratio: 900 / 460;
+    max-width: none;
+    height: auto;
+  }
+  .blood-wolf::before {
+    background:
+      linear-gradient(0deg, #130816 4%, #130816f8 24%, transparent 52%),
+      linear-gradient(60deg, #160616ef 32%, transparent 62%);
+  }
+  .bw-caption {
+    width: 100%;
+    padding: 0 6% 6%;
+  }
+  .game-room .bw-caption h2 {
+    font-size: clamp(39px, 11vw, 60px);
+  }
+  .bw-actor {
+    margin-top: 5%;
+    padding-top: 5%;
+    font-size: 15px;
+  }
+  .bw-actor .avatar {
+    width: 38px !important;
+    height: 38px !important;
+  }
+}
+@media (orientation: landscape) and (max-height: 570px),
+  (orientation: landscape) and (max-width: 650px) {
+  .game-room .settlement[data-effect='bloodWolf'] {
+    width: min(100%, 850px, 180vh - 116px);
+    width: min(100%, 850px, 180dvh - 116px);
+  }
+  .bw-caption {
+    width: 54%;
+    padding: 3.5% 0 3.5% 5%;
+  }
+  .bw-label,
+  .bw-subtitle {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  .game-room .bw-caption h2 {
+    font-size: min(8vw, 14vh);
+  }
+  .bw-actor {
+    margin-top: 5%;
+    padding-top: 5%;
+    font-size: 13px;
+  }
+  .bw-actor .avatar {
+    width: 32px !important;
+    height: 32px !important;
+  }
+}

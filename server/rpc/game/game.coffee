@@ -11684,6 +11684,9 @@ class BloodWolf extends Werewolf
         unless Phase.isDay(game.phase)
             return game.i18n.t "error.common.cannotUseSkillNow"
         # 自爆スイッチ
+        # 只标记血狼公开发动的这次结算。入夜后再按原规则判定血月封印。
+        result = game.beginSettlement "bloodWolf"
+        result.wolf = {id:@id, name:@name}
         log=
             mode: "system"
             comment: game.i18n.t "roles:BloodWolf.using", { name: @name }
